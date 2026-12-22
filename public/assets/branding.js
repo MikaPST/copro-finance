@@ -1,0 +1,201 @@
+import {$,api,esc,icon,state as S} from './ui.js'
+
+const themes={origine:'Forêt',ocean:'Océan',lavande:'Lavande',terracotta:'Terracotta',ardoise:'Ardoise'}
+const {defaultName,defaultResidence}=document.documentElement.dataset
+const defaults={name:defaultName,residence:defaultResidence,theme:'origine',logo:''}
+const defaultLogo='/assets/brand/copro.png'
+
+// Réencoder le contenu graphique localement évite d’envoyer le fichier source et ses métadonnées.
+async function imageData(file){
+ const bytes=new Uint8Array(await file.slice(0,8).arrayBuffer())
+ const match=prefix=>prefix.every((byte,index)=>byte===bytes[index])
+ const png=file.type==='image/png'&&match([137,80,78,71,13,10,26,10])
+ const jpeg=file.type==='image/jpeg'&&match([255,216,255])
+ if(!png&&!jpeg)throw Error('Choisissez une image PNG ou JPEG.')
+ const image=await createImageBitmap(file).catch(()=>null)
+ if(!image)throw Error('L’image est illisible. Essayez un autre fichier PNG ou JPEG.')
+ try{
+  const canvas=document.createElement('canvas')
+  const ratio=Math.min(1,256/Math.max(image.width,image.height))
+  canvas.width=Math.max(1,Math.round(image.width*ratio))
+  canvas.height=Math.max(1,Math.round(image.height*ratio))
+  const context=canvas.getContext('2d')
+  context.imageSmoothingQuality='high'
+  context.drawImage(image,0,0,canvas.width,canvas.height)
+  const data=canvas.toDataURL('image/png')
+  if(!data.startsWith('data:image/png;base64,')||data.length>22+4*Math.ceil(524288/3))throw Error('Le logo doit tenir dans 512 Kio après conversion.')
+  return data
+ }finally{image.close()}
+}
+
+async function setupBranding(){
+ const card=$('[data-branding]')
+ if(!card)return
+ const find=selector=>card.querySelector(selector)
+ const form=find('[data-branding-form]'),fields=form.elements
+ const preview=find('[data-brand-preview]'),drop=find('[data-brand-drop]')
+ const save=find('[type=submit]'),reset=find('[type=reset]'),remove=find('[data-brand-remove]')
+ const status=find('[data-brand-status]'),error=find('[data-brand-error]'),reload=find('[data-brand-reload]')
+ const message=text=>{error.textContent=text;error.hidden=!text}
+ let saved,logo,reading=false,saving=false
+ S.editingBranding=false
+ const values=()=>({name:fields.namedItem('name').value.trim(),residence:fields.residence.value.trim(),theme:fields.theme.value})
+ function update(){
+  const data=values()
+  const changed=Object.keys(data).some(key=>data[key]!==saved[key])||logo!==saved.logo
+  S.editingBranding=changed||reading||saving
+  preview.dataset.palette=data.theme
+  const mark=preview.querySelector('img')
+  if(mark.getAttribute('src')!==(logo||defaultLogo))mark.src=logo||defaultLogo
+  const wordmark=preview.querySelector('strong')
+  if(data.name.endsWith(' Finance')){
+   const accent=document.createElement('span')
+   accent.textContent='Finance'
+   wordmark.replaceChildren(data.name.slice(0,-accent.textContent.length),accent)
+  }else wordmark.textContent=data.name||'Nom de l’application'
+  preview.querySelector('small').textContent=data.residence||'Nom de la résidence'
+  remove.hidden=!logo
+  drop.querySelector('b').textContent=logo?'Remplacer le logo':'Choisir un logo'
+  status.textContent=saving?'Enregistrement…':reading?'Préparation du logo…':changed?'Modifications en attente':'Apparence enregistrée'
+  for(const area of form.querySelectorAll('fieldset'))area.disabled=reading||saving
+  reset.disabled=save.disabled=!changed||reading||saving
+ }
+ function fill(data){
+  fields.namedItem('name').value=data.name
+  fields.residence.value=data.residence
+  fields.theme.value=data.theme
+  logo=data.logo
+  message('')
+  update()
+ }
+ async function load(){
+  reload.hidden=true
+  form.hidden=true
+  message('')
+  status.textContent='Lecture des réglages…'
+  try{
+   const result=await api('branding')
+   if(!card.isConnected)return
+   saved=result
+   fill(result)
+   form.hidden=false
+  }catch(err){
+   message(err.message)
+   status.textContent=''
+   reload.hidden=false
+  }
+ }
+ reload.onclick=load
+ form.oninput=event=>{if(event.target!==fields.logo)update()}
+ form.onreset=event=>{event.preventDefault();fill(saved)}
+ find('[data-brand-defaults]').onclick=()=>fill(defaults)
+ remove.onclick=()=>{logo='';message('');update()}
+ async function choose(files){
+  if(reading||saving||!files.length)return
+  if(files.length!==1)return message('Déposez un seul logo à la fois.')
+  reading=true
+  message('')
+  update()
+  try{logo=await imageData(files[0])}
+  catch(err){message(err.message)}
+  finally{
+   reading=false
+   if(card.isConnected)update()
+  }
+ }
+ fields.logo.onchange=()=>{
+  const files=Array.from(fields.logo.files)
+  fields.logo.value=''
+  choose(files)
+ }
+ drop.ondragover=event=>{event.preventDefault();drop.classList.add('is-over')}
+ drop.ondragleave=()=>drop.classList.remove('is-over')
+ drop.ondrop=event=>{
+  event.preventDefault()
+  drop.classList.remove('is-over')
+  choose(event.dataTransfer.files)
+ }
+ form.onsubmit=async event=>{
+  event.preventDefault()
+  if(!saved||save.disabled||saving||reading)return
+  const data=values()
+  for(const [key,limit,label] of [['name',40,'Le nom de l’application'],['residence',60,'Le nom de la résidence']]){
+   const length=Array.from(data[key]).length
+   if(length<1||length>limit){
+    fields.namedItem(key).focus()
+    return message(`${label} doit comprendre entre 1 et ${limit} caractères.`)
+   }
+   if(/[\p{Cc}\p{Cf}<>]/u.test(data[key])){
+    fields.namedItem(key).focus()
+    return message(`${label} contient un caractère invisible ou un chevron. Retirez-le avant d’enregistrer.`)
+   }
+  }
+  if(S.editingModules&&!window.confirm('La page va se recharger. Les changements de fonctionnalités en attente seront perdus. Enregistrer l’apparence ?'))return
+  message('')
+  saving=true
+  update()
+  try{
+   await api('brandingSave',{...data,logo:logo===saved.logo?null:logo,rev:saved.rev})
+   S.editingBranding=false
+   location.reload()
+  }catch(err){
+   saving=false
+   if(!card.isConnected)return
+   update()
+   if(err.status===409){
+    message('Un autre administrateur a modifié la charte. Rechargez les réglages pour retrouver la version enregistrée.')
+    reload.textContent='Abandonner mes changements et recharger'
+    reload.hidden=false
+   }else message(err.message)
+  }
+ }
+ await load()
+}
+
+export function brandingCard(){
+ if(!S.data.user?.admin)return ''
+ queueMicrotask(setupBranding)
+ return `<article data-branding aria-labelledby="branding-title">
+  <h2 id="branding-title">Identité visuelle</h2>
+  <p>Personnalisez le portail et la page de connexion pour tous les membres de la résidence.</p>
+  <form data-branding-form hidden>
+   <fieldset class="brand-editor" aria-label="Identité du portail">
+    <div class="brand-fields">
+     <label>Nom de l’application<input name="name" autocomplete="off" required placeholder="${esc(defaultName)}"></label>
+     <label>Nom de la résidence<input name="residence" autocomplete="off" required placeholder="${esc(defaultResidence)}"></label>
+     <div class="brand-file">
+      <label data-brand-drop>
+       ${icon('upload')}<span><b>Choisir un logo</b><small>ou déposer un PNG ou JPEG</small></span>
+       <input type="file" name="logo" accept="image/png,image/jpeg" aria-label="Choisir un logo">
+      </label>
+      <button type="button" data-brand-remove aria-label="Retirer le logo" hidden>${icon('trash')} Retirer</button>
+     </div>
+    </div>
+    <div data-brand-preview data-palette="origine" aria-label="Aperçu de l’identité visuelle">
+     <span>Aperçu</span>
+     <div class="brand-sample"><img width="46" height="46" alt="" src="${defaultLogo}">
+      <div><strong></strong><small></small></div>
+     </div>
+     <div class="brand-sample-menu" aria-hidden="true">
+      <span>${icon('home')} Vue d’ensemble</span><span>${icon('budget')} Budgets</span>
+     </div>
+    </div>
+   </fieldset>
+   <fieldset class="brand-themes">
+    <legend>Palette de couleurs</legend>
+    <div>${Object.entries(themes).map(([key,title])=>`<label>
+     <span data-palette="${key}" aria-hidden="true"></span>
+     <input type="radio" name="theme" value="${key}" required>${esc(title)}
+    </label>`).join('')}</div>
+   </fieldset>
+   <fieldset class="brand-buttons" aria-label="Enregistrer l’apparence">
+    <button type="button" data-brand-defaults>${icon('history')} Rétablir la charte par défaut</button>
+    <button type="reset">Annuler</button>
+    <button type="submit" class="button-confirm">Enregistrer l’apparence</button>
+   </fieldset>
+  </form>
+  <small role="status" data-brand-status>Lecture des réglages…</small>
+  <p role="alert" data-brand-error hidden></p>
+  <button type="button" data-brand-reload hidden>Réessayer</button>
+ </article>`
+}

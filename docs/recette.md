@@ -1,0 +1,52 @@
+# Vérifier une distribution de Copro Finance
+
+[Contribuer](../CONTRIBUTING.md) · [Installer](installation.md) · [Déploiement Docker](docker.md)
+
+Utilisez un dossier neuf, des comptes fictifs, un stockage jetable et des documents de démonstration. Ne branchez aucun environnement de production aux essais. Les commandes de test s’exécutent à la racine des sources de développement. Les ZIP à installer ne contiennent pas le dossier de tests.
+
+## Contrôles automatisés
+
+Avec PHP 8.5 64 bits, les [extensions nécessaires](installation.md), Python 3, Node.js 24 et Docker Compose disponibles, lancez les tests sur une copie de travail vierge. Ces commandes sont prévues pour un terminal Linux.
+
+```sh
+set -eu
+mkdir -p .tools
+php tests/suite.php
+php tests/lifecycle.php
+php tests/syndic.php
+php tests/task-report.php
+php tests/installation-recovery.php
+php tests/wordpress-recovery.php
+php tests/connect-plugin.php
+php tests/oidc-client.php
+php tests/oidc-access.php
+for test in tests/*.mjs; do node "$test"; done
+php bin/package.php
+php tests/package.php
+python3 tests/compose.py dist/Copro-Finance-Docker-1.1.0.zip
+```
+
+Le [workflow de validation](https://github.com/MikaPST/copro-finance/actions/workflows/distributions.yml) vérifie aussi le contenu du dépôt et les empreintes des trois ZIP. Sur Linux amd64, il construit une image, l’exporte et la recharge. Il installe ensuite le portail avec SQLite et MariaDB depuis les sources du ZIP puis avec l’image rechargée.
+
+## Vérifications manuelles
+
+| Parcours | Résultat attendu |
+|---|---|
+| Première visite | Installation sans exercice ni compte préchargé. Un code expiré ou incorrect est refusé. |
+| Dépenses | Une facture de 60 € et un avoir de 6 € donnent 54 € de charges. Un montant de travaux reste hors du total courant. |
+| Import | Contrôler période, totaux et page justificative. Une colonne ambiguë ou un total incohérent déclenche une alerte. |
+| Masquage | Vérifier une page, fermer et reprendre avec le PDF d’origine. Contrôler la copie obtenue, y compris les pages écartées. |
+| Publication | Un copropriétaire ne consulte que les éléments publiés et les pièces explicitement partagées. Rouvrir un brouillon ne modifie pas le bilan déjà en ligne. |
+| WordPress | Utiliser un site HTTPS de démonstration. Contrôler le rôle par défaut, le blocage individuel et le retrait des droits. Vérifier la mise à jour sans désinstallation. |
+| Administration | Vérifier le numéro de version et le lien GitHub sur ordinateur et mobile. Contrôler les thèmes clair et sombre et la navigation au clavier. |
+| Sauvegarde | Restaurer dans un nouveau dossier et comparer exercices, totaux et justificatifs. Conserver les clés séparément. |
+
+## Vérifier les accès aux assistants IA
+
+Sur un compte de test, autorisez les contrats en lecture seule, les actions en proposition et les questions en direct. Laissez les travaux désactivés. Avec `lire_synthese`, vérifiez l’absence de texte libre et de montants. Vérifiez la validation des actions, l’ajout de la question sans envoi et le refus des travaux. Recommencez sur un exercice publié et vérifiez que seule la lecture reste disponible.
+
+Simulez les ajouts avec `verifier_ajout`. Vérifiez les doublons, les conflits de révision et le rejet d’une pièce remplacée. Confirmez que les anciens accès ne donnent aucun droit supplémentaire. Révoquez l’accès de démonstration à la fin de l’essai.
+
+## Avant la mise en service
+
+Vérifiez sur l’hébergement cible le certificat HTTPS, la confidentialité du stockage, les règles de cache, les envois de courriels et le retour arrière. Une exécution réussie sur données fictives ne valide pas les comptes de votre résidence. Consultez le [guide d’exploitation](exploitation.md) et les [contrôles de sécurité](securite.md).

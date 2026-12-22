@@ -1,0 +1,57 @@
+{
+  "version": 1,
+  "title": "Exemple fictif",
+  "budgets": [
+    1000,
+    1050,
+    1100,
+    1150
+  ],
+  "items": [
+    {
+      "id": "1",
+      "category": "Exemple",
+      "priority": "Haute",
+      "title": "Poste fictif",
+      "finding": "Écart fictif",
+      "question": "Justifier cet écart ?",
+      "source": "Exemple",
+      "status": "À traiter",
+      "answer": "",
+      "notes": "",
+      "references": []
+    }
+  ],
+  "documents": [
+    "Justificatif fictif"
+  ],
+  "documentChecks": [
+    false
+  ],
+  "generalNotes": "",
+  "sources": {},
+  "budgetRows": [
+    [
+      "Poste fictif",
+      1000,
+      1100,
+      1150
+    ]
+  ],
+  "charts": {
+    "budgetchart": [
+      [
+        "Initial",
+        1000
+      ],
+      [
+        "Réel",
+        1050
+      ]
+    ],
+    "costchart": [],
+    "syndicchart": [],
+    "electricchart": []
+  },
+  "summary": "Données fictives pour tests."
+}

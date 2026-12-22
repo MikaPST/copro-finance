@@ -1,0 +1,26 @@
+Lecture des PDF et des scans dans Origine Finance
+
+Ces fichiers sont servis depuis le même site que le portail. Les adresses suivantes
+sont des références de distribution. Le navigateur n’en a pas besoin pour l’analyse.
+
+Mozilla PDF.js · pdfjs-dist 5.6.205 · Apache License 2.0
+https://github.com/mozilla/pdf.js
+pdf.js, pdf.worker.js et LICENSE-pdfjs.txt
+
+JPEG 2000 · module JavaScript OpenJPEG fourni par pdfjs-dist 5.6.205
+wasm/openjpeg_nowasm_fallback.js (copié sans modification)
+LICENSE-openjpeg.txt et LICENSE-pdfjs-openjpeg.txt
+
+Tesseract.js 7.0.0 · Apache License 2.0
+https://github.com/naptha/tesseract.js
+tesseract.esm.min.js, worker.min.js, LICENSE-tesseract.txt
+et avis de tiers dans tesseract.min.js.LICENSE.txt et worker.min.js.LICENSE.txt
+
+Tesseract.js-core 7.0.0 · Apache License 2.0
+https://github.com/naptha/tesseract.js-core
+tesseract-core-lstm.wasm.js et LICENSE-core.txt
+
+Modèle de langue français de Tesseract · tessdata_fast 4.1.0 · Apache License 2.0
+https://github.com/tesseract-ocr/tessdata_fast/blob/4.1.0/fra.traineddata
+fra.traineddata · licence reproduite dans LICENSE-core.txt
+SHA-256 ced037562e8c80c13122dece28dd477d399af80911a28791a66a63ac1e3445ca

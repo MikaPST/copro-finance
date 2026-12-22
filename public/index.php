@@ -1,0 +1,64 @@
+<?php
+declare(strict_types=1);
+use Origine\{Access,Api,LocalAccounts,LocalAuth,Portal,Problem,Store};
+use function Origine\{configuration,ensure,encode};
+
+ini_set('display_errors','0');
+ob_start();
+function finance_headers(): void {
+    header_remove('Access-Control-Allow-Origin');
+    header_remove('Access-Control-Allow-Credentials');
+    header('Cache-Control: private, no-store, max-age=0');
+    header('X-LiteSpeed-Cache-Control: no-cache');
+    header('X-Robots-Tag: noindex, nofollow');
+    header('X-Content-Type-Options: nosniff');
+    header('X-Frame-Options: DENY');
+    header('Referrer-Policy: same-origin');
+    header("Content-Security-Policy: default-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:");
+}
+finance_headers();
+try {
+    require (getenv('ORIGINE_APP') ?: dirname(__DIR__).'/app').'/bootstrap.php';
+    if (!is_file(Origine\Installer::path())) {
+        Origine\Installer::serve();
+        exit;
+    }
+    $financeConfig=configuration();
+    $financeAction=$_GET['action']??'';
+    ensure(is_string($financeAction),'Action invalide',400);
+    ensure(!in_array($financeAction,['installCheck','installApply','installOidcStart','installOidcStatus','installOidcPlugin'],true),'L’installation est déjà terminée.',409);
+    $financeBearer=$_SERVER['HTTP_AUTHORIZATION']??$_SERVER['REDIRECT_HTTP_AUTHORIZATION']??'';
+    if ($financeAction==='mcp') {
+        unset($_SERVER['HTTP_AUTHORIZATION'],$_SERVER['REDIRECT_HTTP_AUTHORIZATION']);
+    } elseif (preg_match('/^Bearer\s+ofr_/i',$financeBearer)) {
+        throw new Problem(403,'Jeton réservé à la lecture MCP');
+    }
+    if ($financeAction==='publicActions') Origine\ActionShare::serve($financeConfig);
+    $financeMode=Access::mode($financeConfig);
+    if ($financeAction==='mcp') Origine\McpServer::serve($financeConfig,$financeBearer);
+    Access::localOrigin($financeConfig);
+    $financeStore=new Store($financeConfig['storage'],database:$financeConfig['database']??null);
+    $financeAccounts=$financeMode==='local'?new LocalAccounts($financeStore):null;
+    $financeAuth=$financeAccounts?new LocalAuth($financeStore,$financeAccounts):new Origine\OidcAuth($financeStore);
+    $financeUser=$financeAuth->current($financeConfig,$financeAction);
+    if ($financeAction==='') {
+        ensure($_SERVER['REQUEST_METHOD']==='GET','Méthode interdite',405);
+        header('Content-Type: text/html; charset=UTF-8');
+        require (getenv('ORIGINE_APP') ?: dirname(__DIR__).'/app').($financeUser->syndic?'/Views/syndic.php':'/Views/shell.php');
+    } else {
+        $financeApi=new Api(new Portal($financeStore,$financeUser),$financeConfig,$financeAccounts,
+            $financeAuth instanceof Origine\OidcAuth ? $financeAuth : null);
+        $financeResult=$financeApi->dispatch($financeAction);
+        header('Content-Type: application/json; charset=UTF-8');
+        echo encode($financeResult);
+    }
+} catch (Throwable $e) {
+    ob_clean();
+    $code=$e instanceof Problem?$e->getCode():500;
+    if (isset($financeApi) && $_SERVER['REQUEST_METHOD']==='POST') {
+        try {$financeApi->portal->s->audit('', $financeUser,'refus','',null,(string)$code);} catch (Throwable) {}
+    }
+    http_response_code($code);
+    header('Content-Type: application/json; charset=UTF-8');
+    echo json_encode(['error'=>$e instanceof Problem?$e->getMessage():'Service indisponible','status'=>$code,'details'=>$e instanceof Problem?$e->details:[]]);
+}

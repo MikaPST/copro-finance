@@ -1,0 +1,9 @@
+CREATE TABLE IF NOT EXISTS mcp_read_access (
+    admin BIGINT PRIMARY KEY, grant_id VARCHAR(128) NOT NULL UNIQUE, token_hash VARCHAR(64) NOT NULL UNIQUE, expires BIGINT NOT NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin;
+
+CREATE TABLE IF NOT EXISTS mcp_read_scope (
+    admin BIGINT NOT NULL, exercise VARCHAR(9) NOT NULL, PRIMARY KEY (admin,exercise),
+    FOREIGN KEY (admin) REFERENCES mcp_read_access(admin) ON DELETE CASCADE,
+    FOREIGN KEY (exercise) REFERENCES exercises(id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin;

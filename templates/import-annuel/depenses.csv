@@ -1,0 +1,5 @@
+category;supplier;reference;type;date;amount;accountCode;references;nature;garageShare;work;transferGroup
+602 · Électricité;Prestataire fictif;DEMO-01;Facture;2042-10-15;100,00;60201500;D01:1;Charge;;;
+602 · Électricité;Prestataire fictif;DEMO-02;Avoir;2042-10-18;-10,00;60201500;D01:1;;;;
+602 · Électricité;Syndic fictif;DEMO-03;Régularisation;2042-10-31;-5,00;60201500;D01:2;Ventilation interne;oui;;TR-01
+602 · Électricité;Syndic fictif;DEMO-04;Régularisation;2042-10-31;5,00;60203000;D01:2;Ventilation interne;non;;TR-01

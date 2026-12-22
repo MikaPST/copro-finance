@@ -1,0 +1,17 @@
+CREATE TABLE IF NOT EXISTS oidc_accounts (
+ id BIGINT PRIMARY KEY,
+ issuer VARCHAR(512) NOT NULL,
+ subject VARCHAR(32) NOT NULL,
+ wp_id BIGINT NOT NULL,
+ last_role VARCHAR(48) NOT NULL,
+ UNIQUE(issuer,subject)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin;
+CREATE TABLE IF NOT EXISTS oidc_sessions (
+ digest VARCHAR(64) PRIMARY KEY,
+ account BIGINT NOT NULL,
+ expires BIGINT NOT NULL,
+ role VARCHAR(48) NOT NULL,
+ secret TEXT NOT NULL,
+ INDEX oidc_expiry (expires),
+ FOREIGN KEY (account) REFERENCES oidc_accounts(id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin;

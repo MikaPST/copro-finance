@@ -1,0 +1,8 @@
+CREATE TABLE IF NOT EXISTS mcp_settings (
+    id INT PRIMARY KEY CHECK (id=1), enabled TINYINT NOT NULL CHECK (enabled IN (0,1)), destination TEXT, rev BIGINT NOT NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin;
+
+CREATE TABLE IF NOT EXISTS mcp_previews (
+    author BIGINT PRIMARY KEY, token_hash VARCHAR(64) NOT NULL, expires BIGINT NOT NULL, settings_rev BIGINT NOT NULL,
+    exercises LONGTEXT NOT NULL, proposals LONGTEXT NOT NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin;

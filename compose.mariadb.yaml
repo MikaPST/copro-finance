@@ -1,0 +1,61 @@
+# docker compose -f compose.yaml -f compose.mariadb.yaml up --build -d --wait
+services:
+  web:
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      ORIGINE_DB_DRIVER: mariadb
+      ORIGINE_DB_HOST: db
+      ORIGINE_DB_PORT: "3306"
+      ORIGINE_DB_NAME: origine
+      ORIGINE_DB_USER: origine
+      ORIGINE_DB_PASSWORD_FILE: /run/secrets/application
+    networks: [database]
+    volumes:
+      - mariadb_private:/var/lib/origine
+    secrets:
+      - source: mariadb_installation
+        target: installation
+      - source: mariadb_application
+        target: application
+
+  db:
+    image: mariadb:11.4
+    restart: unless-stopped
+    security_opt: ["no-new-privileges:true"]
+    command: ["--character-set-server=utf8mb4", "--collation-server=utf8mb4_bin", "--max-allowed-packet=64M"]
+    environment:
+      MARIADB_DATABASE: origine
+      MARIADB_USER: origine
+      MARIADB_PASSWORD_FILE: /run/secrets/application
+      MARIADB_ROOT_HOST: localhost
+      MARIADB_ROOT_PASSWORD_FILE: /run/secrets/root
+    networks: [database]
+    volumes:
+      - mariadb_data:/var/lib/mysql
+    secrets:
+      - source: mariadb_application
+        target: application
+      - source: mariadb_root
+        target: root
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 5s
+      timeout: 5s
+      start_period: 30s
+      retries: 20
+
+networks:
+  database:
+    internal: true
+volumes:
+  mariadb_private: {}
+  mariadb_data: {}
+secrets:
+  mariadb_installation:
+    file: "${ORIGINE_SECRETS_DIR:-./var}/docker-mariadb/installation"
+  mariadb_application:
+    file: "${ORIGINE_SECRETS_DIR:-./var}/docker-mariadb/application"
+  mariadb_root:
+    file: "${ORIGINE_SECRETS_DIR:-./var}/docker-mariadb/root"

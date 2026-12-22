@@ -1,0 +1,101 @@
+<?php
+declare(strict_types=1);
+// Paquet par liste positive. Exclure les données, le simulateur, les configurations et les outils locaux.
+if (PHP_SAPI!=='cli') exit(1);
+require dirname(__DIR__).'/app/bootstrap.php';
+$root=dirname(__DIR__);
+$dist=$root.'/dist';
+$version=require $root.'/app/version.php';
+$target=$dist.'/Copro-Finance-'.$version.'.zip';
+$dockerTarget=$dist.'/Copro-Finance-Docker-'.$version.'.zip';
+$dockerOnly=['Dockerfile','.dockerignore','compose.yaml','compose.mariadb.yaml','compose.image.yaml',
+    'docker/apache.conf','docker/origine.ini','docker/prepare.php','docker/health.php','docker/smoke.php'];
+$files=[...$dockerOnly,'README.md','CHANGELOG.md','config/example.php',
+    'LICENSE','NOTICE.md','SECURITY.md','CONTRIBUTING.md',
+    'app/Auth/SessionPolicy.php','app/Auth/OidcAuth.php','app/Auth/OidcClient.php','app/Auth/OidcFlow.php','app/Services/ConnectPlugin.php',
+    'docs/docker.md','docs/wiki/README.md','docs/wiki/demarrer.md','docs/wiki/import-et-publication.md','docs/wiki/questions.md',
+    'docs/wiki/installer.md','docs/wiki/acces.md','docs/wiki/masques.md','docs/wiki/comptes.md','docs/wiki/coordination.md',
+    'docs/wiki/assemblee.md','docs/wiki/publier.md','docs/wiki/assistants.md','docs/wiki/maintenance.md','docs/releases/'.$version.'.md',
+    'docs/captures/portail/budgets.png','docs/captures/portail/comparatifs.png','docs/captures/portail/revue.png',
+    'docs/captures/portail/travaux.png','docs/captures/portail/mcp.png',
+    'docs/captures/portail/vue-ensemble.png','docs/captures/portail/depenses.png','docs/captures/portail/documents.png',
+    'docs/captures/portail/actions.png','docs/captures/portail/mobile.png','docs/captures/portail/installation.png',
+    'bin/install.php','bin/wordpress.php','app/Auth/WordPressRecovery.php','app/Http/Installer.php','app/Repositories/MariaDb.php','app/Services/MariaSnapshot.php',
+    'app/Views/brand.php','app/Views/install.php','app/Views/landscape.php','app/Services/Branding.php',
+    'public/assets/branding.css','public/assets/install.css','public/assets/patrimoine.css','public/assets/meeting.css',
+    'public/assets/compare.css','public/assets/review.css','public/assets/assembly.css',
+    'public/assets/task-labels.css','public/assets/task-dashboard.css','public/assets/task-carry.css','public/assets/task-share.css',
+    'app/Services/ActionFiles.php','app/Services/ActionCarry.php','app/Services/ActionLabels.php','app/Services/TaskReport.php','app/Services/ActionShare.php','app/Views/task-share.php',
+    'app/bootstrap.php','app/version.php','public/index.php','public/.htaccess','public/robots.txt','public/assets/style.css',
+    'app/Auth/Identity.php','app/Domain/Fields.php','app/Domain/Finance.php','app/Domain/Records.php',
+    'app/Auth/Access.php','app/Auth/LocalAccounts.php','app/Auth/LocalAuth.php',
+    'app/Views/wordpress-repair.php','public/assets/wordpress-repair.css',
+    'app/Views/login.php','public/assets/login.css','public/assets/accounts.css','public/assets/admin.css',
+    'app/Http/Api.php','app/Policies/Publication.php','app/Repositories/Store.php','app/Views/shell.php',
+    'app/Services/AnnualImport.php','app/Services/Backups.php','app/Services/Collaboration.php','app/Services/Dashboard.php','app/Services/Exports.php',
+    'app/Services/Imports.php','app/Services/LegacyCopy.php','app/Services/Migration.php','app/Services/Portal.php',
+    'app/Services/Sheets.php','app/Services/Vault.php','app/Services/ExerciseLifecycle.php','app/Services/ExerciseTransfer.php',
+    'app/Auth/CouncilDirectory.php','app/Services/ExerciseReopening.php',
+    'app/Services/Smtp.php','app/Services/TransferSelection.php','app/Services/Modules.php',
+    'app/Services/Mcp.php','app/Services/McpClient.php','app/Services/McpDestinations.php','app/Services/DocumentModels.php','app/Services/ExerciseReport.php',
+    'app/Services/McpAccess.php','app/Services/McpReadTools.php','app/Http/McpServer.php',
+    'app/Services/McpTools.php','app/Services/McpDocuments.php','app/Services/McpDrafts.php','app/Services/McpEntries.php','app/Services/McpChecks.php','app/Services/DocumentDecisions.php',
+    'app/Services/DocumentIntake.php','app/Services/DocumentLibrary.php','app/Services/CollectiveCopy.php','app/Services/ReviewDraft.php','public/assets/document-intake.css',
+    'public/assets/recognition/openjpeg_nowasm_fallback.js','public/assets/recognition/LICENSE-openjpeg.txt',
+    'public/assets/recognition/LICENSE-pdfjs-openjpeg.txt','public/assets/recognition/pdf.js','public/assets/recognition/pdf.worker.js',
+    'public/assets/recognition/tesseract.esm.min.js','public/assets/recognition/worker.min.js',
+    'public/assets/recognition/tesseract-core-lstm.wasm.js','public/assets/recognition/fra.traineddata',
+    'public/assets/recognition/NOTICE.txt','public/assets/recognition/LICENSE-core.txt',
+    'public/assets/recognition/LICENSE-pdfjs.txt','public/assets/recognition/LICENSE-tesseract.txt',
+    'public/assets/recognition/tesseract.min.js.LICENSE.txt','public/assets/recognition/worker.min.js.LICENSE.txt',
+    'public/assets/documents.css','public/assets/actions.css','public/assets/history.css','public/assets/syndic.css','public/assets/finance.css','public/assets/exercise.css','public/assets/mcp.css',
+    'app/Services/Syndic.php','app/Views/syndic.php',
+    'public/assets/brand/copro.png','bin/finance.php','bin/copy-v3.php','bin/decrypt.php','bin/annual-import.php','bin/import_annuel.py',
+    'templates/import-annuel/exercice.json','templates/import-annuel/lot.schema.json',
+    'templates/import-annuel/depenses.csv','templates/import-annuel/budget-vote.csv',
+    'docs/api.md','docs/exploitation.md','docs/installation.md',
+    'docs/modele.md','docs/recette.md','docs/securite.md','docs/utilisation.md','docs/import-annuel.md','docs/stockage.md'];
+foreach (['migrations/[0-9][0-9][0-9].sql','migrations/mariadb/[0-9][0-9][0-9].sql','public/assets/*.js','public/assets/fonts/*.woff2',
+    'public/assets/fonts/LICENSE-*.txt'] as $pattern) {
+    foreach (glob($root.'/'.$pattern) as $path) $files[]=str_replace('\\','/',substr($path,strlen($root)+1));
+}
+foreach (Origine\ConnectPlugin::FILES as $name) $files[]=Origine\ConnectPlugin::DIR.$name;
+sort($files);
+if (($argv[1]??null)==='--manifest') {
+    echo json_encode($files,JSON_UNESCAPED_SLASHES|JSON_THROW_ON_ERROR),"\n";
+    exit(0);
+}
+if (!is_dir($dist)) mkdir($dist,0700);
+$zip=new ZipArchive();
+if ($zip->open($target,ZipArchive::CREATE|ZipArchive::OVERWRITE)!==true) throw new RuntimeException('Archive indisponible');
+$docker=new ZipArchive();
+if ($docker->open($dockerTarget,ZipArchive::CREATE|ZipArchive::OVERWRITE)!==true) throw new RuntimeException('Archive Docker indisponible');
+foreach ($files as $rel) {
+    $path=$root.'/'.$rel;
+    if (!is_file($path) || is_link($path) || !str_starts_with(realpath($path),realpath($root).DIRECTORY_SEPARATOR)) throw new RuntimeException('Source inattendue');
+    if (!in_array(pathinfo($rel,PATHINFO_EXTENSION),['png','woff2'],true)) {
+        $text=file_get_contents($path);
+        if ($rel==='public/assets/recognition/tesseract-core-lstm.wasm.js') {
+            // Le binaire WebAssembly encodé en base64 contient des suites ressemblant à des clés.
+            // Vérifier le fichier officiel complet de tesseract.js-core 7.0.0 et analyser son enveloppe JS.
+            if (hash('sha256',$text)!=='eef5f8b2f8e20e150680b20adaec4a60babafee3adbe8a94583c81fee46e8680') {
+                throw new RuntimeException('Moteur OCR modifié, vérifier la distribution avant intégration');
+            }
+            $text=preg_replace('~AGFzbQEAAAA[A-Za-z0-9+/=]+~','',$text);
+        }
+        if (preg_match('/-----BEGIN (?:[A-Z0-9 ]+ )?PRIVATE KEY-----|(?:AKIA|ASIA)[A-Z0-9]{16}|gh[pousr]_[A-Za-z0-9]{36,}|github_pat_[A-Za-z0-9_]{40,}|ofr_[a-f0-9]{64}|sk-[A-Za-z0-9_-]{40}|TEST_ORIGINE_ROOT|TEMOIN_PRIVE_SYNTHETIQUE|DB_PASSWORD\s*[,=]/',$text)) {
+            throw new RuntimeException("Contrôle manuel requis dans $rel");
+        }
+    }
+    if (!$docker->addFile($path,$rel)) throw new RuntimeException('Erreur enregistrement Docker');
+    if (!in_array($rel,$dockerOnly,true) && !$zip->addFile($path,$rel)) throw new RuntimeException('Erreur enregistrement');
+}
+if (!$zip->close() || !$docker->close()) throw new RuntimeException('Erreur ZIP');
+$plugin=$dist.'/copro-finance-connect.zip';
+if (file_put_contents($plugin,Origine\ConnectPlugin::archive())===false) throw new RuntimeException('Erreur ZIP du connecteur');
+foreach ([$target,$dockerTarget,$plugin] as $package) {
+    $sum=hash_file('sha256',$package);
+    $line=$sum.'  '.basename($package)."\n";
+    if (file_put_contents($package.'.sha256',$line)!==strlen($line)) throw new RuntimeException('Erreur empreinte');
+    echo $line;
+}

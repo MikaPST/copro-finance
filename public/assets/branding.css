@@ -1,0 +1,157 @@
+/* Les échantillons et le portail utilisent les mêmes triplets de couleurs. */
+:is([data-brand="origine"],[data-palette="origine"]){--brand-deep:#103f36;--brand-tone:#146656;--brand-light:#dfb584}
+:is([data-brand="ocean"],[data-palette="ocean"]){--brand-deep:#123951;--brand-tone:#135c79;--brand-light:#87d6e4}
+:is([data-brand="lavande"],[data-palette="lavande"]){--brand-deep:#3f315f;--brand-tone:#685094;--brand-light:#ccb2f3}
+:is([data-brand="terracotta"],[data-palette="terracotta"]){--brand-deep:#5b302a;--brand-tone:#914934;--brand-light:#f4b586}
+:is([data-brand="ardoise"],[data-palette="ardoise"]){--brand-deep:#233342;--brand-tone:#40576e;--brand-light:#b6cbd9}
+
+/* Conserver les couleurs métier des graphiques, des alertes et des états du Kanban. */
+:root[data-brand]:not([data-brand="origine"]){
+ --brand-primary:var(--brand-light);
+ --nav-bg:var(--brand-deep);--nav-ink:#fff;
+ --nav-muted:color-mix(in srgb,var(--brand-light) 45%,white);
+ --nav-mint:var(--brand-light);--nav-heading:var(--nav-muted);
+ --nav-hover:color-mix(in srgb,var(--brand-tone) 72%,var(--brand-deep));
+ --nav-line:color-mix(in srgb,var(--brand-light) 65%,var(--brand-deep));
+ --dark-surface:color-mix(in srgb,var(--brand-deep) 36%,#2b2c33);
+ --dark-edge:color-mix(in srgb,var(--brand-light) 24%,var(--dark-surface));
+ --paper:light-dark(color-mix(in srgb,var(--brand-tone) 3%,#fbfcfd),color-mix(in srgb,var(--brand-deep) 24%,#15171a));
+ --card:light-dark(#fff,color-mix(in srgb,var(--brand-deep) 31%,#1e2025));
+ --ink:light-dark(color-mix(in srgb,var(--brand-deep) 38%,#25262b),#f6f7fa);
+ --muted:light-dark(color-mix(in srgb,var(--brand-deep) 28%,#686975),#c6c8cf);
+ --edge:light-dark(color-mix(in srgb,var(--brand-tone) 16%,white),var(--dark-edge));
+ --soft:light-dark(color-mix(in srgb,var(--brand-tone) 6%,white),var(--dark-surface));
+ --action:light-dark(var(--brand-tone),var(--brand-light));
+ --focus:var(--action);--bar:var(--action);
+ --line:light-dark(color-mix(in srgb,var(--brand-tone) 58%,#aaa),var(--nav-line));
+ --control-mint:light-dark(color-mix(in srgb,var(--brand-tone) 9%,white),color-mix(in srgb,var(--brand-tone) 30%,var(--dark-surface)));
+ --control-pine:light-dark(var(--brand-deep),var(--nav-muted));
+ --control-pine-text:light-dark(white,var(--brand-deep));
+ --control-mint-edge:light-dark(color-mix(in srgb,var(--brand-tone) 72%,white),var(--nav-line));
+ --brand-gradient:linear-gradient(110deg,var(--brand-deep),var(--brand-tone))
+}
+:root[data-brand] .brand{white-space:normal;overflow-wrap:anywhere}
+:root[data-brand] .brand>div{min-width:0}
+:root[data-brand] #crumb{min-width:0;white-space:pre-wrap;line-height:1.35}
+:root[data-brand] :is(.brand img,.mobile-logo,.print-brand img,.brand-sample img){object-fit:contain}
+:root[data-brand] :is(.brand img,.mobile-logo,.print-brand img,.brand-sample img)[src^="data:"]{
+ background-color:#fff;padding:3px;border-radius:8px
+}
+:root[data-brand] .login-location{overflow-wrap:anywhere}
+:root[data-brand] .print-brand img{flex:none}
+:root[data-brand]:not([data-brand="origine"]) :is(button,.btn,.doc-action).primary:not(.button-confirm){
+ --button-edge:var(--control-mint-edge);--button-text:var(--brand-deep)
+}
+:root[data-brand]:not([data-brand="origine"]) :is([data-overview],[data-history]){
+ --soft:inherit;--edge:inherit;--action:inherit;--focus:inherit;--graph-line:var(--edge)
+}
+:root[data-brand]:not([data-brand="origine"]) [data-history]{--pine:var(--control-pine)}
+:root[data-brand]:not([data-brand="origine"]) .fin-page{--fin-edge:var(--edge);--fin-tint:var(--soft);--fin-muted:var(--muted)}
+:root[data-brand]:not([data-brand="origine"]) .doc-library{
+ --doc-accent:var(--control-pine);--doc-accent-bg:var(--control-mint);--doc-accent-edge:var(--control-mint-edge)
+}
+:root[data-brand]:not([data-brand="origine"]) .fin-primary:not(.exp-banner),
+:root[data-brand]:not([data-brand="origine"]) #dialog:has(.entry-body,.intake-summary,.intake-review,.intake-progress,.model-library,.recovery-picker)>.row{
+ background:var(--brand-gradient);border-color:var(--brand-tone)
+}
+:root[data-brand]:not([data-brand="origine"]) :is(.admin-banner .eyebrow,.task-heading>span:first-child,.task-stamp,
+ .task-progress div,.doc-period-main>svg,.doc-period-main small,.doc-period-dates span,.fin-primary .fin-note,
+ .fin-primary .fin-title svg,#dialog [data-period],#dialog:has(.entry-body)>.row>svg){color:var(--nav-muted)}
+:root[data-brand]:not([data-brand="origine"]) .doc-period-main span{background:var(--nav-muted);color:var(--brand-deep)}
+:root[data-brand]:not([data-brand="origine"]) .task-progress progress{--fill:var(--nav-mint)}
+:root[data-brand]:not([data-brand="origine"]) :is(.task-add,.exp-banner .fin-tools button){
+ --button-fill:white;--button-text:var(--brand-deep);--button-edge:transparent
+}
+:root[data-brand]:not([data-brand="origine"]) .exp-banner .fin-tools button.button-warm,
+:root[data-brand]:not([data-brand="origine"]) #dialog:has(.entry-body,.intake-summary,.intake-review,.intake-progress)>.row button{
+ --button-fill:var(--nav-hover);--button-text:white;--button-edge:var(--nav-line)
+}
+:root[data-brand]:not([data-brand="origine"]) .admin-search:focus-within{outline-color:var(--nav-muted)}
+:root[data-brand]:not([data-brand="origine"]) .login-landscape #sky stop:first-child{stop-color:var(--brand-deep)}
+:root[data-brand]:not([data-brand="origine"]) .login-landscape #sky stop:nth-child(2){stop-color:color-mix(in srgb,var(--brand-tone) 68%,white)}
+:root[data-brand]:not([data-brand="origine"]) .login-landscape #water stop:nth-child(2){stop-color:var(--brand-tone)}
+:root[data-brand]:not([data-brand="origine"]) .login-landscape #water stop:last-child{stop-color:var(--brand-deep)}
+:root[data-brand]:not([data-brand="origine"]) .login-landscape path[fill="#133c35"]{fill:var(--brand-deep)}
+@media(max-width:800px){
+ :root[data-custom-identity] .login-landscape{opacity:.33}
+}
+@media(max-width:420px){
+ :root[data-brand] .syndic-banner .brand img{display:block;width:34px;height:34px}
+}
+@media print{
+ html:root[data-brand]{--action:var(--brand-deep)!important}
+ .print-brand,.syndic-banner{background:white;color:var(--brand-deep);border-bottom:2px solid var(--brand-tone);margin-bottom:14px;overflow-wrap:anywhere}
+ .syndic-banner .brand :is(span,small){color:var(--brand-tone)}
+ .print-brand img,.syndic-banner img{print-color-adjust:exact}
+ [data-branding]{display:none}
+}
+
+/* Édition de la charte dans Administration. */
+[data-branding]{container:identity / inline-size}
+[data-branding]>p{margin:6px 0 14px;color:var(--muted)}
+[data-branding] [hidden]{display:none!important}
+[data-branding] fieldset{margin:0;padding:0;min-width:0;border:none}
+.brand-editor{display:grid;grid-template-columns:1.25fr 1fr;gap:20px;margin-top:16px}
+.brand-fields{display:grid;gap:12px;min-width:0}
+.brand-fields label{margin:0;min-width:0}
+.brand-file{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+[data-brand-drop]{
+ flex:1 1 200px;display:flex;flex-direction:row;align-items:center;gap:12px;
+ position:relative;padding:13px;border:1px dashed var(--control-mint-edge);border-radius:11px;color:var(--control-pine)
+}
+[data-brand-drop] input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}
+[data-brand-drop] b{font-size:14px}
+[data-brand-drop] small{display:block;font-weight:450;font-size:12px;margin-top:2px}
+[data-brand-drop].is-over,[data-brand-drop]:hover{background:var(--control-mint)}
+[data-brand-drop]:focus-within{outline:3px solid var(--focus);outline-offset:2px}
+[data-brand-preview]{
+ min-width:0;display:grid;align-content:center;gap:16px;padding:20px 24px;
+ background:radial-gradient(ellipse at 115% -15%,var(--brand-tone),transparent 72%),var(--brand-deep);
+ border-radius:14px;color:white
+}
+[data-brand-preview]>span{font-size:11px;font-weight:700;letter-spacing:.13em;text-transform:uppercase;opacity:.8}
+.brand-sample{display:flex;align-items:center;gap:12px;min-width:0}
+.brand-sample img{flex:none}
+.brand-sample strong{display:block;font-size:clamp(17px,2.1cqw,22px);font-weight:750}
+.brand-sample strong span{color:var(--brand-light)}
+.brand-sample small{display:block;margin-top:4px;color:#fffd}
+.brand-sample-menu{display:flex;flex-wrap:wrap;gap:8px 18px;font-size:13px;font-weight:650}
+.brand-sample-menu span{display:flex;gap:9px;align-items:center;min-height:40px}
+.brand-sample-menu span:first-child{background:var(--brand-light);color:var(--brand-deep);padding:9px 13px;border-radius:9px}
+[data-branding] .brand-themes{margin-top:20px}
+.brand-themes legend{padding:0;font-size:14px;font-weight:650;margin-bottom:8px}
+.brand-themes>div{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px}
+.brand-themes label{
+ display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:8px;
+ border:1px solid var(--edge);border-radius:10px;padding:10px;margin:0;cursor:pointer
+}
+.brand-themes label:hover,.brand-themes label:has(:checked){border-color:var(--control-mint-edge)}
+.brand-themes label:has(:checked){background:var(--control-mint);box-shadow:inset 0 0 0 .4px var(--control-mint-edge)}
+.brand-themes input{accent-color:var(--control-pine);margin:0;width:16px;height:16px}
+.brand-themes [data-palette]{
+ grid-column:1/-1;display:block;height:16px;border-radius:5px;
+ background:linear-gradient(90deg,var(--brand-deep) 40%,var(--brand-tone) 40% 74%,var(--brand-light) 74%)
+}
+[data-branding] .brand-buttons{
+ margin-top:18px;border-top:1px solid var(--edge);padding-top:16px;
+ display:flex;align-items:center;flex-wrap:wrap;gap:10px
+}
+[data-brand-defaults]{margin-right:auto;--button-fill:var(--card)}
+[data-brand-status]{display:block;margin-top:8px}
+[data-branding] [data-brand-error]{color:var(--control-danger-text);background:var(--control-danger);border-radius:9px;padding:12px}
+@container identity (max-width:680px){
+ .brand-editor{grid-template-columns:minmax(0,1fr);gap:14px}
+ [data-brand-preview]{padding:16px;gap:12px}
+ .brand-themes>div{grid-template-columns:repeat(3,minmax(0,1fr))}
+ .brand-buttons button{flex:1 1 auto;min-height:44px}
+}
+@container identity (max-width:464px){
+ .brand-themes>div{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .brand-buttons button{width:100%}
+ .brand-sample-menu span+span{display:none}
+}
+@container identity (max-width:260px){
+ .brand-themes>div{grid-template-columns:minmax(0,1fr)}
+ .brand-themes label{display:flex}
+ .brand-themes [data-palette]{order:1;flex:0 0 45px;margin-left:auto}
+}

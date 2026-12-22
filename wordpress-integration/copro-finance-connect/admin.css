@@ -1,0 +1,40 @@
+.cfc { max-width: 760px; }
+.cfc-panel {
+    margin: 18px 0;
+    padding: 22px 26px;
+    border: 1px solid #c3c4c7;
+    border-radius: 6px;
+    background: #fff;
+    color: #24292f;
+}
+.cfc-panel h2 { margin: 0 0 12px; font-size: 17px; }
+.cfc-panel p { margin: 10px 0; line-height: 1.65; }
+.cfc-panel p:last-child { margin-bottom: 0; }
+.cfc-panel p.description { color: #50575e; }
+.cfc-panel p, .cfc-panel output { overflow-wrap: anywhere; }
+.cfc-panel summary { cursor: pointer; font-weight: 600; color: #135e96; }
+.cfc-panel summary:focus-visible { outline: 2px solid #2271b1; outline-offset: 3px; }
+.cfc-panel details { border-top: 1px solid #dcdcde; padding-top: 14px; margin-top: 14px; }
+.cfc-title { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+.cfc-state { padding: 4px 10px; background: #f0f0f1; color: #3c434a; font-weight: 600; border-radius: 14px; }
+.cfc-state.cfc-on { background: #e0f3ea; color: #10583e; }
+.cfc-field { margin: 16px 0; }
+.cfc-field label { display: block; font-weight: 600; margin-bottom: 6px; }
+.cfc-field input { width: 100%; min-width: 0; margin: 0; }
+.cfc-field input[readonly] { font-family: Consolas, Monaco, monospace; font-size: 13px; }
+.cfc-field output:not(:empty) { display: block; margin-top: 8px; }
+.cfc-row { display: flex; gap: 8px; }
+.cfc-confirm { display: block; margin: 14px 0; line-height: 1.6; }
+.cfc-secret { margin-top: 18px; padding: 16px; background: #fffae9; border-left: 4px solid #bd7800; }
+.cfc-secret .cfc-field { margin-bottom: 0; }
+.cfc-roles { display: grid; grid-template-columns: auto 1fr; gap: 10px 18px; margin: 16px 0; }
+.cfc-roles dt { font-weight: 600; }
+.cfc-roles dd { margin: 0; }
+.cfc .button.cfc-danger { color: #b32d2e; border-color: #b32d2e; }
+#cfc-feedback:empty { display: none; }
+@media (max-width: 600px) {
+    .cfc-panel { padding: 18px 16px; }
+    .cfc-title { flex-wrap: wrap; gap: 0; }
+    .cfc-roles { grid-template-columns: 1fr; gap: 4px; }
+    .cfc-roles dd { margin-bottom: 6px; }
+}

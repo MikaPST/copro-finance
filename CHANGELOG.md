@@ -1,0 +1,46 @@
+# Historique des livraisons
+
+## Copro Finance 1.1.0 et Copro Finance Connect 1.2.2
+
+Première version publique · [Téléchargements et installation](docs/releases/1.1.0.md)
+
+- **Droits MCP par fonctionnalité** permet de combiner lecture seule, propositions à valider et écriture directe sur un même accès. Chaque fonctionnalité peut aussi rester désactivée. `lire_synthese` renvoie des compteurs par état et le mode utilisable sur l’exercice. Les anciens accès conservent leurs limites.
+- **Distributions** · Le ZIP classique et le ZIP Docker contiennent un wiki illustré. La livraison propose aussi l’image Linux amd64 et l’extension WordPress. L’Administration affiche la version du portail et un lien vers le dépôt.
+
+- **Serveur MCP** détaille les écarts par mois avec `expliquer_poste`. Le rapprochement facture par facture et les renvois aux pages exigent un accord supplémentaire. `verifier_ajout` simule les créations, détecte les doublons et permet de vérifier que le brouillon est resté inchangé avant la saisie.
+- **Exercices** permet de repasser en brouillon tout en conservant la dernière publication visible. La migration 020 ajoute des autorisations nominatives limitées à la publication courante. L’administrateur conserve la décision de publication.
+- **Serveur MCP · Assistants IA** ajoute le diagnostic des écarts et des justificatifs, les guides Codex et Claude et une consigne par exercice. Les lots comptables citent les PDF choisis.
+
+- **Documents → Vérifier les votes et les dates** distingue la date d’édition des dates comptables, retrouve le budget initial et l’approbation dans les PV des exercices voisins et complète les chantiers provisoires après vérification des votes et des honoraires. Les corrections sont confirmées en brouillon.
+- **Administration → Services connectés → Serveur MCP · Assistants IA** propose des droits par personne, exercice et version de PDF. La lecture seule reste le choix initial. Les créations de questions, d’actions et de points d’AG en brouillon peuvent être soumises à validation ou autorisées directement. Les délégations WordPress nécessitent **Copro Finance Connect 1.2.2**. La migration 019 conserve les accès existants sans extension de droits.
+
+- **Préparation AG** demande le sujet et la proposition avec une date de préparation modifiable, préremplie à la création. L’origine de la demande et les pièces sont facultatives. La saisie d’une page PDF reprend le document choisi, sans sélectionner automatiquement la première pièce de l’exercice.
+
+- **Documents → Importations en cours → Reprendre** affiche le nom du PDF à sélectionner, la page de reprise et le nombre de pages vérifiées avant d’ouvrir le sélecteur. La fenêtre explique comment retrouver les masques et les validations. Une erreur de sélection permet de réessayer dans la même fenêtre.
+- Une adresse sur une facture collective ou un nom associé à un lot dans un procès-verbal déclenche une alerte rouge **À masquer**. Vous pouvez ajuster les cadres proposés, tracer les vôtres ou retirer la page. Le lecteur analyse à nouveau la copie masquée pour retrouver les chiffres visibles. Les relectures enregistrées conservent les validations des pages dont les alertes sont inchangées.
+- **Documents → Importations en cours** retrouve les copies collectives en préparation pour le compte et l’exercice ouverts. Chaque ligne affiche le nom du PDF, la dernière page consultée, la progression, la date de modification et **Reprendre**. Les anciennes relectures restent utilisables. Le bouton **Faux positif** porte un drapeau et reprend la teinte ambre de l’alerte.
+- Lorsqu’un faux positif est confirmé, la relecture continue à la page suivante du PDF, y compris si plusieurs alertes se suivent. La dernière page reste affichée après confirmation.
+- L’administration compare la version de Copro Finance Connect active sur WordPress avec le ZIP du portail. À partir de Connect 1.2.1, **Vérifier** lit le numéro automatiquement. Pour les anciennes versions, un lien ouvre la liste des extensions WordPress.
+- Après le masquage d’un PDF, validez la page sur place ou passez directement à la suivante. La confirmation de la copie entière est regroupée en bas du lecteur avec le décompte des pages.
+- Dans **Administration → Résidence → Utilisateurs et connexion**, choisissez le délai d’inactivité de 15 minutes à 6 heures. La valeur initiale est de 6 heures, avec une limite de connexion de 8 heures. Copro Finance Connect 1.2.0 permet le renouvellement des accès WordPress après mise à jour et reconnexion. L’extension vérifie la session et les droits WordPress à chaque renouvellement.
+
+- La préparation d’une copie collective reprend après fermeture ou actualisation. Ouvrez le même exercice avec le même compte et sélectionnez à nouveau le PDF d’origine pour retrouver pendant 30 jours vos masques, la page affichée et les vérifications déjà faites. La confirmation finale reste manuelle.
+- Dans les procès-verbaux d’AG, le lecteur distingue les listes de présence du courrier personnel. Il propose des masques ajustables et permet de les tracer soi-même. Un raccourci ramène à la prochaine page à vérifier avant la confirmation finale.
+- Les 17 rubriques reprennent le style de Comparatifs. Le bandeau de Vue d’ensemble résume l’écart au budget et celui de Budgets donne accès au poste le plus important. Le trombone de Documents a été redessiné. Les illustrations laissent la place au contenu sur petit écran et disparaissent à l’impression.
+- Les bandeaux des rubriques partagent une hauteur minimale de 216 px. Dans Revue des comptes, Mode réunion et Actions, les commandes se trouvent sous le texte. Les outils du tableau Actions se répartissent sur deux colonnes sur mobile.
+- Échanges syndic permet de créer une question sur place et met en avant les réponses à relire. Préparation AG rassemble les montants de l’exercice et les points à discuter avec leurs pièces. Historique affiche les compteurs des trois journaux, y compris quand celui des modifications est vide.
+- Les titres des rubriques retrouvent une présentation simple. Les illustrations prennent place à droite des bandeaux et s’effacent quand les commandes ont besoin de place. Dépenses guide le premier ajout de facture puis affiche le montant des charges courantes.
+- Comparatifs distingue les périodes, les écarts et les données manquantes. La Revue des comptes regroupe sujets, justificatifs et notes privées dans trois onglets.
+- La lecture locale repère des signatures manuscrites possibles et limite les confusions entre civilités, colonnes et tampons. Les propositions restent à contrôler sur chaque copie.
+- Deux distributions sont préparées à partir des mêmes sources, une archive PHP classique et une archive Docker avec SQLite ou MariaDB. Le guide français, les captures fictives, le wiki et les licences sont fournis avec les deux versions.
+
+- Les PDF et les copies collectives sont lus jusqu’à la dernière page par lots automatiques de 25. La progression indique le lot et la page en cours. Les pages incertaines sont accessibles depuis le résultat. L’arrêt de la lecture d’une copie ramène à sa préparation avec les pages et les masques conservés.
+- Lors d’un nouvel import, les pages avec logo ou image sont rendues de façon stable pour retrouver les faux positifs déjà validés. Sur les scans à deux colonnes, le cadre d’un nom laisse de côté le code de distribution CEDEX nettement séparé.
+- Le Conseil et les administrateurs peuvent retenir un faux positif de masquage au moment d’enregistrer une copie collective. Au prochain import, une page reconnue à l’identique reste à relire sans les cadres orange. Les corrections sont gérées dans **Documents → Modèles de lecture**. La migration 016 ajoute cette mémoire à la base de la résidence.
+- Le lecteur distingue les durées et quantités des listes de votants. Un représentant cité dans un contrat collectif peut être vérifié comme tel. Le bouton **Faux positif** est accessible dès l’affichage des cadres et demande une confirmation pour cette page.
+- Le lecteur propose des cadres orange sur les noms et coordonnées qu’il peut localiser dans les PDF et les scans. Le Conseil peut ajuster, retirer ou ajouter des cadres avant d’appliquer les masques et de confirmer la page.
+- La copie collective permet de masquer des zones nominatives à la souris, au clavier ou au toucher. La nouvelle copie intègre seulement les images des pages conservées après masquage. Chaque modification entraîne une nouvelle vérification de la page.
+- La page de connexion en mode clair reprend les couleurs de la résidence et le relief de l’illustration, pour les comptes locaux et WordPress.
+- Les deux fenêtres de vérification des PDF proposent le zoom, le déplacement de la page, une vue agrandie et un nouvel essai en cas d’erreur. Le lecteur local prend en charge les images JPEG 2000.
+- Les pages écartées affichent la raison du retrait. Le Conseil peut confirmer un faux positif après relecture de la page. Les pièces individuelles identifiées restent protégées. Les nouvelles alertes après reconnaissance du texte renvoient à la page d’origine.
+- Les copies collectives de plus de 20 Mio font l’objet d’un second essai avec des images plus compactes et la même sélection de pages.

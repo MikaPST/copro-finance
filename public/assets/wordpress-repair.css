@@ -1,0 +1,85 @@
+/* Le parcours de réparation a besoin d'une colonne plus large que le formulaire de connexion. */
+.login-repair{padding:clamp(16px,3vw,42px)}
+.login-repair .login-panel{width:min(100%,1120px);grid-template-columns:41% minmax(0,1fr)}
+.login-repair .login-content{width:min(calc(100% - 88px),530px);padding:44px 0 32px;min-width:0}
+.login-repair .login-content .eyebrow{margin-bottom:10px}
+.repair-wizard [hidden],.repair-wizard [role=status]:empty{display:none!important}
+.repair-wizard button{white-space:normal}
+.repair-wizard p{margin:8px 0 0;color:var(--muted);font-size:14px}
+.repair-wizard h2,.repair-wizard h3{color:var(--control-pine)}
+.repair-wizard h2{font-size:18px}
+.repair-wizard h3{font-size:15px}
+.repair-wizard code{font-size:.96em;overflow-wrap:anywhere}
+.repair-wizard strong{letter-spacing:normal;font:650 1em var(--font-body)}
+.repair-steps{display:flex;align-items:center;margin:20px 0 18px;gap:12px;padding:0;list-style:none}
+.repair-steps li{display:flex;align-items:center;gap:9px;color:var(--muted);font-size:13px;font-weight:600}
+.repair-steps li:first-child{flex:1}
+.repair-steps li:first-child::after{content:'';flex:1;height:1px;background:var(--edge)}
+.repair-steps span{display:grid;place-items:center;flex:none;width:26px;height:26px;border-radius:50%;border:1px solid var(--control-mint-edge)}
+.repair-steps [aria-current]{color:var(--control-pine);font-weight:750}
+.repair-steps [aria-current] span{background:var(--control-pine);color:var(--control-pine-text);border-color:transparent}
+.repair-tabs{display:grid;grid-template-columns:1.75fr .86fr 1fr;gap:4px;padding:5px;border-radius:12px;background:var(--soft);margin:16px 0 22px}
+.repair-tabs button{--button-fill:transparent;--button-text:var(--muted);--button-edge:transparent;padding:7px;gap:7px}
+.repair-tabs [aria-selected=true]{--button-fill:var(--card);--button-text:var(--control-pine);--button-edge:var(--edge);box-shadow:0 2px 6px #0e342613}
+.repair-tabs button:hover{background:var(--control-mint);color:var(--control-pine)}
+.repair-tabs svg,.repair-footer svg,.repair-field svg,.repair-command svg{width:17px;height:17px}
+.repair-guide{display:flex;gap:12px;background:var(--control-mint);color:var(--control-pine);padding:16px;border-radius:12px;margin:17px 0 0}
+.repair-guide p{font-size:13px;color:inherit;margin-top:6px}
+.repair-guide p+p{margin-top:5px}
+#repair-download{width:100%;margin-top:14px;min-height:46px;font-size:14px}
+#repair-generated{margin-top:14px}
+#repair-generated label,.repair-driver{font-size:13px;color:var(--control-pine);font-weight:650}
+.repair-driver{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-top:14px}
+.repair-driver select{min-width:130px}
+.repair-command{display:flex;align-items:center;gap:12px;margin:12px 0;padding:12px 14px;background:var(--soft);color:var(--ink);border-radius:10px}
+.repair-command code{flex:1;min-width:0;user-select:all;line-height:1.6}
+.repair-command button,.repair-field button{flex:none;padding:7px 10px;gap:6px}
+.repair-field{display:flex;gap:7px;margin:5px 0}
+.repair-field input{flex:1;min-width:0;font:14px/1.5 monospace}
+#repair-show{width:40px}
+#repair-value[type=password]+button .eye-line{display:none}
+.repair-footer{display:flex;align-items:center;flex-wrap:wrap;justify-content:space-between;gap:12px;margin:20px 0 10px;padding-top:16px;border-top:1px solid var(--edge)}
+.repair-footer>span{display:flex;align-items:center;gap:7px;font-size:13px;color:var(--muted)}
+.repair-footer button{min-height:43px;padding:8px 15px}
+.repair-wizard details{margin-top:10px;font-size:13px}
+.repair-wizard summary{padding:6px 0;color:var(--action);font-weight:620}
+.repair-wizard details p,.repair-wizard [role=status]{font-size:13px}
+.repair-wizard [role=status]{padding:10px 12px;border-radius:9px}
+.repair-wizard .repair-failure[role=status]{background:var(--control-warm);color:var(--control-warm-text)}
+#repair-origin{margin-top:-9px}
+.repair-wizard .repair-form p{margin:0;font-size:13px}
+.repair-back{margin:14px auto 0;display:flex}
+.repair-link{font-size:13px}
+@media(min-width:801px) and (max-width:1070px){
+ .login-repair .login-panel{grid-template-columns:36% minmax(0,1fr)}
+ .login-repair .login-cover{padding:26px}
+ .login-repair .login-cover .brand{font-size:20px}
+ .login-repair .login-content{width:calc(100% - 54px);padding-top:52px}
+}
+@media(max-width:800px){
+ .login-repair{padding:12px}
+ .login-repair .login-panel{width:min(100%,590px);grid-template-columns:minmax(0,1fr)}
+ .login-repair .login-content{width:100%;padding:24px clamp(15px,4vw,36px)}
+ .login-repair .login-content h1{font-size:25px}
+ .repair-steps{clear:both}
+}
+@media(max-width:520px){
+ .repair-steps{gap:7px;margin:18px 0 12px}
+ .repair-steps li{font-size:12px;gap:6px;line-height:1.3}
+ .repair-steps span{width:23px;height:23px}
+ .repair-tabs{grid-template-columns:1.6fr 1fr 1fr;padding:4px;gap:3px;margin:12px 0 17px}
+ .repair-tabs button{flex-direction:column;gap:4px;padding:6px 3px;font-size:12px}
+ .repair-guide{padding:13px;gap:9px}
+ .repair-footer{margin:15px 0 8px;padding-top:14px;gap:10px}
+ .repair-footer button{padding:8px 11px}
+ .repair-command{flex-wrap:wrap;justify-content:flex-end}
+ .repair-command code{flex-basis:100%}
+ .repair-field [data-copy] span{display:none}
+ .repair-field input,.repair-driver select{font-size:16px}
+}
+@media(max-width:395px){
+ .repair-footer button{width:100%}
+ .repair-steps li{flex:1}
+ .repair-steps li:first-child::after{display:none}
+ .login-repair .login-content h1{font-size:22px}
+}

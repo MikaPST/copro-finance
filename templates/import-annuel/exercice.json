@@ -1,0 +1,33 @@
+{
+  "schemaVersion": 1,
+  "exercise": {
+    "id": "2042-2043",
+    "title": "Nouvel exercice fictif",
+    "start": "2042-10-01",
+    "end": "2043-09-30",
+    "scope": "Résidence fictive · charges courantes"
+  },
+  "coverage": "partial",
+  "controlTotalsCents": {
+    "expenses": 9000,
+    "votedBudget": 12000
+  },
+  "documents": [
+    {
+      "code": "D01",
+      "file": "etat-depenses.pdf",
+      "title": "État détaillé des dépenses",
+      "category": "Comptes",
+      "source": "Export collectif du syndic",
+      "audience": "collectif"
+    },
+    {
+      "code": "D02",
+      "file": "budget-vote.pdf",
+      "title": "Budget voté et décision d’assemblée générale",
+      "category": "Assemblée générale",
+      "source": "Procès-verbal et budget collectif",
+      "audience": "collectif"
+    }
+  ]
+}

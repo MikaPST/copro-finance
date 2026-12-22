@@ -1,0 +1,638 @@
+import {$,api,button,choices,esc,icon,modal,notify,state as S} from './ui.js'
+
+const mcpConsequence=role=>role==='administrator'?' Ses éventuels accès MCP et les autorisations accordées aux membres du conseil seront révoqués.':
+ role==='origine_conseil_syndical'?' Son éventuelle autorisation MCP sera révoquée.':''
+const modes={
+ local:['Comptes locaux','Créez les comptes et attribuez les profils directement dans cette application.','Les membres se connectent au portail avec leur adresse e-mail et leur mot de passe.'],
+ wordpress_oidc:['Copro Finance Connect','Associez vos rôles WordPress aux profils du portail et gérez les exceptions compte par compte.','Copro Finance et WordPress peuvent utiliser deux hébergements distincts.'],
+}
+const roles=[
+ ['origine_coproprietaire','Copropriétaire','Consulte les exercices publiés et les documents partagés.'],
+ ['origine_conseil_syndical','Conseil syndical','Prépare les exercices, gère les pièces et suit les échanges du Conseil.'],
+ ['origine_syndic','Syndic','Consulte les questions qui lui sont transmises et y répond dans un espace dédié.'],
+ ['administrator','Administrateur','Gère tous les exercices, les publications, les réglages et les comptes de la résidence.']
+]
+const profile=key=>roles.find(([value])=>key===value)
+const delays=[[15,'15 minutes'],[30,'30 minutes'],[60,'1 heure'],[120,'2 heures'],[240,'4 heures'],[360,'6 heures']]
+function sessionSettings(local){
+ const current=S.data.sessionPolicy
+ if(!current)return ''
+ return `<form class="accounts-session" data-session-settings>
+  <div>
+   <h3>${icon('clock')} Durée de session</h3>
+   <p>Ce délai s’applique à tous les comptes de la résidence. Une nouvelle connexion est demandée après 8 heures au maximum.${local?'':' WordPress peut fermer la session plus tôt.'}</p>
+   <small>Sur un ordinateur partagé, privilégiez 15 ou 30 minutes.</small>
+  </div>
+  <div class="session-controls">
+   <label for="session-delay">Déconnexion après une inactivité de</label>
+   <select id="session-delay" name="minutes">${choices(delays,current.minutes)}</select>
+   <button type="submit" class="button-confirm" disabled>Enregistrer</button>
+  </div>
+  ${!local&&!current.renewable?`<p class="notice" role="note">Cette connexion reste limitée à 30 minutes. Après avoir vérifié l’extension ci-dessous, déconnectez-vous du portail puis reconnectez-vous.</p>`:''}
+  <p role="status" hidden></p>
+ </form>`
+}
+
+export function setupSessionSettings(root){
+ const form=root.querySelector('[data-session-settings]')
+ if(!form)return
+ const select=form.elements.minutes,save=form.querySelector('button'),status=form.querySelector('[role=status]')
+ const policy=S.data.sessionPolicy
+ select.onchange=()=>{
+  save.disabled=Number(select.value)===policy.minutes
+  status.hidden=true
+ }
+ form.onsubmit=async e=>{
+  e.preventDefault()
+  if(save.disabled)return
+  save.disabled=select.disabled=true
+  try{
+   const saved=await api('sessionPolicySave',{minutes:Number(select.value),rev:policy.rev})
+   Object.assign(policy,saved)
+   status.textContent='Durée enregistrée pour toute la résidence.'
+  }catch(error){
+   save.disabled=false
+   status.textContent=error.message
+  }finally{
+   status.hidden=false
+   select.disabled=false
+  }
+ }
+}
+const people=`<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/>
+ <path d="M2 20v-1a6 5 0 0 1 6-5h2a6 5 0 0 1 6 5v1M16 5a3 3 0 0 1 0 6m2 3a5 5 0 0 1 4 5v1"/></svg>`
+
+export function accountsAdmin(){
+ if(!S.data.user?.admin)return ''
+ const mode=S.data.authMode
+ const known=Object.hasOwn(modes,mode),local=mode==='local'
+ const [title,description]=known?modes[mode]:['Mode inconnu','Vérifiez la configuration privée de cette installation.']
+ const active=`<span>${icon('checked')} Actif</span>`
+ return `<article class="accounts-card" aria-labelledby="accounts-title">
+  <h2 id="accounts-title">Utilisateurs et connexion</h2>
+  <div class="accounts-current">
+   <span class="accounts-symbol">${local?people:icon('connections')}</span>
+   <div><h3>${known&&!local?'WordPress · ':''}${title}</h3><p>${esc(description)}</p></div>
+   ${local?button('localUsers','Gérer les utilisateurs','admin','button-confirm'):known?`<div class="wp-buttons">
+    ${button('wordpressAccess','Associer les rôles','admin','button-confirm')}
+    <button type="button" data-act="wordpressAccess:members">${people}Gérer les comptes</button>
+   </div>`:''}
+  </div>
+  ${known?sessionSettings(local):''}
+  ${mode==='wordpress_oidc'?`<div class="wp-update" hidden></div>
+   <section class="wp-connector" aria-label="Version de Copro Finance Connect">${connectorPanel(S.data.wordpressConnect)}</section>`:''}
+  <details><summary>Comparer les modes de connexion</summary>
+   <div class="accounts-modes">
+    <section><b>Comptes locaux</b>${local?active:''}
+     <p>${modes.local[2]} L’administrateur gère les profils ici.</p></section>
+    <section><b>WordPress</b>${known&&!local?active:''}
+     <p>L’extension <b>Copro Finance Connect</b> relie votre site au portail via OpenID Connect. Les droits d’administration restent individuels.</p></section>
+   </div>
+   <small>${icon('lock')} L’assistant fixe le mode de connexion à l’installation. La connexion WordPress exige que les deux sites utilisent HTTPS.</small>
+   ${button('prepareAuth','Préparer une installation','admin')}
+  </details>
+ </article>`
+}
+
+const canManage=id=>S.data.authMode==='local'&&S.data.user?.admin&&S.data.user.id===id
+const normalize=text=>text.normalize('NFD').replace(/\p{M}/gu,'').toLocaleLowerCase('fr')
+const adminPassword=`<label class="accounts-verify">Votre mot de passe administrateur
+ <input type="password" name="adminPassword" maxlength="128" autocomplete="current-password" required></label>`
+
+// Les données du répertoire et les secrets restent dans cette fenêtre uniquement.
+function showPanel(title,body,submit,label){
+ const dialog=$('#dialog')
+ for(const field of dialog.querySelectorAll('[name=adminPassword],[name=secret]'))field.value=''
+ modal(title,body,submit,label)
+ const clear=dialog.onclose
+ dialog.onclose=()=>{
+  clear()
+  if(!dialog.open){
+   dialog.replaceChildren()
+   dialog.onclose=null
+  }
+ }
+ dialog.scrollTop=0
+ const heading=dialog.querySelector('#modalTitle')
+ heading.tabIndex=-1
+ heading.focus()
+ return dialog.querySelector('form')
+}
+
+async function localUsers(){
+ const actor=S.data.user?.id
+ if(!canManage(actor))return
+ const opener=$('[data-act=localUsers]')
+ opener.disabled=true
+ let users
+ try{({users}=await api('localUsers'))}
+ finally{opener.disabled=false}
+ if(!opener.isConnected||!canManage(actor))return
+ let search='',filter=''
+ function directory(message=''){
+  const form=showPanel('Utilisateurs locaux',`<div class="accounts-directory">
+   <div class="accounts-tools">
+    <label>Rechercher<input type="search" placeholder="Nom ou adresse e-mail" autocomplete="off" value="${esc(search)}"></label>
+    <label>Profil<select>${choices([['','Tous les profils'],...roles],filter)}</select></label>
+    <button type="button" class="button-confirm" data-create>${icon('add')}Ajouter un utilisateur</button>
+   </div>
+   ${message?`<p class="accounts-feedback" role="status">${icon('checked')} ${esc(message)}</p>`:''}
+   <p role="status" data-count></p><ul aria-label="Comptes de la résidence"></ul>
+  </div>`)
+  const list=form.querySelector('ul'),count=form.querySelector('[data-count]')
+  const sorted=[...users].sort((a,b)=>a.name.localeCompare(b.name,'fr'))
+  const render=()=>{
+   const term=normalize(search.trim())
+   const results=sorted.filter(u=>(!filter||filter===u.role)&&normalize(u.name+' '+u.email).includes(term))
+   const total=results.length===users.length?'':' sur '+users.length
+   count.textContent=results.length?`${results.length} utilisateur${results.length>1?'s':''}${total}`:'Aucun utilisateur ne correspond à cette recherche.'
+   list.innerHTML=results.map((u,index)=>{
+    const initials=u.name.trim().split(/\s+/).slice(0,2).map(part=>Array.from(part)[0]).join('').toUpperCase()
+    const status=!u.enabled?'Désactivé':u.mustChange?'Mot de passe provisoire':'Actif'
+    return `<li>
+     <div class="accounts-person"><span aria-hidden="true">${esc(initials)}</span><div><b>${esc(u.name)}</b><small>${esc(u.email)}</small></div></div>
+     <span class="accounts-profile">${esc(profile(u.role)?.[1]||'Profil inconnu')}</span>
+     <span class="accounts-state ${!u.enabled?'is-off':u.mustChange?'is-pending':''}">${status}</span>
+     ${u.id===actor?'<small>Votre compte</small>':`<button type="button" data-edit="${index}" aria-label="Modifier le compte de ${esc(u.name)}">${icon('pencil')} Modifier</button>`}
+    </li>`
+   }).join('')
+   list.scrollTop=0
+   list.onclick=event=>{
+    const target=event.target.closest('button[data-edit]')
+    if(target)edit(results[Number(target.dataset.edit)])
+   }
+  }
+  form.querySelector('input').oninput=e=>{search=e.target.value;render()}
+  form.querySelector('select').onchange=e=>{filter=e.target.value;render()}
+  form.querySelector('[data-create]').onclick=()=>edit()
+  render()
+ }
+
+ function edit(user){
+  if(user?.id===actor)return
+  const form=showPanel(user?'Modifier un utilisateur':'Ajouter un utilisateur',`<div class="accounts-edit">
+   <label>Nom affiché<input name="name" maxlength="100" required autocomplete="off" value="${esc(user?.name)}"></label>
+   <label>Adresse e-mail<input name="email" type="email" maxlength="254" required autocomplete="off" spellcheck="false" value="${esc(user?.email)}"></label>
+   <label>Profil<select name="role" required aria-describedby="account-scope">${choices(roles,user?.role||roles[0][0])}</select></label>
+   <p id="account-scope" role="status"></p>
+   ${user?`<div class="accounts-options">
+    <label><input type="checkbox" name="enabled" ${user.enabled?'checked':''}>Compte actif</label>
+    <button type="button" data-reset>${icon('lock')}Réinitialiser le mot de passe</button>
+   </div>
+   <label class="accounts-danger" hidden><input type="checkbox" name="deactivate">
+    Je confirme la désactivation de ce compte. La personne perdra l’accès à cette application.</label>
+   <small data-consequence hidden>L’enregistrement déconnectera cet utilisateur.${mcpConsequence(user.role)}</small>
+   <small data-address hidden>Pour une autre personne, créez un nouveau compte. Modifier cette adresse conserve le mot de passe actuel.</small>`:
+    '<small>Un mot de passe provisoire valable 24 h vous sera présenté après la création du compte.</small>'}
+   ${adminPassword}
+  </div>`,async(data,form)=>{
+   const fields={name:data.name.trim(),email:data.email.trim(),role:data.role}
+   if(user)Object.assign(fields,{id:user.id,rev:user.rev,enabled:form.elements.enabled.checked})
+   return save(form,user?'localUserUpdate':'localUserCreate',fields,data.adminPassword)
+  },user?'Enregistrer':'Créer le compte')
+  const scope=()=>{form.querySelector('#account-scope').textContent=profile(form.elements.role.value)?.[2]||''}
+  form.elements.role.onchange=scope
+  scope()
+  if(user){
+   const reset=form.querySelector('[data-reset]')
+   const update=()=>{
+    const disable=user.enabled&&!form.elements.enabled.checked
+    const confirmation=form.elements.deactivate
+    confirmation.required=disable
+    confirmation.closest('label').hidden=!disable
+    if(!disable)confirmation.checked=false
+    const submit=form.querySelector('.primary')
+    submit.classList.toggle('button-danger',disable)
+    submit.textContent=disable?'Désactiver le compte':'Enregistrer'
+    const newAddress=form.elements.email.value.trim().toLowerCase()!==user.email
+    const changed=newAddress||form.elements.enabled.checked!==user.enabled||form.elements.role.value!==user.role||
+     form.elements.name.value.trim()!==user.name
+    form.querySelector('[data-address]').hidden=!newAddress
+    form.querySelector('[data-consequence]').hidden=!changed||!user.enabled
+    submit.disabled=!changed
+    reset.disabled=!user.enabled||changed
+    reset.title=reset.disabled?'Enregistrez d’abord les modifications avec un compte actif.':''
+   }
+   form.oninput=update
+   update()
+   reset.onclick=()=>resetPassword(user)
+  }
+  form.querySelector('footer [data-act=close]').onclick=e=>{e.stopPropagation();directory()}
+ }
+
+ function resetPassword(user){
+  const form=showPanel('Réinitialiser le mot de passe',`<div class="accounts-reset">
+   <p><b>${esc(user.name)}</b><br>${esc(user.email)}</p>
+   <p class="accounts-danger">L’ancien mot de passe cessera de fonctionner. Cette personne sera déconnectée.${mcpConsequence(user.role)}</p>
+   ${adminPassword}
+  </div>`,({adminPassword},form)=>save(form,'localUserReset',{id:user.id,rev:user.rev},adminPassword),'Confirmer la réinitialisation')
+  form.querySelector('footer [data-act=close]').onclick=e=>{e.stopPropagation();edit(user)}
+ }
+
+ async function save(form,action,fields,password){
+  if(!canManage(actor)||fields.id===actor)throw Error('Action interdite.')
+  form.inert=true
+  form.elements.adminPassword.value=''
+  let result
+  try{result=await api(action,{...fields,adminPassword:password})}
+  finally{form.inert=false}
+  if(!form.isConnected||!$('#dialog').open||!canManage(actor)){
+   notify('Compte mis à jour. Réinitialisez le mot de passe si nécessaire.')
+   return false
+  }
+  users=result.users
+  search=filter=''
+  if(result.temporaryPassword){
+   const email=fields.email||users.find(u=>u.id===fields.id)?.email
+   temporary(email,result.temporaryPassword,action==='localUserCreate')
+  }else directory('Compte mis à jour.')
+  return false
+ }
+
+ function temporary(email,password,created){
+  const form=showPanel(created?'Compte créé':'Mot de passe réinitialisé',`<div class="accounts-temporary">
+   <p>Transmettez ce mot de passe en privé à <b>${esc(email)}</b>. Il est valable <strong>24 h</strong> et devra être remplacé à la prochaine connexion.</p>
+   <label>Mot de passe provisoire<input type="password" name="secret" readonly autocomplete="off" spellcheck="false"></label>
+   <div class="actions">
+    <button type="button" data-reveal aria-pressed="false">Afficher</button>
+    <button type="button" data-copy class="button-confirm">Copier le mot de passe</button>
+   </div>
+   <p role="status"></p>
+   <p class="accounts-danger">Ce mot de passe ne pourra plus être consulté après la fermeture.</p>
+   <footer><button type="button" data-return>Retour aux utilisateurs</button></footer>
+  </div>`)
+  const input=form.elements.secret
+  input.value=password
+  password=''
+  form.querySelector('[data-reveal]').onclick=event=>{
+   const visible=input.type==='password'
+   input.type=visible?'text':'password'
+   event.currentTarget.textContent=visible?'Masquer':'Afficher'
+   event.currentTarget.setAttribute('aria-pressed',String(visible))
+  }
+  form.querySelector('[data-copy]').onclick=async()=>{
+   const status=form.querySelector('[role=status]')
+   try{await navigator.clipboard.writeText(input.value);status.textContent='Mot de passe copié dans le presse-papiers.'}
+   catch{input.focus();input.select();status.textContent='Copie automatique indisponible. Affichez le mot de passe et copiez-le manuellement.'}
+  }
+  form.querySelector('[data-return]').onclick=()=>directory()
+ }
+ directory()
+}
+
+// Génération locale de paramètres à remettre à l’installateur. Aucun changement de fournisseur à chaud.
+function prepareAuth(){
+ if(!S.data.user?.admin)return
+ const form=showPanel('Préparer une installation',`<div class="auth-setup">
+  <p>Cet aperçu ne modifie aucun accès.</p>
+  <label>Mode de connexion<select name="provider">
+   ${choices([['local','Comptes locaux'],['wordpress_oidc','WordPress · Copro Finance Connect']],S.data.authMode)}
+  </select></label>
+  <div class="auth-guide"><strong></strong><p></p></div>
+  <ol class="auth-connect" hidden>
+   <li>À l’étape « Connexion », choisissez <b>WordPress</b>. Saisissez l’adresse HTTPS de WordPress et téléchargez <code>copro-finance-connect.zip</code>.</li>
+   <li>Installez et activez le ZIP dans WordPress. Sous <b>Réglages &gt; Copro Finance Connect</b>, vérifiez les adresses, autorisez votre compte administrateur et cliquez sur <b>Créer la liaison</b>.</li>
+   <li>Copiez l’identifiant et le secret dans l’assistant, puis testez la connexion. Le secret ne s’affiche qu’une fois.</li>
+   <li>Dans le portail, ouvrez <b>Administration → Utilisateurs et connexion → Gérer les accès WordPress</b>. Vérifiez les rôles et les exclusions avant d’appliquer les règles.</li>
+  </ol>
+  <div class="auth-result"><label>Paramètres pour config/local.php<textarea readonly rows="2" spellcheck="false"></textarea></label>
+   <small>Remplacez les clés correspondantes dans la configuration privée. Conservez les autres paramètres et vérifiez les accès en recette.</small></div>
+  <p class="auth-feedback" role="status"></p>
+  <footer>${button('close','Fermer')}<button type="button" class="button-confirm" data-copy>Copier les paramètres</button></footer>
+ </div>`)
+ const {provider}=form.elements
+ const result=form.querySelector('textarea'),copy=form.querySelector('[data-copy]')
+ const feedback=form.querySelector('.auth-feedback')
+ function refresh(){
+  const key=provider.value
+  const oidc=key==='wordpress_oidc'
+  form.querySelector('.auth-connect').hidden=!oidc
+  copy.hidden=oidc
+  form.querySelector('strong').textContent=modes[key][2]
+  form.querySelector('.auth-guide p').textContent=oidc?
+   'Utilisez l’assistant de première installation pour associer le portail à WordPress avec OpenID Connect.':
+   'Créez le premier administrateur dans l’assistant de première installation ou avec la commande local-admin. Les autres comptes se créent ensuite dans Administration.'
+  result.value=oidc?'':"'auth_mode' => 'local',"
+  copy.disabled=oidc
+  form.querySelector('.auth-result').hidden=oidc
+  feedback.textContent=''
+ }
+ provider.onchange=refresh
+ copy.onclick=async()=>{
+  try{await navigator.clipboard.writeText(result.value);feedback.textContent='Paramètres copiés.'}
+  catch{result.select();feedback.textContent='Copiez les paramètres sélectionnés.'}
+ }
+ refresh()
+}
+
+function connectorPanel(info,failed=false){
+ const check=button('wordpressPluginStatus','Vérifier','refresh')
+ if(!info||failed)return `<div class="wp-version-row"><b role="alert">Impossible de vérifier la version sur WordPress.</b>${check}</div>
+  ${info?`<p>ZIP du portail · ${esc(info.available)}. Vérifiez la liaison avant de remplacer l’extension.</p>`:''}`
+ const {installed,available,status,adminUrl}=info
+ const labels={unknown:'Version à vérifier',update:'Mise à jour manuelle',current:'À jour',newer:'Version plus récente sur WordPress'}
+ const link=(path,label)=>`<a href="${esc(adminUrl+path)}" target="_blank" rel="noopener noreferrer">${label} <span aria-hidden="true">↗</span></a>`
+ const plugins=link('plugins.php','Voir les extensions dans WordPress')
+ const upload=link('plugin-install.php?tab=upload','Téléverser le ZIP dans WordPress')
+ const guidance={
+  unknown:`Les anciennes versions ne transmettent pas leur numéro. Si la vôtre est antérieure à ${esc(available)}, mettez-la à jour manuellement. ${plugins}`,
+  update:`Remplacez la version ${esc(installed)} par la version ${esc(available)} sans désactiver l’extension.`,
+  current:'',newer:`Conservez la version installée sur WordPress. Le ZIP du portail est plus ancien. ${plugins}`
+ }
+ return `<div class="wp-version-row">
+   <h3>${icon('connections')} Copro Finance Connect</h3>
+   <span class="wp-version-badge" data-connect-status="${esc(status)}">${icon(status==='current'?'checked':'flag')}${esc(labels[status])}</span>
+   <div class="wp-version-check"><span role="status"></span>${check}</div>
+  </div>
+  <div class="wp-versions">
+   <dl><div><dt>Version active sur WordPress</dt><dd data-wp-installed>${esc(installed??'Non communiquée')}</dd></div>
+    <div><dt>ZIP du portail</dt><dd data-wp-available>${esc(available)}</dd></div></dl>
+   ${status==='newer'?'':button('wordpressPlugin','Télécharger le ZIP · '+available,'export',status==='current'?'':'button-confirm')}
+  </div>
+  ${guidance[status]?`<p>${guidance[status]}</p>`:''}
+  ${status==='newer'?'':`<details class="wp-help"><summary>${status==='current'?'Comment réinstaller cette version ?':'Comment mettre à jour l’extension ?'}</summary>
+   <ol>
+    <li>Téléchargez le ZIP ${esc(available)} ci-dessus et conservez-le tel quel.</li>
+    <li>${upload} via <b>Extensions → Ajouter une extension → Téléverser une extension</b>.</li>
+    <li>Cliquez sur <b>Installer maintenant</b>, puis confirmez le remplacement. <b>Gardez l’extension active</b> pour conserver la liaison.</li>
+    <li>Revenez ici et cliquez sur <b>Vérifier</b>.</li>
+   </ol>
+  </details>`}`
+}
+
+async function wordpressPluginStatus(){
+ const panel=$('.wp-connector'),actor=S.data.user
+ if(!panel||!actor?.admin||S.data.authMode!=='wordpress_oidc')return
+ const check=panel.querySelector('[data-act=wordpressPluginStatus]')
+ const stillHere=()=>panel.isConnected&&S.data.user?.id===actor.id&&S.data.user.admin&&S.data.authMode==='wordpress_oidc'
+ check.disabled=true
+ check.textContent='Vérification…'
+ panel.setAttribute('aria-busy','true')
+ try{
+  const info=await api('wordpressPluginStatus',{})
+  if(!stillHere())return
+  S.data.wordpressConnect=info
+  panel.innerHTML=connectorPanel(info)
+  $('.wp-update').hidden=true
+  const time=new Date().toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'})
+  panel.querySelector('[role=status]').textContent='Vérification à '+time
+ }catch{
+  if(stillHere())panel.innerHTML=connectorPanel(S.data.wordpressConnect,true)
+ }finally{
+  panel.removeAttribute('aria-busy')
+  if(stillHere())panel.querySelector('[data-act=wordpressPluginStatus]').focus({preventScroll:true})
+ }
+}
+async function wordpressPlugin(){
+ if(!S.data.user?.admin||S.data.authMode!=='wordpress_oidc'||S.data.wordpressConnect?.status==='newer')return
+ const version=S.data.wordpressConnect?.available
+ const zip=await api('wordpressPlugin',{})
+ const url=URL.createObjectURL(zip)
+ const link=document.createElement('a')
+ link.href=url
+ link.download='copro-finance-connect'+(version?'-'+version:'')+'.zip'
+ link.click()
+ setTimeout(()=>URL.revokeObjectURL(url),30000)
+}
+
+// Afficher les comptes uniquement à la demande. Pas de copie dans l’état partagé.
+async function wordpressAccess(initial='roles'){
+ const actor=S.data.user?.id,opener=$('[data-act=wordpressAccess]')
+ const controls=document.querySelectorAll('.wp-buttons button')
+ const update=$('.wp-update')
+ const active=()=>opener?.isConnected&&S.data.authMode==='wordpress_oidc'&&S.data.user?.admin&&S.data.user.id===actor
+ if(!active())return
+ for(const b of controls)b.disabled=true
+ let catalog
+ update.hidden=true
+ try{catalog=await api('wordpressAccess',{op:'roles'})}
+ catch(e){
+  if(!active())return
+  update.hidden=false
+  update.innerHTML='<b role="alert">'+esc(e.message)+'</b>'
+  if(e.message.includes('Mettez à jour Copro Finance Connect')&&$('.wp-help'))$('.wp-help').open=true
+  update.scrollIntoView({block:'nearest'})
+  return
+ }finally{for(const b of controls)b.disabled=false}
+ if(!active()||$('#dialog').open)return
+ let tab='roles',search='',role='',page=1,requestId=0
+ const pending=new Map()
+ const source={rule:'Par rôle',manual:'Individuel',excluded:'Exclu du portail',none:'Aucune règle',admin:'Autorisation individuelle requise',
+  conflict:'Rôles incompatibles',blocked:'Retrait à vérifier',unavailable:'Compte indisponible'}
+ const name=value=>profile(value)?.[1]||'Aucune règle'
+ const label=slug=>catalog.roles.find(r=>r.slug===slug)?.label||slug
+ const form=showPanel('Accès WordPress',`<div class="wp-directory">
+  <div class="wp-menu">
+   <div role="group" aria-label="Vue des accès">
+    <button type="button" data-tab="roles">Rôles WordPress</button>
+    <button type="button" data-tab="members">Comptes <span>${esc(catalog.total)}</span></button>
+   </div>
+   <button type="button" data-refresh>Actualiser</button>
+  </div>
+  <div role="status" class="accounts-feedback" hidden></div>
+  <div class="wp-body"></div>
+ </div>`)
+ const find=key=>form.querySelector(key),body=find('.wp-body'),info=find('[role=status]'),error=find('.warn')
+ const valid=()=>form.isConnected&&$('#dialog').open&&active()
+ const message=text=>{info.hidden=!text;info.textContent=text;error.textContent=''}
+ const run=async(p,done)=>{
+  const seq=++requestId
+  error.textContent=''
+  form.setAttribute('aria-busy','true')
+  try{
+   const result=await api('wordpressAccess',p)
+   if(valid()&&seq===requestId)done(result)
+  }catch(e){
+   if(valid()&&seq===requestId){
+    error.textContent=e.message
+    if(p.op==='apply')find('[data-apply]').disabled=true
+    else for(const b of body.querySelectorAll('button:disabled'))b.disabled=false
+   }
+  }finally{if(seq===requestId)form.removeAttribute('aria-busy')}
+ }
+ const refresh=(text='')=>run({op:'roles'},data=>{
+  catalog=data
+  pending.clear()
+  if(!catalog.roles.some(r=>r.slug===role))role=''
+  find('[data-tab=members] span').textContent=catalog.total
+  display(tab,text)
+ })
+ const counts=n=>`${esc(n)} compte${n>1?'s':''}`
+ const roleLabel=r=>`<div><b>${esc(r.label)}</b><small>${esc(r.slug)}</small></div>`
+ function subscriberControl(r){
+  if(r.lock==='admin')return `<small class="wp-lock">${icon('lock')}Rôle d’administration protégé</small>`
+  if(catalog.subscriber==='network')return `<small class="wp-lock">${icon('lock')}Déblocage indisponible sur ce sous-site</small>
+   <small>Activez aussi Copro Finance Connect sur le site principal WordPress pour suivre les réglages du réseau. Aucune liaison Finance n’est nécessaire sur ce site.</small>`
+  if(catalog.subscriber==='protected')return `<small class="wp-lock">${icon('lock')}Déblocage indisponible</small>
+   <small>Vérifiez les inscriptions dans WordPress → Réglages → Général et les réglages du réseau, puis cliquez sur « Actualiser ».</small>`
+  if(!['closed','review'].includes(catalog.subscriber))return `<small class="wp-lock">${icon('lock')}Mise à jour nécessaire</small>
+   <small>Installez Copro Finance Connect 1.1.1 ou ultérieur depuis « Utilisateurs et connexion » pour débloquer ce rôle.</small>`
+  const editing=pending.has('subscriber'),on=!!(pending.get('subscriber')??r.profile)
+  const title=on?'Copropriétaire':editing?'Retrait en attente':'Verrouillé'
+  const note=editing?'À confirmer avec « Vérifier les changements ».':on?'Lecture des publications.':
+   catalog.subscriber==='review'?'Règle suspendue. Vérifiez à nouveau les comptes.':'Inscriptions fermées. Profil Copropriétaire uniquement.'
+  return `<div class="wp-gate"><b>${icon(on?'checked':'lock')}${title}</b>
+   <button type="button" data-subscriber>${editing?'Annuler':on?'Reverrouiller':'Débloquer'}</button>
+   </div><small>${note}</small>`
+ }
+ function roleList(){
+  body.innerHTML=`<div class="wp-intro">
+   <b>Un profil par rôle, pour les membres actuels et futurs</b>
+   <p>Les accès individuels restent prioritaires. Dans « Comptes », vous pouvez exclure une personne avant d’activer une règle.</p>
+  </div>
+  <div class="wp-grid wp-heading"><span>Rôle WordPress</span><span>Effectif</span><span>Profil du portail</span></div>
+  <ul class="wp-list" aria-label="Correspondances des rôles">${catalog.roles.map((r,i)=>{
+   if(r.slug==='subscriber')return `<li class="wp-grid wp-subscriber">${roleLabel(r)}
+    <button class="wp-count" type="button" data-subscribers aria-label="Voir les comptes du rôle subscriber">Voir ${counts(r.count)}</button>
+    <div data-gate>${subscriberControl(r)}</div></li>`
+   const locked=r.lock==='admin'?'Sur la fiche WordPress':r.lock==='default'?'Rôle par défaut protégé':''
+   const available=roles.filter(([key])=>key!=='administrator'&&(!r.dedicated||r.slug===key))
+   const next=pending.get(r.slug)??r.profile
+   return `<li class="wp-grid">${roleLabel(r)}<span class="wp-count">${counts(r.count)}</span>
+    ${locked&&!r.profile?`<small class="wp-lock">${icon('lock')}${locked}</small>`:
+     `<select data-mapping="${i}" aria-label="Profil pour ${esc(r.label)}">${choices([['','Aucune règle'],...(locked?[[r.profile,'Désactivé · rôle protégé']]:available)],next)}</select>`}</li>`
+  }).join('')}</ul>
+  <div class="wp-actions"><small data-pending></small>
+   <button type="button" data-review class="button-confirm">Vérifier les changements</button></div>`
+  const update=()=>{
+   const n=pending.size
+   find('[data-pending]').textContent=n?`${n} changement${n>1?'s':''} à valider`:'Les personnes ayant plusieurs rôles peuvent être comptées plusieurs fois.'
+   find('[data-review]').disabled=!n
+  }
+  const subscriber=catalog.roles.find(r=>r.slug==='subscriber')
+  if(subscriber){
+   find('[data-subscribers]').onclick=()=>{
+    role='subscriber'
+    search=''
+    page=1
+    display('members')
+   }
+   find('[data-gate]').onclick=e=>{
+    if(!e.target.closest('[data-subscriber]'))return
+    if(pending.has('subscriber'))pending.delete('subscriber')
+    else pending.set('subscriber',subscriber.profile?'':'origine_coproprietaire')
+    find('[data-gate]').innerHTML=subscriberControl(subscriber)
+    find('[data-subscriber]').focus()
+    message('')
+    update()
+   }
+  }
+  for(const select of body.querySelectorAll('[data-mapping]')){
+   const r=catalog.roles[select.dataset.mapping]
+   select.onchange=()=>{
+    if(select.value===r.profile)pending.delete(r.slug)
+    else pending.set(r.slug,select.value)
+    message('')
+    update()
+   }
+  }
+  find('[data-review]').onclick=()=>{
+   find('[data-review]').disabled=true
+   const changes=Array.from(pending,([slug,profile])=>slug==='subscriber'&&profile?{slug,profile,unlock:true}:{slug,profile})
+   run({op:'rules',revision:catalog.revision,changes},preview)
+  }
+  update()
+ }
+ function memberList(){
+  body.innerHTML=`<div class="accounts-tools">
+    <label>Rechercher un compte<input name="search" type="search" maxlength="60" autocomplete="off" placeholder="Nom affiché ou n° WordPress" value="${esc(search)}"></label>
+    <label>Rôle WordPress<select name="role">${choices([['','Tous les rôles'],...catalog.roles.map(r=>[r.slug,r.label])],role)}</select></label>
+    <button class="button-confirm" type="submit">Rechercher</button>
+   </div>
+   <p class="wp-hint">${pending.size?'Les changements de rôle en attente ne sont pas encore appliqués. ':''}Les exclusions concernent uniquement ce portail. Le compte WordPress reste actif.</p>
+   <div data-results aria-live="polite"></div>`
+  const load=()=>{
+   find('[data-results]').innerHTML='<p>Lecture des comptes WordPress…</p>'
+   run({op:'members',search,role,page},({members,more})=>{
+    find('[data-results]').innerHTML=`${members.length?`<ul class="wp-list" aria-label="Comptes WordPress">${members.map((m,i)=>{
+     const excluded=m.source==='excluded'
+     return `<li class="wp-member">
+      <div><b>${esc(m.name)}</b> <small>#${esc(m.id)}</small><small>${esc(m.roles.map(label).join(' · ')||'Sans rôle')}</small></div>
+      <div>${m.profile?`<b>${esc(name(m.profile))}</b>`:''}
+       <span class="accounts-state ${excluded?'is-excluded':m.profile?'':'is-off'}">${esc(Object.hasOwn(source,m.source)?source[m.source]:'À vérifier')}</span>
+      </div>
+      ${m.canEdit?`<button type="button" data-member="${i}" class="${excluded?'':'wp-exclude'}">${excluded?'Lever l’exclusion':'Exclure'}</button>`:
+       `<small class="wp-lock">${icon('lock')}Géré dans WordPress</small>`}
+     </li>`
+    }).join('')}</ul>`:'<p>Aucun compte trouvé pour cette recherche.</p>'}
+    <div class="wp-actions"><small>Page ${page}</small>
+     ${page>1?'<button type="button" data-prev>Précédente</button>':''}
+     ${more?'<button type="button" data-next>Suivante</button>':''}
+    </div>`
+    for(const b of body.querySelectorAll('[data-member]'))b.onclick=()=>{
+     const m=members[b.dataset.member]
+     b.disabled=true
+     run({op:'exception',id:m.id,stamp:m.stamp,exclude:m.source!=='excluded'},preview)
+    }
+    if(find('[data-prev]'))find('[data-prev]').onclick=()=>{page--;load()}
+    if(find('[data-next]'))find('[data-next]').onclick=()=>{page++;load()}
+   })
+  }
+  const filter=()=>{
+   search=find('[name=search]').value.trim()
+   role=find('[name=role]').value
+   page=1
+   message('')
+   load()
+  }
+  form.onsubmit=e=>{e.preventDefault();filter()}
+  find('[name=role]').onchange=filter
+  find('[name=search]').onsearch=filter
+  load()
+ }
+ function preview(result){
+  message('')
+  const {changes,member,exclude,review}=result
+  form.onsubmit=e=>e.preventDefault()
+  const unlocking=changes?.some(r=>r.slug==='subscriber'&&r.next==='origine_coproprietaire')
+  const confirmUnlock=changes?.length>1?`Confirmer les ${changes.length} changements`:'Confirmer le déblocage'
+  const action=unlocking?confirmUnlock:changes?'Appliquer les règles':exclude?'Confirmer l’exclusion':'Lever l’exclusion'
+  body.innerHTML=`${changes?`<h3>Vérifiez les correspondances</h3>
+   <ul class="wp-list">${changes.map(r=>`<li class="wp-grid">${roleLabel(r)}<span>${counts(r.count)}</span>
+    <div>${esc(name(r.profile))} → <b>${esc(name(r.next))}</b></div></li>`).join('')}</ul>
+   ${unlocking?`<div class="wp-intro wp-warning"><b>Les abonnés actuels et futurs pourront lire les publications.</b>
+    <p>Vérifiez que ces comptes sont bien ceux de copropriétaires et qu’aucune autre extension ne permet de s’inscrire librement.</p>
+    <p>Si vous rouvrez les inscriptions WordPress, la règle sera suspendue. Il faudra la valider à nouveau après fermeture.</p>
+   </div>`:''}
+   ${unlocking&&changes.length===1?'':'<p>Les règles s’appliquent aux membres actuels et futurs. Deux profils incompatibles bloquent l’accès automatique. Le syndic doit avoir un seul rôle.</p>'}
+   <p>Les exclusions et les accès individuels restent en place.</p>`:
+   `<h3>${exclude?'Exclure ce compte du portail ?':'Lever l’exclusion du portail ?'}</h3>
+   <div class="wp-intro"><b>${esc(member.name)} · #${esc(member.id)}</b>
+    <p>${esc(member.roles.map(label).join(' · ')||'Sans rôle')}</p></div>
+   <p>${exclude?'L’accès à Copro Finance sera refusé dès la prochaine vérification, même si le rôle change. Le compte WordPress reste intact.':
+    'Le compte devra se reconnecter. Son accès dépendra de ses droits individuels et des règles en vigueur.'}</p>`}
+   <div class="wp-actions"><button type="button" data-back>Retour</button>
+    <button type="button" class="${exclude?'wp-exclude':'button-confirm'}" data-apply>${action}</button></div>`
+  find('[data-back]').onclick=()=>display(tab)
+  find('[data-back]').focus()
+  find('[data-apply]').onclick=()=>{
+   for(const b of form.querySelectorAll('button'))b.disabled=true
+   run({op:'apply',review,confirm:true},res=>{
+    for(const b of form.querySelectorAll('button'))b.disabled=false
+    if(res.applied==='rules'){refresh('Correspondances enregistrées dans WordPress.');return}
+    display(tab,res.applied==='exclude'?'Compte exclu du portail.':'Exclusion levée. Les droits en vigueur s’appliquent.')
+   }).finally(()=>{
+    if(valid())for(const b of form.querySelectorAll('button:not([data-apply])'))b.disabled=false
+   })
+  }
+ }
+ function display(next,text=''){
+  ++requestId
+  form.removeAttribute('aria-busy')
+  tab=next
+  form.onsubmit=e=>e.preventDefault()
+  for(const button of form.querySelectorAll('[data-tab]'))button.setAttribute('aria-pressed',String(button.dataset.tab===tab))
+  message(text)
+  if(tab==='roles')roleList()
+  else memberList()
+  $('#dialog').scrollTop=0
+ }
+ for(const button of form.querySelectorAll('[data-tab]'))button.onclick=()=>display(button.dataset.tab)
+ find('[data-refresh]').onclick=()=>{
+  if(pending.size&&!confirm('Actualiser et abandonner les changements de rôles en attente ?'))return
+  refresh()
+ }
+ display(initial)
+}
+
+export const accountsHandlers={localUsers,prepareAuth,wordpressAccess,wordpressPlugin,wordpressPluginStatus}

@@ -1,0 +1,111 @@
+.syndic-portal{min-height:100vh;background:var(--paper)}
+#nav .sx-badge{margin-left:auto;border-radius:20px;padding:1px 7px;background:var(--nav-mint);color:var(--nav-bg);font-size:12px}
+#nav [aria-current] .sx-badge{background:var(--nav-bg);color:var(--nav-ink)}
+.syndic-portal #notice,body:has(#sx-council) #notice{pointer-events:none}
+.syndic-banner{background:var(--nav-bg);color:var(--nav-ink)}
+.syndic-width{max-width:1120px;margin-inline:auto;padding-inline:var(--pad)}
+.syndic-banner>div,.syndic-header-actions,#syndic-account,#syndic-account a{display:flex;align-items:center;gap:12px}
+.syndic-banner>div{justify-content:space-between;min-height:84px;padding-block:12px}
+.syndic-banner .brand{padding:0}
+.syndic-banner .brand small{display:block;color:var(--nav-muted);font-weight:500;letter-spacing:0;margin-top:3px}
+#syndic-account{font-size:13px;flex-wrap:wrap;justify-content:flex-end}
+#syndic-account a{gap:7px;min-height:40px;padding:7px 12px;color:var(--nav-ink);text-decoration:none;border:1px solid var(--nav-line);border-radius:8px}
+#syndic-account a:hover{background:var(--nav-hover)}
+#syndic-account a:focus-visible{outline-color:var(--nav-heading)}
+.syndic-header-actions{flex-wrap:wrap}
+#syndic-theme{--button-text:var(--nav-ink);--button-fill:transparent;--button-edge:var(--nav-line);font-size:13px}
+#syndic-theme:hover{background:var(--nav-hover)}
+#syndic-theme[aria-pressed=true]{color:var(--nav-bg);background:var(--nav-mint);border-color:var(--nav-mint)}
+#syndic-theme:focus-visible{outline-color:var(--nav-heading)}
+.sx-intro{margin-block:8px 26px}
+.sx-intro p{margin:8px 0 0;color:var(--muted)}
+.sx-toolbar,.sx-card,.sx-empty{background:var(--card);border:1px solid var(--edge);border-radius:16px}
+.sx-content{margin-top:var(--fin-gap)}
+#sx-council .sx-card{overflow-wrap:anywhere;scroll-margin-top:96px}
+#sx-council .sx-card[data-sx-status=answered]{border-color:var(--control-mint-edge)}
+#sx-council .sx-history{margin-top:12px}
+.sx-toolbar{padding:16px 18px 18px}
+.sx-tabs,.sx-meta,.sx-actions,.sx-summary{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.sx-tabs{gap:6px;border-bottom:1px solid var(--edge);padding-bottom:12px;margin-bottom:12px}
+.sx-tabs button{font-weight:600;--button-edge:transparent;--button-fill:transparent;--button-text:var(--muted)}
+.sx-tabs button:hover{background:var(--soft);color:var(--ink)}
+.sx-tabs button b{display:inline-grid;place-items:center;min-width:24px;padding:2px 6px;border-radius:20px;background:var(--soft);color:var(--ink);font-size:12px}
+.sx-tabs button[aria-pressed=true]{background:var(--control-pine);border-color:var(--control-pine);color:var(--control-pine-text)}
+.sx-tabs button[aria-pressed=true] b{background:var(--nav-mint);color:var(--nav-bg)}
+.sx-search{display:flex;align-items:end;gap:12px}
+.sx-search label{margin:0;min-width:0}
+.sx-search label:first-child{flex:1 1 420px}
+.sx-search label+label{flex:1 1 170px}
+.sx-summary{margin:18px 2px 12px;justify-content:space-between;font-size:13px;color:var(--muted)}
+.sx-summary span{font-weight:650;color:var(--ink)}
+.sx-list{display:grid;grid-template-columns:minmax(0,1fr);gap:14px}
+.sx-list .sx-card{padding:20px 24px;margin:0;box-shadow:0 2px 5px #16342a04}
+.sx-meta{gap:8px 14px;font-size:13px;color:var(--muted);margin-bottom:13px}
+.sx-meta small{margin-left:auto;font-size:12px}
+.sx-tag{display:inline-flex;align-items:center;gap:7px;border-radius:20px;padding:4px 11px;background:var(--soft);color:var(--muted);font-size:12px;font-weight:650}
+.sx-tag::before{content:"";width:6px;height:6px;background:currentColor;border-radius:50%}
+[data-sx-status=open] .sx-tag{background:var(--control-warm);color:var(--control-warm-text)}
+[data-sx-status=answered] .sx-tag{background:var(--control-mint);color:var(--control-pine)}
+[data-sx-status=withdrawn] .sx-tag{background:var(--control-danger);color:var(--control-danger-text)}
+.sx-card>h2{font-size:18px;margin:0}
+.sx-card .sx-question{margin:7px 0 0;max-width:95ch;white-space:pre-wrap}
+.sx-copy{border-radius:10px;padding:13px 15px;background:var(--soft);margin-top:14px}
+.sx-copy strong{font-size:14px}
+.sx-copy p{margin:5px 0 0;white-space:pre-wrap;font-size:14px}
+.sx-answered{background:var(--control-mint)}
+.sx-answered strong{color:var(--control-pine)}
+.sx-actions:not(:empty){border-top:1px solid var(--edge);margin-top:15px;padding-top:14px;justify-content:flex-end}
+.sx-actions button[data-sx=withdraw]{margin-right:auto;order:-1}
+.sx-actions:empty{display:none}
+.sx-history{margin-top:12px;font-size:13px}
+.sx-history section{margin-top:12px;border-top:1px solid var(--edge);padding:10px 0}
+.sx-pdf-tags{display:flex;flex-wrap:wrap;gap:7px;margin:12px 0}
+.sx-pdf-tags span{display:inline-flex;max-width:100%;border:1px solid var(--control-mint-edge);border-radius:8px;background:var(--control-mint)}
+.sx-pdf-tags a{display:inline-flex;align-items:center;gap:6px;min-width:0;padding:6px 9px;color:var(--control-pine);font-size:13px;font-weight:650;overflow-wrap:anywhere}
+.sx-pdf-tags a svg{flex:none;width:15px;height:15px}
+.sx-pdf-tags .sx-pdf-download{flex:none;border-left:1px solid var(--control-mint-edge)}
+.sx-empty{text-align:center;padding:clamp(26px,5vw,60px) 20px}
+.sx-empty svg{width:44px;height:44px;color:var(--control-pine);background:var(--control-mint);border-radius:14px;padding:10px}
+.sx-empty h2{margin:14px 0 10px}
+.sx-empty p{color:var(--muted);margin:0 auto 12px;max-width:54ch}
+#dialog:has(.sx-form){width:min(670px,calc(100% - 24px))}
+.sx-form{margin-top:16px}
+.sx-form .sx-area{min-height:140px}
+.sx-form label{margin-top:14px}
+.sx-form .caption{margin-bottom:14px}
+.sx-reference-picker{min-inline-size:0;margin:16px 0 0;padding:12px 14px;border:1px solid var(--edge);border-radius:10px}
+.sx-reference-picker legend{padding-inline:6px;font-weight:700}
+.sx-reference-picker .caption{margin-top:0}
+.sx-reference-list{display:grid;gap:8px}
+.sx-reference-entry{display:grid;grid-template-columns:minmax(0,1fr) 92px auto;align-items:end;gap:8px;margin-bottom:8px}
+.sx-reference-entry label{min-width:0;margin:0}
+.sx-reference-entry select{width:100%;text-overflow:ellipsis}
+@media(min-width:1200px){
+ #sx-council .sx-toolbar{display:flex;align-items:center;gap:16px;justify-content:space-between;flex-wrap:wrap}
+ #sx-council .sx-tabs{border-bottom:0;padding:0;margin:0}
+ #sx-council .sx-search{flex:1 1 260px}
+}
+@media(max-width:720px){
+ .syndic-banner>div{flex-wrap:wrap;gap:10px}
+ .syndic-banner .brand{font-size:16px}
+ #syndic-account{font-size:12px}
+ #syndic-account span{display:none}
+ #syndic-account a{padding:6px 9px}
+ .sx-intro{margin-block:4px 18px;gap:14px}
+ .sx-toolbar,.sx-list .sx-card{padding:14px}
+ .sx-tabs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+ .sx-tabs button{font-size:12px;min-height:44px;padding:8px;gap:6px;justify-content:space-between}
+ .sx-search{display:grid;grid-template-columns:minmax(0,1fr);gap:10px}
+ .sx-search input,.sx-search select{width:100%;min-height:44px}
+ .sx-meta small{width:100%;margin-left:0}
+ .sx-actions{display:grid;grid-template-columns:minmax(0,1fr);gap:8px}
+ .sx-actions button{width:100%;min-height:44px}
+ .sx-actions button[data-sx=withdraw]{order:1}
+}
+@media(max-width:420px){
+ .syndic-banner img,#syndic-account a svg{display:none}
+ .syndic-width{padding-inline:14px}
+ .sx-reference-entry{grid-template-columns:minmax(0,1fr) auto}
+ .sx-reference-entry label:first-child{grid-column:1/-1}
+}
+@media print{.sx-toolbar,.sx-actions,#syndic-refresh,.syndic-header-actions{display:none}}

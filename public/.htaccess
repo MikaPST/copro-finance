@@ -1,0 +1,12 @@
+Options -Indexes
+DirectoryIndex index.php
+<IfModule mod_setenvif.c>
+SetEnvIfNoCase Authorization "^(Bearer ofr_[a-f0-9]{64})$" HTTP_AUTHORIZATION=$1
+</IfModule>
+<FilesMatch "^\.|\.(?:sqlite|json|zip|log|bak|ini|sql|env)$">
+Require all denied
+</FilesMatch>
+<IfModule LiteSpeed>
+CacheDisable public /
+CacheDisable private /
+</IfModule>

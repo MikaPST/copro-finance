@@ -1,0 +1,22 @@
+<?php
+namespace Origine;
+$project=$record('work',['title'=>'Chantier fictif','decision'=>'Résolution fictive','amount'=>'120','date'=>'2040-09-10','status'=>'Voté','source'=>'exemple']);
+$record('expense',array_replace($expense,['reference'=>'W1','amount'=>'35,55','work'=>$project['id']]));
+$finance=Finance::totals($a->view($year));
+ok($finance['works']===3555 && $finance['budgets'][1]===1020,'travaux distincts des charges courantes');
+$saving=['title'=>'Essai','source'=>'pièce','period'=>'T1','baseline'=>'exemple','amount'=>'1','status'=>'Estimé','method'=>'comparaison'];
+$record('saving',$saving);
+rejects(409,fn()=>$record('saving',array_replace($saving,['status'=>'Réalisé'])),'économie déjà enregistrée');
+$refs=[['document'=>$doc['id'],'page'=>2],['document'=>$doc['id'],'page'=>9]];
+$record('budget',array_replace($base,['version'=>'Voté','references'=>$refs,'share'=>true]));
+$current=$a->view($year);
+ok(Finance::totals($current)['budgets'][4]===1025 && count($current['records']['budget'][0]['data']['references'])===2,'budget voté et références PDF multiples');
+ok(!isset(Publication::filter($current)['records']['budget'][0]['data']['references']),'pages privées masquées');
+rejects(422,fn()=>$record('budget',$base+['version'=>'Proposé','references'=>[['document'=>$doc['id'],'page'=>0]]]),'numérotation à partir de 1');
+ok(Finance::totals($a->view('2041-2042'))['budgets'][1]===null,'réalisé absent conservé à null');
+rejects(404,fn()=>Vault::resolve($s,$year,$r->view($year),'prive.pdf','autre-version'),'version non autorisée');
+$transition($a,'En validation');
+$transition($a,'Publié');
+$transition($a,'Archivé');
+rejects(404,fn()=>$r->view($year),'archive interne');
+rejects(403,fn()=>$save($admin,'1:answer','après archive',11),'archive figée');

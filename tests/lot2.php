@@ -1,0 +1,26 @@
+<?php
+namespace Origine;
+$a=new Portal($s,$admin);
+$c=new Portal($s,$editor);
+$r=new Portal($s,$reader);
+ok(!$r->years(),'brouillon invisible');
+rejects(404,fn()=>$r->view($year),'accès direct au brouillon');
+$transition=fn($portal,$state)=>$s->tx(fn()=>$portal->transition($year,['state'=>$state,'rev'=>$s->year($year)['rev'],'confirm'=>true]));
+rejects(403,fn()=>$transition($c,'En validation'),'publication Conseil');
+rejects(409,fn()=>$transition($a,'Publié'),'validation obligatoire');
+$transition($a,'En validation');
+$transition($a,'Publié');
+$published=encode($r->view($year));
+ok(!preg_match('/SECRET|prive.pdf|confidentielle|generalNotes|documentChecks/',$published) && count($r->years())===1,'filtrage de toutes les notes et pièces privées');
+rejects(403,fn()=>$save($editor,'1:answer','retour implicite',8),'une réponse du conseil ne rouvre pas une publication');
+ok($s->year($year)['state']==='Publié' && $c->view($year)['fields']['1:answer']['rev']===8,'réponse et publication inchangées');
+$transition($a,'Brouillon');
+$save($editor,'1:answer','après publication',8);
+ok(encode($r->view($year))===$published && $a->view($year)['exercise']['state']==='Brouillon','instantané indépendant');
+rejects(404,fn()=>Vault::resolve($s,$year,$r->view($year),'prive.pdf'),'PDF non publié');
+ok(is_file(Vault::resolve($s,$year,$a->view($year),'prive.pdf')),'PDF interne');
+$create=['id'=>'2041-2042','start'=>'2041-07-01','end'=>'2042-06-30','title'=>'Nouveau','copy'=>$year];
+rejects(403,fn()=>$c->create($create),'création interdite au Conseil');
+$s->tx(fn()=>$a->create($create));
+$new=$a->view('2041-2042');
+ok(!$new['initial']['items'] && $new['initial']['budgetRows'][0][1]===null && !$new['fields']['doc:0']['value'],'structure sans données');

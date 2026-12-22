@@ -1,0 +1,8 @@
+CREATE TABLE IF NOT EXISTS action_labels (
+ exercise VARCHAR(9) NOT NULL,
+ label_key VARCHAR(100) NOT NULL,
+ name VARCHAR(40) NOT NULL,
+ color VARCHAR(7) NOT NULL,
+ PRIMARY KEY(exercise,label_key),
+ FOREIGN KEY (exercise) REFERENCES exercises(id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin;

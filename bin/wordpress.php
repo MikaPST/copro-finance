@@ -1,0 +1,18 @@
+<?php
+declare(strict_types=1);
+namespace Origine;
+if (PHP_SAPI!=='cli') exit(1);
+ini_set('display_errors','0');
+ini_set('zend.exception_ignore_args','1');
+require dirname(__DIR__).'/app/bootstrap.php';
+try {
+    ensure($argc===2 && $argv[1]==='prepare','Utilisation : php bin/wordpress.php prepare');
+    $code=WordPressRecovery::prepare();
+    fwrite(STDOUT,"Code privé de réparation WordPress · valable 15 minutes\n\n    ".$code."\n\n");
+    fwrite(STDOUT,"Dans le navigateur du portail, ouvrez ".configuration()['portal']."/?action=wordpressRepair\n");
+    fwrite(STDOUT,"Copiez le code uniquement dans ce formulaire. Ne le communiquez à personne.\n");
+    fwrite(STDOUT,"Aucun réglage ne change avant la validation par votre compte WordPress.\n");
+} catch (\Throwable $e) {
+    fwrite(STDERR,$e instanceof Problem?$e->getMessage()."\n":"Préparation impossible. Vérifiez le dossier privé de l’installation.\n");
+    exit(1);
+}

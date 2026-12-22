@@ -1,0 +1,6 @@
+CREATE TABLE IF NOT EXISTS portal_session_policy (
+ id INT PRIMARY KEY CHECK(id=1),
+ minutes INT NOT NULL CHECK(minutes IN (15,30,60,120,240,360)),
+ rev INT NOT NULL,
+ cutoff BIGINT NOT NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin;

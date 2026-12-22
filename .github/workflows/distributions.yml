@@ -1,0 +1,285 @@
+name: Vérifier et livrer Copro Finance
+
+on:
+  push:
+    branches: ['**']
+    tags: ['v[0-9]+.[0-9]+.[0-9]+']
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  distributions:
+    name: Tests, distributions et installations Docker
+    if: github.event.deleted != true
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+      artifact: ${{ steps.archive.outputs.artifact-id }}
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+
+      - name: Exclure les données privées et les secrets du dépôt
+        run: |
+          python3 - <<'PY'
+          import re, subprocess
+          from pathlib import Path
+          excluded = re.compile(
+              r'(^|/)(\.tools|var|dist|output|reprise|node_modules|vendor|\.env[^/]*)(/|$)'
+              r'|(^|/)(local\.php(\..*)?|preset\.json)$'
+              r'|\.(pdf|sqlite[^/]*|db|log|bak|pem|key|pfx|p12|zip|tar\.gz|xlsx?)$', re.I)
+          secret = re.compile(
+              rb'-----BEGIN (?:[A-Z0-9 ]+ )?PRIVATE KEY-----|\b(?:AKIA|ASIA)[A-Z0-9]{16}\b'
+              rb'|\bgh[pousr]_[A-Za-z0-9]{36,}|\bgithub_pat_[A-Za-z0-9_]{40,}|\bofr_[a-f0-9]{64}')
+          for raw in subprocess.check_output(['git', 'ls-files', '-z']).split(b'\0'):
+              if not raw:
+                  continue
+              path = Path(raw.decode())
+              if path.is_symlink() or not path.is_file() or excluded.search(str(path)):
+                  raise SystemExit(f'Fichier hors périmètre : {path!r}')
+              if secret.search(path.read_bytes()):
+                  raise SystemExit(f'Contrôle de confidentialité requis pour {path!r}')
+          PY
+
+      - uses: shivammathur/setup-php@c91f2a269170e088f7ac26baf75b2ed61772ce8a # v2.41.0
+        with:
+          php-version: '8.5'
+          extensions: pdo_sqlite, pdo_mysql, mysqli, curl, gd, mbstring, zip, sodium, simplexml
+          coverage: none
+          tools: none
+          ini-values: zend.exception_ignore_args=1, memory_limit=384M
+
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
+        with:
+          node-version: '24'
+          package-manager-cache: false
+
+      - name: Vérifier la version du portail et les notes du tag
+        id: version
+        run: |
+          version="$(php -r 'echo require "app/version.php";')"
+          [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[A-Za-z0-9.-]+)?$ ]]
+          if [[ "$GITHUB_EVENT_NAME" == push && "$GITHUB_REF_TYPE" == tag ]]; then
+            [[ "$GITHUB_REF_NAME" == "v$version" ]] || { echo "Tag différent de la version du portail" >&2; exit 1; }
+            test -s "docs/releases/$version.md"
+          fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+
+      - name: Contrôler PHP, les droits et les parcours d’installation
+        run: |
+          php -r '
+            if (PHP_VERSION_ID < 80500 || PHP_INT_SIZE !== 8 || !in_array("argon2id", password_algos(), true)) exit(1);
+            foreach (["pdo_sqlite","pdo_mysql","mysqli","curl","gd","fileinfo","mbstring","iconv","SimpleXML","zip","sodium","openssl"] as $ext)
+              if (!extension_loaded($ext)) throw new RuntimeException("Extension manquante · ".$ext);'
+          git ls-files -z -- '*.php' | xargs -0 -r -n 32 php -l
+          mkdir -p .tools
+          php tests/suite.php
+          php tests/lifecycle.php
+          php tests/syndic.php
+          php tests/task-report.php
+          php tests/installation-recovery.php
+          php tests/wordpress-recovery.php
+          php tests/connect-plugin.php
+          php tests/oidc-client.php
+          php tests/oidc-access.php
+
+      - name: Contrôler les modules JavaScript, la documentation et les licences
+        run: |
+          git ls-files -z -- 'public/assets/*.js' 'wordpress-integration/*.js' 'tests/*.mjs' 'tests/*.cjs' \
+            ':!public/assets/recognition/*' | xargs -0 -r -n 1 node --check
+          for test in tests/*.mjs; do node "$test"; done
+
+      - name: Construire les trois ZIP et vérifier leur contenu
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          php bin/package.php
+          php tests/package.php
+          (cd dist && sha256sum --strict --check *.zip.sha256)
+          docker compose version
+          python3 tests/compose.py "dist/Copro-Finance-Docker-$VERSION.zip"
+          unzip -q "dist/Copro-Finance-Docker-$VERSION.zip" -d "$RUNNER_TEMP/compose"
+          (cd "$RUNNER_TEMP/compose" && node "$GITHUB_WORKSPACE/tests/docs.mjs")
+
+      - name: Construire, exporter et recharger l’image Linux amd64 du ZIP Docker
+        working-directory: ${{ runner.temp }}/compose
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          image="copro-finance:$VERSION"
+          archive="Copro-Finance-Image-Linux-amd64-$VERSION.tar.gz"
+          docker build --platform linux/amd64 --tag "$image" \
+            --label "org.opencontainers.image.source=$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" \
+            --label "org.opencontainers.image.version=$VERSION" \
+            --label "org.opencontainers.image.revision=$GITHUB_SHA" .
+          cd "$GITHUB_WORKSPACE/dist"
+          docker image save "$image" | gzip -n -1 > "$archive"
+          sha256sum "$archive" > "$archive.sha256"
+          docker image rm "$image"
+          docker image load -i "$archive"
+          [[ "$(docker image inspect --format '{{.Os}}/{{.Architecture}}' "$image")" == linux/amd64 ]]
+          docker tag "$image" "ghcr.io/mikapst/copro-finance:$VERSION"
+
+      - name: Installer SQLite et MariaDB depuis les sources du ZIP puis depuis l’image rechargée
+        working-directory: ${{ runner.temp }}/compose
+        env:
+          COPRO_FINANCE_VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          set -euo pipefail
+          export ORIGINE_SECRETS_DIR="$RUNNER_TEMP/secrets"
+          for db in sqlite mariadb; do
+            php docker/prepare.php "$db"
+            for source in build image; do
+              unset COPRO_FINANCE_IMAGE
+              args=(-p "recette-$db-$source" -f compose.yaml)
+              if [[ "$db" == mariadb ]]; then args+=(-f compose.mariadb.yaml); fi
+              mode=--build
+              if [[ "$source" == image ]]; then
+                args+=(-f compose.image.yaml)
+                mode=--no-build
+                # Vérifier les deux noms de l’image sans aucun accès au registre cible.
+                if [[ "$db" == mariadb ]]; then
+                  export COPRO_FINANCE_IMAGE="ghcr.io/mikapst/copro-finance:$COPRO_FINANCE_VERSION"
+                fi
+              fi
+              compose() { docker compose "${args[@]}" "$@"; }
+              compose config --quiet
+              trap 'compose down --volumes' EXIT
+              compose up "$mode" -d --wait --wait-timeout 240
+              compose exec -T web php docker/smoke.php
+              [[ "$(compose exec -T web php -r 'echo require "app/version.php";')" == "$COPRO_FINANCE_VERSION" ]]
+              python3 - "$db" <<'PY'
+          import json, os, re, secrets, sys
+          from http.cookiejar import CookieJar
+          from pathlib import Path
+          from urllib.request import build_opener, HTTPCookieProcessor, ProxyHandler, Request
+          db = sys.argv[1]
+          url = 'http://127.0.0.1:8080'
+          client = build_opener(ProxyHandler({}), HTTPCookieProcessor(CookieJar()))
+          with client.open(url + '/', timeout=15) as page:
+              csrf = re.search(rb'name="csrf" value="([a-f0-9]{64})"', page.read()).group(1).decode()
+          password = secrets.token_urlsafe(32)
+          token = Path(os.environ['ORIGINE_SECRETS_DIR'], 'docker-' + db, 'installation').read_text()
+          for action in ('installCheck', 'installApply'):
+              values = dict(csrf=csrf, token=token, portal=url, hosting='docker', driver=db, auth_mode='local',
+                            admin_email='admin@example.test', admin_name='Recette fictive', admin_password=password,
+                            admin_confirm=password, confirm=action == 'installApply')
+              req = Request(url + '/?action=' + action, data=json.dumps(values).encode(),
+                            headers={'Content-Type': 'application/json', 'Origin': url})
+              with client.open(req, timeout=100) as response:
+                  if json.load(response).get('ok') is not True:
+                      raise SystemExit(f'Échec de {action} pour {db}')
+          PY
+              compose exec -T web php docker/smoke.php
+              compose exec -T web php bin/finance.php check \
+                | jq -e --arg db "$db" 'has($db) and .integrity == "ok" and .foreignKeys == 0'
+              compose down --volumes
+              trap - EXIT
+            done
+          done
+
+      - name: Isoler les huit fichiers de la livraison
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          cd dist
+          mkdir "$RUNNER_TEMP/livraison"
+          for asset in "Copro-Finance-$VERSION.zip" "Copro-Finance-Docker-$VERSION.zip" \
+                       copro-finance-connect.zip "Copro-Finance-Image-Linux-amd64-$VERSION.tar.gz"; do
+            test -s "$asset"
+            sha256sum --strict --check "$asset.sha256"
+            cp "$asset" "$asset.sha256" "$RUNNER_TEMP/livraison/"
+          done
+
+      - name: Conserver les fichiers vérifiés pour un tag ou un contrôle manuel
+        id: archive
+        if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && github.ref_type == 'tag')
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: copro-finance-${{ steps.version.outputs.version }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/livraison/
+          if-no-files-found: error
+          retention-days: 7
+          compression-level: 0
+
+  publication:
+    name: Publier l’image et la livraison GitHub
+    needs: distributions
+    if: >-
+      github.repository == 'MikaPST/copro-finance' &&
+      github.event_name == 'push' && github.event.created && github.ref_type == 'tag' &&
+      github.ref_name == format('v{0}', needs.distributions.outputs.version)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: write
+      packages: write
+    concurrency: release-${{ github.ref }}
+    env:
+      VERSION: ${{ needs.distributions.outputs.version }}
+    steps:
+      # Le job inscriptible ne récupère aucun code source et n’exécute pas l’image.
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          artifact-ids: ${{ needs.distributions.outputs.artifact }}
+          merge-multiple: true
+          digest-mismatch: error
+          path: dist
+
+      - name: Vérifier les fichiers, la révision du tag et les notes de version
+        working-directory: dist
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ && "$GITHUB_REF_NAME" == "v$VERSION" ]]
+          [[ "$(gh api "repos/$GITHUB_REPOSITORY/commits/$GITHUB_REF_NAME" --jq .sha)" == "$GITHUB_SHA" ]]
+          if gh release view "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo "Une livraison existe déjà pour ce tag." >&2
+            exit 1
+          fi
+          gh api -H 'Accept: application/vnd.github.raw+json' \
+            "repos/$GITHUB_REPOSITORY/contents/docs/releases/$VERSION.md?ref=$GITHUB_SHA" > "$RUNNER_TEMP/notes.md"
+          test -s "$RUNNER_TEMP/notes.md"
+          [[ "$(find . -type f | wc -l)" == 8 ]]
+          for asset in "Copro-Finance-$VERSION.zip" "Copro-Finance-Docker-$VERSION.zip" \
+                       copro-finance-connect.zip "Copro-Finance-Image-Linux-amd64-$VERSION.tar.gz"; do
+            sha256sum "$asset" | cmp - "$asset.sha256"
+          done
+
+      - name: Publier l’image contrôlée sur GitHub Container Registry
+        working-directory: dist
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          source_image="copro-finance:$VERSION"
+          target_image="ghcr.io/mikapst/copro-finance:$VERSION"
+          docker image load -i "Copro-Finance-Image-Linux-amd64-$VERSION.tar.gz"
+          docker image inspect "$source_image" | jq -e --arg sha "$GITHUB_SHA" --arg version "$VERSION" '
+            .[0] | .Os == "linux" and .Architecture == "amd64" and
+            .Config.Labels["org.opencontainers.image.revision"] == $sha and
+            .Config.Labels["org.opencontainers.image.version"] == $version'
+          docker tag "$source_image" "$target_image"
+          export DOCKER_CONFIG="$RUNNER_TEMP/registry"
+          mkdir -m 700 "$DOCKER_CONFIG"
+          printf '%s' "$GH_TOKEN" | docker login ghcr.io --username "$GITHUB_ACTOR" --password-stdin
+          trap 'docker logout ghcr.io' EXIT
+          docker push "$target_image"
+
+      - name: Publier les ZIP, l’image Linux et les quatre empreintes
+        working-directory: dist
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --verify-tag \
+            --title "Copro Finance $VERSION" --notes-file "$RUNNER_TEMP/notes.md" \
+            "Copro-Finance-$VERSION.zip"{,.sha256} "Copro-Finance-Docker-$VERSION.zip"{,.sha256} \
+            copro-finance-connect.zip{,.sha256} "Copro-Finance-Image-Linux-amd64-$VERSION.tar.gz"{,.sha256}

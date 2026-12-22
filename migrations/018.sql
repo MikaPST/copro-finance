@@ -1,0 +1,6 @@
+CREATE TABLE IF NOT EXISTS portal_session_policy (
+ id INTEGER PRIMARY KEY CHECK(id=1),
+ minutes INTEGER NOT NULL CHECK(minutes IN (15,30,60,120,240,360)),
+ rev INTEGER NOT NULL,
+ cutoff INTEGER NOT NULL
+);

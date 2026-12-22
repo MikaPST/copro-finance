@@ -1,0 +1,172 @@
+import {state as S,rows,choices,date,esc,icon,money} from './ui.js'
+import {alphabet,shortName,numberOf,normalize,categoryIcon} from './finance-ui.js'
+
+export function exerciseCategories(){
+ const names=[...(S.data.view.initial.budgetRows||[]).map(r=>r[0]),...rows('budget').map(r=>r.data.category),...rows('expense').map(r=>r.data.category)]
+ return [...new Set(names.filter(Boolean))].sort((a,b)=>alphabet.compare(shortName(a),shortName(b))||alphabet.compare(a,b))
+}
+
+const categoryList=(names,value)=>`<select id="entry-category" name="category" required>
+ ${choices([['','Choisir une catégorie'],...names.map(n=>[n,numberOf(n)?shortName(n)+' · '+numberOf(n):n])],value)}</select>`
+const categoryInput=value=>`<input id="entry-category" name="category" type="text" required maxlength="500" placeholder="Nom de la nouvelle catégorie" value="${esc(value)}">`
+const categoryToggle=adding=>adding?'Choisir dans la liste':icon('add')+'Nouvelle catégorie'
+
+export function expenseForm(input,category){
+ const names=exerciseCategories()
+ const suppliers=[...new Set(rows('expense').map(r=>r.data.supplier).filter(Boolean))].sort(alphabet.compare)
+ const docs=rows('document').length
+ const ex=S.data.view.exercise
+ const fromWork=S.page==='work'
+ return `<div class="entry-body fin-page">
+  <div class="entry-fields">
+   ${fromWork?input('work','Chantier concerné'):''}
+   <div class="entry-category">
+    <div><label for="entry-category">Catégorie *</label>${names.length?`<button type="button" data-new-category>${categoryToggle(false)}</button>`:''}</div>
+    <div data-category-field>${names.length?categoryList(names,category):categoryInput(category)}</div>
+    <small data-category-note ${names.length?'hidden':''}>La catégorie sera ajoutée à cet exercice avec la dépense.</small>
+   </div>
+   <div class="entry-pair">${input('supplier')}${input('reference','Référence de la pièce')}</div>
+   <datalist id="entry-suppliers">${choices(suppliers)}</datalist>
+   <div class="entry-values">${input('type','Type')}${input('amount','Montant (€)')}${input('date','Date d’écriture')}</div>
+   <div class="entry-sign" hidden><small id="entry-hint"></small><button type="button" data-sign hidden></button></div>
+   <section class="entry-proof">
+    <div class="entry-subhead"><h3>${icon('document')}Justificatif</h3>
+     <button type="button" id="addRef" ${docs?'':'disabled'}>${icon('add')}Ajouter une page PDF</button></div>
+    ${input('source','Source de la dépense')}
+    <div id="refs"></div>
+    ${docs?`<details class="entry-document"><summary>Associer un document entier</summary>${input('document','PDF de l’exercice')}</details>`:`<input type="hidden" name="document" value=""><small>Aucun PDF disponible dans les documents de cet exercice.</small>`}
+   </section>
+   <details class="entry-accounting">
+    <summary>${icon('admin')}<span>Détails comptables<small>Compte, chantier, transfert et rapprochement</small></span></summary>
+    <div class="entry-advanced">
+     <div class="entry-pair">${input('accountCode','Compte du syndic')}${input('nature')}</div>
+     ${S.data.schema?.expense?.ledgerReference?input('ledgerReference','Référence sur le relevé du syndic'):''}
+     <div class="entry-pair">${fromWork?'':input('work')}${input('transferGroup')}</div>
+     ${input('garageShare')}
+     ${input('matched','Dépense rapprochée')}
+     ${input('reconciliation')}
+    </div>
+   </details>
+   ${input('share','Inclure dans la prochaine publication')}
+   <small class="entry-required">* Champs obligatoires</small>
+  </div>
+  <details class="entry-preview" ${matchMedia('(min-width: 930px)').matches?'open':''}>
+   <summary>Aperçu du ticket</summary>
+   <div class="entry-paper">
+    <div class="entry-post" data-preview-post></div>
+    <h3 data-preview-vendor></h3>
+    <div class="entry-id" data-preview-id></div>
+    <div class="entry-date" data-preview-date></div>
+    <div class="entry-net"><span data-preview-label></span><strong data-preview-amount></strong></div>
+    <span class="entry-scope" data-preview-scope></span>
+   </div>
+  </details>
+  <span hidden data-period>Exercice ${esc(ex.id)}${ex.start&&ex.end?' · '+date(ex.start)+' – '+date(ex.end):''}</span>
+ </div>`
+}
+
+// Appliquer à l’aperçu la même précision et les mêmes séparateurs qu’à Finance::cents.
+export function amountInCents(text){
+ const raw=text.replace(/[ \u00a0\u202f]/g,'').trim()
+ const match=raw.match(/^([+-]?)(\d{1,10})(?:[,.](\d{1,2}))?$/)
+ if(!match)return null
+ return (match[1]==='-'?-1:1)*(Number(match[2])*100+Number((match[3]||'').padEnd(2,'0')))
+}
+
+export function setupExpenseForm(dialog){
+ const get=q=>dialog.querySelector(q)
+ const form=get('form')
+ const field=name=>form.elements.namedItem(name)
+ const value=name=>field(name).value.trim()
+ const ex=S.data.view.exercise
+ const names=exerciseCategories()
+ const title=get('#modalTitle')
+ const period=get('[data-period]')
+ title.insertAdjacentHTML('beforebegin',icon('expense'))
+ period.hidden=false
+ title.append(period)
+ const share=field('share').closest('label')
+ get('footer').prepend(share)
+ field('supplier').setAttribute('list','entry-suppliers')
+ field('supplier').placeholder='Nom du fournisseur'
+ field('reference').placeholder='N° de facture ou de pièce'
+ field('amount').placeholder='0,00'
+ field('amount').inputMode='decimal'
+ field('amount').setAttribute('aria-describedby','entry-hint')
+ field('source').placeholder='Ex. État des dépenses, page 8'
+ field('accountCode').inputMode='numeric'
+ field('accountCode').pattern='[0-9]{8}'
+ field('accountCode').placeholder='8 chiffres'
+ field('accountCode').title='8 chiffres'
+ if(ex.start)field('date').min=ex.start
+ if(ex.end)field('date').max=ex.end
+ if(field('document').tagName==='SELECT'){
+  field('document').options[0].text='Aucun document entier'
+  get('.entry-document').open=!!value('document')
+ }
+ const sign=get('[data-sign]')
+ sign.onclick=()=>{
+  const cents=amountInCents(value('amount'))
+  if(cents)field('amount').value=(-cents/100).toFixed(2).replace('.',',')
+  update()
+  field('amount').focus()
+ }
+ const toggle=get('[data-new-category]')
+ let selected=value('category'),draft=''
+ const note=get('[data-category-note]')
+ if(toggle)toggle.onclick=()=>{
+  const adding=field('category').tagName==='SELECT'
+  if(adding)selected=value('category')
+  else draft=value('category')
+  get('[data-category-field]').innerHTML=adding?categoryInput(draft):categoryList(names,selected)
+  toggle.innerHTML=categoryToggle(adding)
+  note.hidden=!adding
+  update()
+  field('category').focus()
+ }
+ function update(){
+  const type=value('type'),category=value('category'),raw=value('amount'),n=amountInCents(raw)
+  if(field('category').tagName==='INPUT'){
+   const duplicate=names.find(name=>normalize(name)===normalize(category)||normalize(shortName(name))===normalize(category))
+   note.textContent=duplicate?'Cette catégorie existe déjà dans la liste.':'La catégorie sera ajoutée à cet exercice avec la dépense.'
+   field('category').setCustomValidity(duplicate?'Sélectionnez « '+duplicate+' » dans la liste.':category?'':'Indiquez un nom de catégorie.')
+   if(duplicate)selected=duplicate
+  }
+  for(const key of ['supplier','source','reference']){
+   field(key).setCustomValidity(field(key).value&&!value(key)?'Ce champ est obligatoire.':'')
+  }
+  const credit=type==='Avoir',adjustment=type==='Régularisation'
+  const invalid=field('amount').value&&n==null?'Saisissez un montant avec deux décimales au maximum.':
+   n!=null&&credit&&n>0?'Un avoir doit être négatif.':
+   n!=null&&!adjustment&&!credit&&n<0?'Ce type de dépense exige un montant positif ou nul.':''
+  field('amount').setCustomValidity(invalid)
+  const hint=get('#entry-hint')
+  hint.textContent=invalid||(credit?'Pour un avoir, saisissez un montant négatif, par exemple -25,00.':adjustment?'Une régularisation peut être positive ou négative.':'')
+  hint.parentElement.hidden=!hint.textContent
+  hint.classList.toggle('entry-invalid',!!invalid)
+  sign.hidden=!n||(!adjustment&&!invalid)
+  sign.textContent=sign.hidden?'':'Utiliser '+money(-n)
+  field('reconciliation').required=field('matched').checked
+  field('reconciliation').closest('label').hidden=!field('matched').checked&&!value('reconciliation')
+  field('garageShare').setCustomValidity(field('garageShare').checked&&(!adjustment||value('accountCode')!=='60201500')?
+   'La part des garages exige une régularisation sur le compte 60201500.':'')
+  get('[data-preview-post]').innerHTML=categoryIcon(category)+'<span>'+esc(shortName(category)||'Catégorie')+'</span>'
+  get('[data-preview-vendor]').textContent=value('supplier')||'Fournisseur'
+  get('[data-preview-id]').textContent=type+(value('reference')?' · '+value('reference'):'')
+  get('[data-preview-date]').textContent=value('date')?date(value('date')):'Date à renseigner'
+  get('[data-preview-label]').textContent=n<0?'En déduction':'Montant'
+  get('[data-preview-amount]').textContent=n==null?'—':money(n)
+  get('[data-preview-amount]').classList.toggle('entry-invalid',!!invalid)
+  get('[data-preview-scope]').textContent=type==='Provision'?'Provision · Hors charges courantes':value('work')?'Travaux · Hors charges courantes':'Charges courantes'
+ }
+ form.addEventListener('input',update)
+ form.addEventListener('change',update)
+ form.addEventListener('invalid',e=>{
+  const section=e.target.closest('details')
+  if(section)section.open=true
+ },true)
+ update()
+ get('.entry-body').scrollTop=0
+ dialog.scrollTop=0
+ field('category').focus({preventScroll:true})
+}
