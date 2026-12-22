@@ -48,7 +48,10 @@ $meta=['UpdateURI'=>GitHubRelease::REPO,'Version'=>'9.0.0'];
 $update=PluginUpdates::available(false,$meta,$file);
 expectUpdate($update['version']==='9.0.1','Version de Connect indépendante de celle du portail');
 expectUpdate(PluginUpdates::available('autre',$meta,'autre')==='autre','Autres extensions intactes');
-expectUpdate(PluginUpdates::available(false,['Version'=>'9.0.1']+$meta,$file)===false,'Pas de rétrogradation');
+foreach (['9.0.1','9.0.2'] as $active) {
+    $current=PluginUpdates::available(false,['Version'=>$active]+$meta,$file);
+    expectUpdate($current['version']===$active && $current['package']==='','Activation disponible sans rétrogradation · '.$active);
+}
 $verify=fn($package)=>PluginUpdates::verify(false,$package,null,['plugin'=>$file,'action'=>'update']);
 $tmp=$verify($update['package']);
 expectUpdate(is_string($tmp) && file_get_contents($tmp)===$content,'ZIP vérifié transmis au cœur WordPress');

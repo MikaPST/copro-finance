@@ -27,7 +27,10 @@ final class Updates {
         if ($file!==self::$file || ($data['UpdateURI']??'')!==GitHubRelease::REPO) return $other;
         try {
             $asset=self::client()->inspect(true);
-            if (!version_compare($asset['version'],$data['Version'],'>')) return false;
+            // WordPress propose le bouton d’activation même à jour si le plugin figure dans no_update.
+            if (!version_compare($asset['version'],$data['Version'],'>')) {
+                return ['slug'=>'copro-finance-connect','version'=>$data['Version'],'package'=>'','url'=>GitHubRelease::REPO];
+            }
             return ['slug'=>'copro-finance-connect','version'=>$asset['version'],'package'=>$asset['url'],
                 'url'=>GitHubRelease::REPO.'/releases/tag/v'.$asset['portal']];
         } catch (\Throwable) {
