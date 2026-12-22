@@ -17,6 +17,16 @@ function finance_headers(): void {
     header("Content-Security-Policy: default-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:");
 }
 finance_headers();
+// Garder le verrou partagé jusqu’à la fin de la requête, avant tout chargement du portail.
+if (getenv('ORIGINE_DOCKER')!=='1') {
+    $gate=dirname(__DIR__).'/app/update.lock';
+    $financeGate=@fopen($gate,'rb');
+    if (!$financeGate || !flock($financeGate,LOCK_SH|LOCK_NB) || is_file(dirname(__DIR__).'/.copro-updating')) {
+        http_response_code(503);
+        header('Retry-After: 60');
+        exit('Maintenance en cours. Réessayez dans une minute.');
+    }
+}
 try {
     require (getenv('ORIGINE_APP') ?: dirname(__DIR__).'/app').'/bootstrap.php';
     if (!is_file(Origine\Installer::path())) {

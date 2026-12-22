@@ -33,7 +33,7 @@ COPY bin/ bin/
 COPY migrations/ migrations/
 COPY wordpress-integration/copro-finance-connect/ wordpress-integration/copro-finance-connect/
 COPY public/ public/
-COPY docker/health.php docker/smoke.php docker/
+COPY docker/health.php docker/smoke.php docker/prepare.php docker/
 
 RUN chmod -R u=rwX,go=rX /var/www/origine && mkdir -p "$APACHE_RUN_DIR" "$APACHE_LOCK_DIR" && apache2ctl -t
 USER www-data

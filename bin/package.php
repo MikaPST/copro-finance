@@ -7,7 +7,6 @@ $root=dirname(__DIR__);
 $dist=$root.'/dist';
 $version=require $root.'/app/version.php';
 $target=$dist.'/Copro-Finance-'.$version.'.zip';
-$dockerTarget=$dist.'/Copro-Finance-Docker-'.$version.'.zip';
 $dockerOnly=['Dockerfile','.dockerignore','compose.yaml','compose.mariadb.yaml','compose.image.yaml',
     'docker/apache.conf','docker/origine.ini','docker/prepare.php','docker/health.php','docker/smoke.php'];
 $files=[...$dockerOnly,'README.md','CHANGELOG.md','config/example.php',
@@ -20,6 +19,7 @@ $files=[...$dockerOnly,'README.md','CHANGELOG.md','config/example.php',
     'docs/captures/portail/travaux.png','docs/captures/portail/mcp.png',
     'docs/captures/portail/vue-ensemble.png','docs/captures/portail/depenses.png','docs/captures/portail/documents.png',
     'docs/captures/portail/actions.png','docs/captures/portail/mobile.png','docs/captures/portail/installation.png',
+    'bin/update.php','app/update.lock','app/Services/Updates.php','app/Services/ReleaseInstaller.php',
     'bin/install.php','bin/wordpress.php','app/Auth/WordPressRecovery.php','app/Http/Installer.php','app/Repositories/MariaDb.php','app/Services/MariaSnapshot.php',
     'app/Views/brand.php','app/Views/install.php','app/Views/landscape.php','app/Services/Branding.php',
     'public/assets/branding.css','public/assets/install.css','public/assets/patrimoine.css','public/assets/meeting.css',
@@ -68,8 +68,6 @@ if (($argv[1]??null)==='--manifest') {
 if (!is_dir($dist)) mkdir($dist,0700);
 $zip=new ZipArchive();
 if ($zip->open($target,ZipArchive::CREATE|ZipArchive::OVERWRITE)!==true) throw new RuntimeException('Archive indisponible');
-$docker=new ZipArchive();
-if ($docker->open($dockerTarget,ZipArchive::CREATE|ZipArchive::OVERWRITE)!==true) throw new RuntimeException('Archive Docker indisponible');
 foreach ($files as $rel) {
     $path=$root.'/'.$rel;
     if (!is_file($path) || is_link($path) || !str_starts_with(realpath($path),realpath($root).DIRECTORY_SEPARATOR)) throw new RuntimeException('Source inattendue');
@@ -87,13 +85,12 @@ foreach ($files as $rel) {
             throw new RuntimeException("Contrôle manuel requis dans $rel");
         }
     }
-    if (!$docker->addFile($path,$rel)) throw new RuntimeException('Erreur enregistrement Docker');
     if (!in_array($rel,$dockerOnly,true) && !$zip->addFile($path,$rel)) throw new RuntimeException('Erreur enregistrement');
 }
-if (!$zip->close() || !$docker->close()) throw new RuntimeException('Erreur ZIP');
+if (!$zip->close()) throw new RuntimeException('Erreur ZIP');
 $plugin=$dist.'/copro-finance-connect.zip';
 if (file_put_contents($plugin,Origine\ConnectPlugin::archive())===false) throw new RuntimeException('Erreur ZIP du connecteur');
-foreach ([$target,$dockerTarget,$plugin] as $package) {
+foreach ([$target,$plugin] as $package) {
     $sum=hash_file('sha256',$package);
     $line=$sum.'  '.basename($package)."\n";
     if (file_put_contents($package.'.sha256',$line)!==strlen($line)) throw new RuntimeException('Erreur empreinte');

@@ -24,6 +24,10 @@ final class Api {
         }
         $post=$transferUpload || in_array($action,['sessionActivity','save','create','transition','deleteExercise','record','upload','preview','import','undo','restore','export','preferences','seen','metadata','syndicReply','syndicManage','transferExport','smtpSave'],true);
         $manageLocal=in_array($action,['localUsers','localUserCreate','localUserUpdate','localUserReset'],true);
+        if (in_array($action,['updates','updatesCheck','updatesMode'],true)) {
+            $u->administrator();
+            $post=$action!=='updates';
+        }
         if (in_array($action,['reopenAccess','reopenAccessSave'],true)) {
             $u->administrator();
             $post=$action==='reopenAccessSave';
@@ -80,6 +84,9 @@ final class Api {
                 $p=self::payload($raw,$payloadLimit);
             }
         }
+        if ($action==='updates') return Updates::info($s);
+        if ($action==='updatesCheck') return Updates::check($s);
+        if ($action==='updatesMode') return Updates::mode($s,$u,$p);
         if ($action==='wordpressPluginStatus') {
             return ConnectPlugin::status($this->cfg['oidc']['issuer'],$this->oidc->connectVersion());
         }

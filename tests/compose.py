@@ -1,8 +1,9 @@
-"""Vérification locale du ZIP Docker avec Compose, sans démon ni données de résidence."""
+"""Vérification locale de l’image Docker avec Compose, sans démon ni données de résidence."""
 import argparse
 import hashlib
 import json
 import os
+import shutil
 from pathlib import Path
 import subprocess
 import tempfile
@@ -14,7 +15,7 @@ def require(value, message):
         raise RuntimeError(message)
 
 
-def verify(archive, php, compose):
+def verify(archive, php, compose, output=None):
     env = {k: v for k, v in os.environ.items() if not k.startswith(("ORIGINE_", "COMPOSE_", "DOCKER_", "COPRO_FINANCE_"))}
     env["COMPOSE_DISABLE_ENV_FILE"] = "1"
     with tempfile.TemporaryDirectory(prefix="copro-compose-") as temp:
@@ -27,7 +28,13 @@ def verify(archive, php, compose):
         with zipfile.ZipFile(archive) as z:
             require(not any(n.startswith(("var/", ".tools/", "config/local", ".env")) for n in z.namelist()), "Données privées")
             z.extractall(root)
-        version = archive.name.removeprefix("Copro-Finance-Docker-").removesuffix(".zip")
+        for item in ("Dockerfile",".dockerignore","compose.yaml","compose.image.yaml","compose.mariadb.yaml",
+                     "docker/prepare.php","docker/health.php","docker/smoke.php","docker/apache.conf","docker/origine.ini"):
+            (root/item).parent.mkdir(exist_ok=True,parents=True)
+            shutil.copyfile(Path(__file__).resolve().parents[1]/item,root/item)
+        if output:
+            shutil.copytree(root,output)
+        version = archive.name.removeprefix("Copro-Finance-").removesuffix(".zip")
         for engine in ("sqlite", "mariadb"):
             run(php, "docker/prepare.php", *([] if engine == "sqlite" else [engine]))
             secrets = root / "var" / ("docker-" + engine)
@@ -36,6 +43,8 @@ def verify(archive, php, compose):
             if engine == "mariadb":
                 args.extend(["-f", "compose.mariadb.yaml"])
             cfg = json.loads(run(*compose, *args, "config", "--format", "json"))
+            require(cfg["services"]["web"]["image"]=="ghcr.io/mikapst/copro-finance:"+version
+                    and "build" not in cfg["services"]["web"], "Image GHCR directe de la version")
             image_args = [*args, "-f", "compose.image.yaml", "config", "--format", "json"]
             missing = subprocess.run([*compose, *image_args], cwd=root, env=env, timeout=60, capture_output=True)
             require(missing.returncode != 0 and b"COPRO_FINANCE_IMAGE" in missing.stderr,
@@ -69,7 +78,7 @@ def verify(archive, php, compose):
                 require({s["target"] for s in db["secrets"]} == {"application", "root"}, "Secrets MariaDB")
             else:
                 require("db" not in services, "Service SQL superflu")
-            print(engine, "· compilation, archive locale, GHCR, droits, port local, volumes et secrets validés")
+            print(engine, "· image directe, archive locale, GHCR, droits, port local, volumes et secrets validés")
 
 
 if __name__ == "__main__":
@@ -77,5 +86,6 @@ if __name__ == "__main__":
     parser.add_argument("archive", type=Path)
     parser.add_argument("--php", default="php")
     parser.add_argument("--compose", help="Chemin de Docker Compose autonome")
+    parser.add_argument("--output",type=Path)
     args = parser.parse_args()
-    verify(args.archive, args.php, [args.compose] if args.compose else ["docker", "compose"])
+    verify(args.archive, args.php, [args.compose] if args.compose else ["docker", "compose"],args.output)

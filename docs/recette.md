@@ -23,10 +23,11 @@ php tests/oidc-access.php
 for test in tests/*.mjs; do node "$test"; done
 php bin/package.php
 php tests/package.php
-python3 tests/compose.py dist/Copro-Finance-Docker-1.1.0.zip
+php tests/updates.php
+python3 tests/compose.py dist/Copro-Finance-1.2.0.zip
 ```
 
-Le [workflow de validation](https://github.com/MikaPST/copro-finance/actions/workflows/distributions.yml) vérifie aussi le contenu du dépôt et les empreintes des trois ZIP. Sur Linux amd64, il construit une image, l’exporte et la recharge. Il installe ensuite le portail avec SQLite et MariaDB depuis les sources du ZIP puis avec l’image rechargée.
+Le [workflow de validation](https://github.com/MikaPST/copro-finance/actions/workflows/distributions.yml) vérifie aussi le contenu du dépôt et les empreintes des deux ZIP. Sur Linux amd64, il construit une image, l’exporte et la recharge. Il installe ensuite le portail avec SQLite et MariaDB avec la référence du registre et celle de l’image hors ligne.
 
 ## Vérifications manuelles
 

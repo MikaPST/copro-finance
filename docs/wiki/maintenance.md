@@ -46,11 +46,33 @@ Effectuez un premier exercice de restauration avec des données fictives, dans u
 
 Planifiez l’arrêt des écritures. Lisez les [notes de version](../../CHANGELOG.md), testez une restauration et conservez de quoi revenir à l’ensemble cohérent précédent.
 
-**Hébergement PHP.** Vérifiez le nouveau paquet. Préservez la configuration et le stockage privés. Depuis la racine privée de la version installée, avec le compte système du site, appliquez la [procédure de mise à niveau de la base](../installation.md#installation-vierge) puis vérifiez son intégrité avant de reprendre les modifications.
+### Portail classique
 
-**Docker.** Gardez le même projet Compose, les mêmes fichiers de configuration, volumes et secrets. Ne relancez pas la génération initiale des secrets. Évitez les commandes qui suppriment les volumes. Rejouez le contrôle de démarrage du [parcours Docker](../docker.md#terminer-linstallation).
+Pour passer de 1.1.0 à 1.2.0, faites une première installation manuelle du [ZIP du portail](https://github.com/MikaPST/copro-finance/releases/tag/v1.2.0) pendant une interruption planifiée. Conservez le stockage privé et `config/local.php` ou sa variante externe. Faites pointer le domaine sur le nouveau `public/`. Contrôlez `php bin/finance.php check` puis la connexion. Le schéma reste inchangé.
 
-**WordPress.** Dans **Utilisateurs et connexion**, comparez la version active de Connect au ZIP du portail. Remplacez le ZIP en gardant l’extension active. Sa désactivation supprime la liaison. [Suivre le remplacement pas à pas](../installation.md#mettre-à-jour-copro-finance-connect).
+1. Ouvrez **Administration → Maintenance → Mises à jour**. **Vérifier maintenant** interroge la dernière livraison stable du dépôt public. Seule la version du projet est recherchée. Le serveur GitHub voit l’adresse IP du serveur appelant. Aucun identifiant de résidence, cookie du portail ou document n’est transmis.
+2. Pour les correctifs de la même série, cochez **Installer automatiquement les correctifs**. Cette autorisation est désactivée initialement. Elle ne modifie aucun fichier du serveur web.
+3. Dans les tâches planifiées de votre hébergement, configurez une exécution quotidienne pendant une période calme, avec PHP 8.5 en ligne de commande et le compte du site. Adaptez ce chemin et conservez les mêmes variables de configuration privée que pour le portail.
+
+```sh
+php /chemin/vers/copro-finance/bin/update.php --scheduled
+```
+
+Le mode `--check` recherche une version. Le mode `--apply` lance une installation ponctuelle depuis la dernière version stable, y compris pour une nouvelle série sans changement de schéma. Avec `--scheduled`, décocher la case suspend les recherches et les installations. Sans tâche planifiée disponible, utilisez le remplacement manuel.
+
+Le programme vérifie la provenance et les empreintes des ZIP courant et cible indiquées par GitHub. Il refuse les fichiers modifiés, les liens symboliques, les dépôts de développement et les changements de migration. La même source GitHub fournit les téléchargements et leur empreinte. Cette vérification repose sur le dépôt et les certificats HTTPS. Elle n’apporte pas de signature indépendante.
+
+Le portail doit pouvoir lire les fichiers après le remplacement. Le compte de maintenance doit pouvoir écrire dans le dossier du logiciel et le stockage privé. Gardez la vérification des horodatages du cache PHP active ou redémarrez PHP après une mise à niveau. En cas de consultation active, la tâche peut échouer et reprendre au passage suivant. Vérifiez la dernière exécution dans la carte de maintenance.
+
+La sauvegarde applicative précédant le remplacement complète la copie privée décrite plus haut. Une erreur de remplacement déclenche la remise en place des fichiers antérieurs. Si le serveur s’arrête brutalement et que `.copro-updating` demeure, conservez la maintenance, restaurez le code antérieur depuis `.copro-previous.zip` dans un dossier neuf, rattachez la configuration et le stockage privés, puis vérifiez l’intégrité avant de rouvrir le service. Ne supprimez jamais le marqueur pour exposer une copie incomplète.
+
+### Docker
+
+Utilisez [la procédure sur l’hôte](../docker.md#mise-à-jour-de-limage) et gardez le même projet Compose, les volumes et les secrets.
+
+### Extension WordPress
+
+Dès Connect 1.3.0, activez les mises à jour automatiques depuis la liste des extensions WordPress. Pour une version antérieure, remplacez le ZIP une première fois en gardant l’extension active. Sa désactivation supprime la liaison. [Suivre le remplacement pas à pas](../installation.md#mettre-à-jour-copro-finance-connect).
 
 Après la mise à jour, testez la connexion, la consultation d’une publication, l’ouverture d’un PDF autorisé et l’enregistrement d’une fiche sur un environnement d’essai.
 

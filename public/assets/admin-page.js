@@ -10,7 +10,7 @@ const groups=[
  ['home','Résidence','Accès, outils et apparence','home'],
  ['years','Exercices','Publication et sauvegardes','year'],
  ['services','Services connectés','E-mails, IA et MCP','connections'],
- ['system','Maintenance','Imports et historique','admin']
+ ['system','Maintenance','Mises à jour et historique','admin']
 ]
 const normalize=text=>text.normalize('NFD').replace(/\p{M}/gu,'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim()
 const key=()=> 'origine-admin-section-'+S.data.user.id
@@ -38,6 +38,69 @@ function mailCard(){
   <div class="admin-line"><small>${enabled('notifications')?'Chaque membre choisit ses rappels dans les notifications.':'Les rappels sont suspendus. Réactivez les notifications dans Résidence → Fonctionnalités.'}</small>
    ${button('smtpSettings','Configurer le SMTP','admin')}</div>
  </article>`
+}
+
+function updatesCard(){
+ return `<article class="release-card" data-releases>
+  <div class="admin-flex">
+   <span class="admin-icon">${icon('history')}</span>
+   <div><h2>Mises à jour</h2><p>Versions stables de Copro Finance sur GitHub.</p></div>
+   <button type="button" class="button-confirm" data-release-check>Vérifier maintenant</button>
+  </div>
+  <div data-release-info></div>
+  <p role="status" data-release-notice></p>
+ </article>`
+}
+
+function setupUpdates(root){
+ const card=root.querySelector('[data-releases]'),info=card.querySelector('[data-release-info]')
+ const notice=card.querySelector('[data-release-notice]'),check=card.querySelector('[data-release-check]')
+ const project='https://github.com/MikaPST/copro-finance'
+ const when=t=>new Date(t).toLocaleString('fr-FR',{dateStyle:'short',timeStyle:'short'})
+ const last={installed:'Version installée',current:'Portail à jour',manual:'Intervention requise',failed:'Mise à jour interrompue, consultez le journal de la tâche'}
+ let loaded=false,busy=false
+ function render(d){
+  const release=d.latest?`<a href="${project}/releases/tag/v${esc(d.latest)}" target="_blank" rel="noopener noreferrer">Version ${esc(d.latest)} ↗</a>`:'Non vérifiée'
+  info.innerHTML=`<div class="admin-period">
+    <div><h3>Version installée · ${esc(d.current)}</h3><p>${d.docker?'Image Docker':'Installation classique'}</p></div>
+    <div><h3>${release}</h3><p>${d.checked?'Vérifiée le '+esc(when(d.checked)):'Lancez une première vérification.'}</p></div>
+    ${d.latest?`<span class="admin-tag">${d.available?'Mise à jour disponible':d.latest===d.current?'À jour':'Version locale plus récente'}</span>`:''}
+   </div>
+   ${d.docker?`<div class="admin-line"><p>Les mises à jour se font sur l’hôte Docker. Les volumes et la configuration sont conservés.</p>
+    <a href="${project}/blob/main/docs/docker.md" target="_blank" rel="noopener noreferrer">Mettre à jour l’image ↗</a></div>`:`
+    <div class="admin-line">
+     <label><input type="checkbox" data-release-auto ${d.automatic?'checked':''}> Installer automatiquement les correctifs de la série ${esc(d.current.split('.').slice(0,2).join('.'))}.x</label>
+     <span class="admin-tag">${d.automatic?(d.lastRun?'Autorisé':'Tâche à configurer'):'Désactivé'}</span>
+    </div>
+    <p>${d.available&&!d.compatible?'Cette nouvelle série demande une intervention manuelle. ':''}Une sauvegarde précède chaque installation. Les changements de base de données restent manuels.</p>
+    ${d.lastRun?`<p>Dernière exécution le ${esc(when(d.lastRun))} · ${esc(last[d.result]||'À vérifier')}</p>`:''}
+    <details ${d.automatic&&!d.lastRun?'open':''}><summary>Programmer la tâche chez mon hébergeur</summary>
+    <p>Ajoutez cette commande aux tâches planifiées une fois par jour, en remplaçant le chemin par celui du portail. La case seule ne lance aucune installation.</p>
+    <code>php /chemin/vers/copro-finance/bin/update.php --scheduled</code>
+    <a href="${project}/blob/main/docs/wiki/maintenance.md" target="_blank" rel="noopener noreferrer">Guide de mise à jour ↗</a>
+    </details>`}
+   ${S.data.authMode==='wordpress_oidc'?`<div class="admin-line"><p><b>Copro Finance Connect</b> · Dès la version 1.3.0, activez les mises à jour automatiques dans WordPress → Extensions installées. Pour une version antérieure, remplacez le ZIP une première fois sans désactiver l’extension.</p></div>`:''}`
+  const toggle=info.querySelector('[data-release-auto]')
+  if(toggle)toggle.onchange=()=>request('updatesMode',{automatic:toggle.checked})
+ }
+ async function request(action,payload=null){
+  if(busy)return
+  busy=true
+  const toggle=info.querySelector('[data-release-auto]')
+  if(toggle)toggle.disabled=true
+  check.disabled=true
+  notice.textContent=action==='updatesCheck'?'Vérification sur GitHub…':''
+  try{
+   const data=await api(action,payload)
+   render(data)
+   notice.textContent=action==='updatesMode'?(data.automatic?'Autorisation enregistrée. Vérifiez la tâche planifiée chez votre hébergeur.':'Installation automatique désactivée.'):action==='updatesCheck'?'Vérification terminée.':''
+  }catch(e){
+   if(toggle&&action==='updatesMode')toggle.checked=!payload.automatic
+   notice.textContent=e.message
+  }finally{busy=false;check.disabled=false;if(toggle)toggle.disabled=false}
+ }
+ check.onclick=()=>request('updatesCheck',{})
+ return ()=>{if(!loaded){loaded=true;request('updates')}}
 }
 
 function diagnosticsCard(){
@@ -69,6 +132,7 @@ function setup(){
  const root=$('[data-admin-page]')
  if(!root)return
  setupSessionSettings(root)
+ const loadUpdates=setupUpdates(root)
  const controls=[...root.querySelectorAll('[data-admin-section]')]
  const search=root.querySelector('input[type=search]'),clear=root.querySelector('[data-admin-clear]')
  const matches=root.querySelector('[data-admin-matches]'),empty=root.querySelector('[data-admin-empty]')
@@ -112,6 +176,7 @@ function setup(){
    if(!node.hidden){
     count++
     if(id==='system'||id==='services')loadInfo()
+    if(node.querySelector('[data-releases]'))loadUpdates()
    }
   }
   matches.hidden=!query||!count
@@ -149,6 +214,7 @@ export function adminPage(){
   ['services','messagerie envoi courriels e-mails emails smtp serveur rappels notifications',mailCard()],
   ['services','intelligence artificielle ia mcp codex claude assistant accès lecture seule jeton révoquer connecter autoriser conseil délégation pdf kpi alertes diagnostic propositions écriture brouillon dépenses budgets actions questions contrats travaux économies',mcpReadAdmin()],
   ['services','intelligence artificielle ia mcp connecteur analyses suggestions reclassement destination service paramètres',mcpAdmin()],
+  ['system','mise à jour mises à jour automatique versions github docker wordpress correctifs tâche cron',updatesCard()],
   ['system','technique état serveur sqlite mariadb base données php versions diagnostic imports',diagnosticsCard()],
   ['system','historique journal audit restaurations annuler corrections json',correctionsCard()]
  ]

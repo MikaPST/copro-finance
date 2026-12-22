@@ -1,119 +1,80 @@
 # Installer Copro Finance avec Docker
 
-Téléchargez **Copro-Finance-Docker-VERSION.zip** et son fichier `.sha256`. Vérifiez l’empreinte avant extraction. Cette archive inclut le portail, le Dockerfile, Compose, les scripts de préparation et les contrôles de démarrage. Compose construit l’image sur l’hôte. Le premier démarrage nécessite un accès aux images et aux paquets système. Le ZIP classique est réservé aux hébergements PHP.
-
-Utilisez Docker Engine avec Compose v2 ou plus récent, ou Docker Desktop en mode conteneurs Linux. Décompressez l’application dans un répertoire privé dédié à une seule résidence. Exécutez les commandes depuis la racine du paquet. **SQLite est proposé par défaut** pour un usage courant avec un seul service web et un disque local. **MariaDB est fortement conseillé** quand plusieurs membres modifient souvent les comptes en même temps.
-
-Le parcours ci-dessous ouvre le portail sur [la boucle locale](http://127.0.0.1:8080/). Pour un domaine de résidence ou WordPress, configurez [HTTPS](#ouvrir-le-portail-en-https) **avant** de valider l’assistant. Le [port publié](https://docs.docker.com/engine/network/port-publishing/) est limité à la machine hôte. Le service MariaDB utilise un réseau interne sans port publié.
+Le registre public [GitHub Container Registry](https://github.com/MikaPST/copro-finance/pkgs/container/copro-finance) fournit l’image Linux amd64. Docker Compose v2 suffit. Le service web écoute sur la machine hôte à [l’adresse locale](http://127.0.0.1:8080/). Pour un domaine de résidence ou WordPress, [préparez HTTPS](#ouvrir-le-portail-en-https) avant de valider l’assistant.
 
 ## Utiliser une image déjà construite
 
-Sur un hôte **Linux amd64**, utilisez le ZIP Docker et l’image de la **même version**. Les exemples ci-dessous utilisent la version 1.1.0. Pour une autre livraison, remplacez ce numéro partout. Après extraction du ZIP Docker, choisissez une seule des deux sources de l’image, puis démarrez Compose dans le même terminal.
-
-### Télécharger l’image depuis GitHub
-
-Si l’[image du projet](https://github.com/MikaPST/copro-finance/pkgs/container/copro-finance) est publique, le téléchargement se fait sans compte. En cas d’indisponibilité ou de refus d’accès, utilisez l’archive de la livraison.
+L’étiquette `1.2.0` fixe la version exacte, `1.2` suit les correctifs de cette série et `latest` suit les versions stables. Pour la production, préférez une version précise ou une empreinte vérifiée. Le téléchargement est public.
 
 ```sh
-export COPRO_FINANCE_IMAGE=ghcr.io/mikapst/copro-finance:1.1.0
-docker pull "$COPRO_FINANCE_IMAGE"
+docker pull ghcr.io/mikapst/copro-finance:1.2.0
 ```
 
-### Charger l’archive locale
-
-Téléchargez l’archive `.tar.gz` et son fichier `.sha256` depuis les [livraisons GitHub](https://github.com/MikaPST/copro-finance/releases). Placez-les ensemble dans un dossier privé. Dans ce dossier, vérifiez l’empreinte et chargez l’image.
+Sur une machine isolée, récupérez `Copro-Finance-Image-Linux-amd64-1.2.0.tar.gz`, son fichier `.sha256` et le ou les fichiers Compose depuis la [livraison](https://github.com/MikaPST/copro-finance/releases/tag/v1.2.0). Vérifiez aussi l’empreinte des fichiers Compose. Sur la machine cible, chargez l’image puis utilisez son nom local à chaque commande.
 
 ```sh
-export COPRO_FINANCE_IMAGE=copro-finance:1.1.0
-archive="Copro-Finance-Image-Linux-amd64-1.1.0.tar.gz"
-sha256sum --check "$archive.sha256" && docker image load -i "$archive"
+sha256sum --check Copro-Finance-Image-Linux-amd64-1.2.0.tar.gz.sha256 &&
+docker image load -i Copro-Finance-Image-Linux-amd64-1.2.0.tar.gz
+export COPRO_FINANCE_IMAGE=copro-finance:1.2.0
 ```
 
-En cas d’échec, interrompez l’installation et vérifiez les deux téléchargements. Après le chargement, revenez dans le dossier du ZIP Docker décompressé.
-
-### Démarrer avec l’image choisie
-
-Pour une première installation, préparez les secrets et démarrez SQLite. Sur une instance existante, conservez vos secrets et vos volumes et passez directement aux commandes Compose.
-
-```sh
-php docker/prepare.php
-docker compose -f compose.yaml -f compose.image.yaml config --quiet
-docker compose -f compose.yaml -f compose.image.yaml up --no-build -d --wait
-docker compose -f compose.yaml -f compose.image.yaml exec -T web php docker/smoke.php
-```
-
-Pour MariaDB, utilisez `php docker/prepare.php mariadb` et intercalez `-f compose.mariadb.yaml` **avant** `-f compose.image.yaml` dans chaque commande Compose. L’image MariaDB est fournie séparément par son éditeur et doit être disponible sur l’hôte ou téléchargeable.
-
-Le service web utilise uniquement l’image déjà présente sur l’hôte. Conservez les mêmes options `-f` et le nom complet de l’image à chaque opération. Vous pouvez inscrire `COPRO_FINANCE_IMAGE=copro-finance:1.1.0` dans le fichier privé `.env` du projet Compose pour l’archive locale. Pour le registre GitHub, remplacez cette valeur par `ghcr.io/mikapst/copro-finance:1.1.0`. Compose demande la variable si elle manque.
-
-Pour [terminer l’installation](#terminer-linstallation), ouvrez le portail et utilisez le code privé de `var/docker-sqlite/installation` ou de `var/docker-mariadb/installation`.
+Pour cette variante, sautez les téléchargements et remplacez le nom complet du registre par `copro-finance:1.2.0` dans la commande de préparation. MariaDB nécessite également la présence de l’image `mariadb:11.4`.
 
 ## Choisir le mode de stockage
 
-Pour une première installation, vous pouvez ouvrir le menu dans une console privée sur l’hôte.
+**SQLite** convient à un usage courant avec un seul service web et un volume sur disque local. **MariaDB** est conseillé pour les saisies simultanées fréquentes. Le fichier complémentaire ajoute un service de base de données sur un réseau interne. La configuration Compose sélectionne le moteur dans l’assistant. Changer de moteur requiert le transfert des données.
 
-```sh
-php docker/prepare.php --choisir
-```
+## Préparer les secrets sans PHP local
 
-Appuyez sur **Entrée** pour SQLite ou tapez **2** pour MariaDB. Ce menu crée les fichiers privés du mode choisi et affiche la commande de démarrage. Passez ensuite directement aux commandes `docker compose` de la section correspondante. Le script refuse de remplacer un dossier de secrets existant.
-
-Vous pouvez aussi utiliser les commandes ci-dessous directement, sans passer par le menu. Si votre poste ne possède pas PHP, utilisez la [variante sans PHP local](#préparer-les-secrets-sans-php-local).
+Les deux parcours ci-dessous partent d’un **dossier neuf** sur Linux. L’image crée les secrets dans `var/` sous votre compte. Seul leur propriétaire doit pouvoir traverser ce dossier. Conservez-le hors du web, y compris après installation. Un dossier de secrets existant n’est jamais remplacé. Pour une instance existante, passez à [la maintenance](#conservation-et-maintenance).
 
 ## SQLite avec Compose
 
 ```sh
-php docker/prepare.php
-docker compose config --quiet
-docker compose up --build -d --wait
+docker pull ghcr.io/mikapst/copro-finance:1.2.0
+curl -fLO https://github.com/MikaPST/copro-finance/releases/download/v1.2.0/compose.yaml
+mkdir -m 700 var
+docker run --rm --user "$(id -u):$(id -g)" -v "$PWD/var:/secrets" -e ORIGINE_SECRETS_DIR=/secrets \
+  ghcr.io/mikapst/copro-finance:1.2.0 php docker/prepare.php sqlite
+docker compose up -d --wait
 docker compose exec -T web php docker/smoke.php
 ```
-
-Utilisez le code de `var/docker-sqlite/installation`. SQLite est déjà sélectionné. Conservez une seule instance web et un volume de stockage local adapté au verrouillage de fichiers. La commande explicite `php docker/prepare.php sqlite` est également acceptée.
 
 ## MariaDB avec Compose
 
 ```sh
-php docker/prepare.php mariadb
-docker compose -f compose.yaml -f compose.mariadb.yaml config --quiet
-docker compose -f compose.yaml -f compose.mariadb.yaml up --build -d --wait
+docker pull ghcr.io/mikapst/copro-finance:1.2.0
+curl -fLO https://github.com/MikaPST/copro-finance/releases/download/v1.2.0/compose.yaml
+curl -fLO https://github.com/MikaPST/copro-finance/releases/download/v1.2.0/compose.mariadb.yaml
+mkdir -m 700 var
+docker run --rm --user "$(id -u):$(id -g)" -v "$PWD/var:/secrets" -e ORIGINE_SECRETS_DIR=/secrets \
+  ghcr.io/mikapst/copro-finance:1.2.0 php docker/prepare.php mariadb
+docker compose -f compose.yaml -f compose.mariadb.yaml up -d --wait
 docker compose -f compose.yaml -f compose.mariadb.yaml exec -T web php docker/smoke.php
 ```
 
-Ouvrez le portail, puis consultez en privé **uniquement** le fichier `var/docker-mariadb/installation` pour saisir le code dans l’assistant. MariaDB est déjà sélectionné. La [sonde MariaDB](https://mariadb.com/docs/server/server-management/automated-mariadb-deployment-and-administration/docker-and-mariadb/using-healthcheck-sh) retarde le démarrage du portail jusqu’à la disponibilité du moteur.
-
-Dans l’assistant web, **Comment choisir ?** explique les deux possibilités. Compose a déjà sélectionné le moteur et son volume. Si vous changez d’avis avant l’installation, utilisez les commandes de l’autre mode et rouvrez l’assistant avec le code correspondant. Pour une résidence déjà installée, conservez vos fichiers Compose et vos volumes. Un [changement de moteur](stockage.md#sauvegarder-et-changer-de-moteur) exige un transfert distinct.
-
 ## Terminer l’installation
 
-1. Choisissez les comptes locaux pour créer le premier administrateur dans Copro Finance, ou WordPress avec les [prérequis ci-dessous](#utiliser-les-comptes-wordpress).
-2. Vérifiez le récapitulatif et confirmez l’installation. Le code est réservé au premier démarrage. La configuration et les marqueurs de verrouillage restent dans le volume privé.
-3. Connectez-vous. Rejouez la commande `exec -T web php docker/smoke.php` de votre parcours. Elle contrôle désormais le schéma installé en lecture seule. La commande `exec -T web php bin/finance.php check` permet de compléter le contrôle.
+1. Ouvrez le portail. Pour l’installation initiale, consultez en privé `var/docker-sqlite/installation` ou `var/docker-mariadb/installation` selon le moteur.
+2. Choisissez les comptes locaux ou [la connexion WordPress](#utiliser-les-comptes-wordpress). Confirmez le récapitulatif.
+3. Rejouez le contrôle `docker/smoke.php` du parcours choisi. Exécutez aussi `docker compose exec -T web php bin/finance.php check` en conservant les mêmes fichiers Compose.
 4. Créez un exercice ou importez une sauvegarde dans **Administration → Exercices**.
 
-En cas d’erreur, conservez les volumes et les secrets. Vérifiez `docker compose ps` et les journaux du service concerné en gardant les mêmes options `-f`. Une installation interrompue peut laisser un marqueur `local.php.pending`. Contrôlez la configuration et le schéma avant toute reprise.
+## Mise à jour de l’image
 
-## Préparer les secrets sans PHP local
+Gardez le répertoire, le nom du projet, les volumes, les secrets et les paramètres HTTPS. Avant une première migration depuis 1.1.0, sauvegardez vos fichiers Compose et remplacez-les par ceux de la livraison 1.2.0. Vérifiez `docker compose config` en privé. Conservez les personnalisations nécessaires et choisissez une seule référence d’image. Ne relancez jamais la création des secrets sur un portail existant.
 
-Sur un hôte Linux ou macOS avec un terminal POSIX, cette variante exécute seulement le script de génération dans une image PHP temporaire. Elle remplace la première commande `php docker/prepare.php`. Pour MariaDB, remplacez `sqlite` par `mariadb` dans la commande de votre plateforme.
+Pour suivre les correctifs, indiquez `COPRO_FINANCE_IMAGE=ghcr.io/mikapst/copro-finance:1.2` dans le fichier privé `.env`. Sur l’hôte, pendant une période sans saisie, exécutez les commandes suivantes. Pour MariaDB, ajoutez `-f compose.yaml -f compose.mariadb.yaml` après chaque `docker compose`.
 
 ```sh
-mkdir -m 700 .env-origine-secrets
-export ORIGINE_SECRETS_DIR="$PWD/.env-origine-secrets"
-docker run --rm --network none --user "$(id -u):$(id -g)" \
-  -v "$PWD/docker:/src:ro" -v "$ORIGINE_SECRETS_DIR:/keys" \
-  -e ORIGINE_SECRETS_DIR=/keys php:8.5-cli-trixie php /src/prepare.php sqlite
+set -eu
+docker compose pull web
+docker compose exec -T web php bin/finance.php backup
+docker compose up -d --wait --no-deps web
+docker compose exec -T web php docker/smoke.php
 ```
 
-Sous PowerShell avec Docker Desktop, choisissez un répertoire privé de votre profil.
-
-```powershell
-$env:ORIGINE_SECRETS_DIR = (New-Item -ItemType Directory -Path .env-origine-secrets).FullName
-$source = (Resolve-Path -LiteralPath docker).Path
-docker run --rm --network none -v "${source}:/src:ro" -v "$($env:ORIGINE_SECRETS_DIR):/keys" -e ORIGINE_SECRETS_DIR=/keys php:8.5-cli-trixie php /src/prepare.php sqlite
-```
-
-Dans ces variantes, remplacez `var/` par `.env-origine-secrets/` pour lire le code et conservez `ORIGINE_SECRETS_DIR` dans l’environnement de Compose à chaque déploiement. Le fichier `.env` privé de Compose peut contenir le chemin absolu du dossier, sans mot de passe.
+Si vous souhaitez automatiser cette séquence, planifiez le script sur **l’hôte** depuis le dossier Compose. Surveillez les échecs et l’espace disponible pour les sauvegardes. Une sauvegarde est produite à chaque exécution. Le portail ne reçoit aucun accès à la commande Docker. Pour revenir à l’image antérieure, fixez sa version dans `.env` puis recréez le service web avec les mêmes volumes si le schéma est inchangé. Pour toute migration de schéma, suivez les notes de version et la procédure de restauration.
 
 ## Ouvrir le portail en HTTPS
 

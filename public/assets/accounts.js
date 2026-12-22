@@ -330,13 +330,15 @@ function connectorPanel(info,failed=false){
  if(!info||failed)return `<div class="wp-version-row"><b role="alert">Impossible de vérifier la version sur WordPress.</b>${check}</div>
   ${info?`<p>ZIP du portail · ${esc(info.available)}. Vérifiez la liaison avant de remplacer l’extension.</p>`:''}`
  const {installed,available,status,adminUrl}=info
- const labels={unknown:'Version à vérifier',update:'Mise à jour manuelle',current:'À jour',newer:'Version plus récente sur WordPress'}
+ const [major,minor]=String(installed).split('.').map(Number)
+ const native=major>1||major===1&&minor>=3
+ const labels={unknown:'Version à vérifier',update:native?'Mise à jour disponible':'Mise à jour manuelle',current:'À jour',newer:'Version plus récente sur WordPress'}
  const link=(path,label)=>`<a href="${esc(adminUrl+path)}" target="_blank" rel="noopener noreferrer">${label} <span aria-hidden="true">↗</span></a>`
  const plugins=link('plugins.php','Voir les extensions dans WordPress')
  const upload=link('plugin-install.php?tab=upload','Téléverser le ZIP dans WordPress')
  const guidance={
   unknown:`Les anciennes versions ne transmettent pas leur numéro. Si la vôtre est antérieure à ${esc(available)}, mettez-la à jour manuellement. ${plugins}`,
-  update:`Remplacez la version ${esc(installed)} par la version ${esc(available)} sans désactiver l’extension.`,
+  update:native?'Lancez la recherche de mises à jour dans WordPress.':`Remplacez la version ${esc(installed)} par la version ${esc(available)} sans désactiver l’extension.`,
   current:'',newer:`Conservez la version installée sur WordPress. Le ZIP du portail est plus ancien. ${plugins}`
  }
  return `<div class="wp-version-row">
@@ -350,6 +352,7 @@ function connectorPanel(info,failed=false){
    ${status==='newer'?'':button('wordpressPlugin','Télécharger le ZIP · '+available,'export',status==='current'?'':'button-confirm')}
   </div>
   ${guidance[status]?`<p>${guidance[status]}</p>`:''}
+  ${native?`<p>Dans WordPress, choisissez <b>Activer les mises à jour auto</b> sur la ligne de Copro Finance Connect pour recevoir les prochaines versions. ${plugins}</p>`:''}
   ${status==='newer'?'':`<details class="wp-help"><summary>${status==='current'?'Comment réinstaller cette version ?':'Comment mettre à jour l’extension ?'}</summary>
    <ol>
     <li>Téléchargez le ZIP ${esc(available)} ci-dessus et conservez-le tel quel.</li>

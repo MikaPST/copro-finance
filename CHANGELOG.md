@@ -1,5 +1,12 @@
 # Historique des livraisons
 
+## Copro Finance 1.2.0 et Copro Finance Connect 1.3.0
+
+- L’administrateur peut vérifier la dernière version stable et autoriser les correctifs de la série 1.2.x. Le programme de mise à jour s’exécute sous le compte de l’hébergeur et vérifie les fichiers avant de remplacer le code.
+- WordPress propose les mises à jour du connecteur dans sa liste d’extensions. Remplacez une première fois le ZIP d’une version antérieure en gardant l’extension active.
+- Docker utilise directement l’image Linux amd64 du registre GitHub. Les fichiers Compose et l’image hors ligne accompagnent les deux ZIP du portail et de l’extension.
+- Aucun changement de schéma depuis la version 1.1.0.
+
 ## Copro Finance 1.1.0 et Copro Finance Connect 1.2.2
 
 Première version publique · [Téléchargements et installation](docs/releases/1.1.0.md)

@@ -1,4 +1,4 @@
-# docker compose -f compose.yaml -f compose.mariadb.yaml up --build -d --wait
+# docker compose -f compose.yaml -f compose.mariadb.yaml up -d --wait
 services:
   web:
     depends_on:

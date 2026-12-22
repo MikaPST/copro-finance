@@ -23,6 +23,7 @@ jobs:
     outputs:
       version: ${{ steps.version.outputs.version }}
       artifact: ${{ steps.archive.outputs.artifact-id }}
+      connect: ${{ steps.version.outputs.connect }}
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
@@ -73,6 +74,10 @@ jobs:
             test -s "docs/releases/$version.md"
           fi
           echo "version=$version" >> "$GITHUB_OUTPUT"
+          connect="$(php -r 'require "app/Services/ConnectPlugin.php"; echo Origine\ConnectPlugin::VERSION;')"
+          [[ "$connect" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          grep -Fxq " * Version: $connect" wordpress-integration/copro-finance-connect/copro-finance-connect.php
+          echo "connect=$connect" >> "$GITHUB_OUTPUT"
 
       - name: Contrôler PHP, les droits et les parcours d’installation
         run: |
@@ -98,7 +103,7 @@ jobs:
             ':!public/assets/recognition/*' | xargs -0 -r -n 1 node --check
           for test in tests/*.mjs; do node "$test"; done
 
-      - name: Construire les trois ZIP et vérifier leur contenu
+      - name: Construire les ZIP du portail et du connecteur et vérifier leur contenu
         env:
           VERSION: ${{ steps.version.outputs.version }}
         run: |
@@ -106,11 +111,15 @@ jobs:
           php tests/package.php
           (cd dist && sha256sum --strict --check *.zip.sha256)
           docker compose version
-          python3 tests/compose.py "dist/Copro-Finance-Docker-$VERSION.zip"
-          unzip -q "dist/Copro-Finance-Docker-$VERSION.zip" -d "$RUNNER_TEMP/compose"
+          php tests/updates.php
+          python3 tests/compose.py "dist/Copro-Finance-$VERSION.zip" --output "$RUNNER_TEMP/compose"
+          for file in compose.yaml compose.mariadb.yaml; do
+            cp "$file" dist/
+            (cd dist && sha256sum "$file" > "$file.sha256")
+          done
           (cd "$RUNNER_TEMP/compose" && node "$GITHUB_WORKSPACE/tests/docs.mjs")
 
-      - name: Construire, exporter et recharger l’image Linux amd64 du ZIP Docker
+      - name: Construire, exporter et recharger l’image Linux amd64 du portail
         working-directory: ${{ runner.temp }}/compose
         env:
           VERSION: ${{ steps.version.outputs.version }}
@@ -129,7 +138,7 @@ jobs:
           [[ "$(docker image inspect --format '{{.Os}}/{{.Architecture}}' "$image")" == linux/amd64 ]]
           docker tag "$image" "ghcr.io/mikapst/copro-finance:$VERSION"
 
-      - name: Installer SQLite et MariaDB depuis les sources du ZIP puis depuis l’image rechargée
+      - name: Installer SQLite et MariaDB depuis l’image directe et l’archive hors ligne
         working-directory: ${{ runner.temp }}/compose
         env:
           COPRO_FINANCE_VERSION: ${{ steps.version.outputs.version }}
@@ -137,20 +146,17 @@ jobs:
           set -euo pipefail
           export ORIGINE_SECRETS_DIR="$RUNNER_TEMP/secrets"
           for db in sqlite mariadb; do
-            php docker/prepare.php "$db"
-            for source in build image; do
+            mkdir -p "$ORIGINE_SECRETS_DIR"
+            docker run --rm --user "$(id -u):$(id -g)" -v "$ORIGINE_SECRETS_DIR:/secrets" -e ORIGINE_SECRETS_DIR=/secrets \
+              "copro-finance:$COPRO_FINANCE_VERSION" php docker/prepare.php "$db"
+            for source in registry image; do
               unset COPRO_FINANCE_IMAGE
               args=(-p "recette-$db-$source" -f compose.yaml)
               if [[ "$db" == mariadb ]]; then args+=(-f compose.mariadb.yaml); fi
-              mode=--build
+              mode=--no-build
               if [[ "$source" == image ]]; then
                 args+=(-f compose.image.yaml)
-                mode=--no-build
-                # Vérifier les deux noms de l’image sans aucun accès au registre cible.
                 export COPRO_FINANCE_IMAGE="copro-finance:$COPRO_FINANCE_VERSION"
-                if [[ "$db" == mariadb ]]; then
-                  export COPRO_FINANCE_IMAGE="ghcr.io/mikapst/copro-finance:$COPRO_FINANCE_VERSION"
-                fi
               fi
               compose() { docker compose "${args[@]}" "$@"; }
               compose config --quiet
@@ -188,13 +194,13 @@ jobs:
             done
           done
 
-      - name: Isoler les huit fichiers de la livraison
+      - name: Isoler les dix fichiers de la livraison
         env:
           VERSION: ${{ steps.version.outputs.version }}
         run: |
           cd dist
           mkdir "$RUNNER_TEMP/livraison"
-          for asset in "Copro-Finance-$VERSION.zip" "Copro-Finance-Docker-$VERSION.zip" \
+          for asset in "Copro-Finance-$VERSION.zip" compose.yaml compose.mariadb.yaml \
                        copro-finance-connect.zip "Copro-Finance-Image-Linux-amd64-$VERSION.tar.gz"; do
             test -s "$asset"
             sha256sum --strict --check "$asset.sha256"
@@ -227,6 +233,7 @@ jobs:
     concurrency: release-${{ github.ref }}
     env:
       VERSION: ${{ needs.distributions.outputs.version }}
+      CONNECT: ${{ needs.distributions.outputs.connect }}
     steps:
       # Le job inscriptible ne récupère aucun code source et n’exécute pas l’image.
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
@@ -250,8 +257,8 @@ jobs:
           gh api -H 'Accept: application/vnd.github.raw+json' \
             "repos/$GITHUB_REPOSITORY/contents/docs/releases/$VERSION.md?ref=$GITHUB_SHA" > "$RUNNER_TEMP/notes.md"
           test -s "$RUNNER_TEMP/notes.md"
-          [[ "$(find . -type f | wc -l)" == 8 ]]
-          for asset in "Copro-Finance-$VERSION.zip" "Copro-Finance-Docker-$VERSION.zip" \
+          [[ "$(find . -type f | wc -l)" == 10 ]]
+          for asset in "Copro-Finance-$VERSION.zip" compose.yaml compose.mariadb.yaml \
                        copro-finance-connect.zip "Copro-Finance-Image-Linux-amd64-$VERSION.tar.gz"; do
             sha256sum "$asset" | cmp - "$asset.sha256"
           done
@@ -273,14 +280,29 @@ jobs:
           mkdir -m 700 "$DOCKER_CONFIG"
           printf '%s' "$GH_TOKEN" | docker login ghcr.io --username "$GITHUB_ACTOR" --password-stdin
           trap 'docker logout ghcr.io' EXIT
-          docker push "$target_image"
+          docker push "$target_image" || docker push "$target_image"
 
-      - name: Publier les ZIP, l’image Linux et les quatre empreintes
+      - name: Publier le portail, le connecteur, l’image, les fichiers Compose et les empreintes
         working-directory: dist
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --verify-tag \
             --title "Copro Finance $VERSION" --notes-file "$RUNNER_TEMP/notes.md" \
-            "Copro-Finance-$VERSION.zip"{,.sha256} "Copro-Finance-Docker-$VERSION.zip"{,.sha256} \
-            copro-finance-connect.zip{,.sha256} "Copro-Finance-Image-Linux-amd64-$VERSION.tar.gz"{,.sha256}
+            "Copro-Finance-$VERSION.zip"{,.sha256} compose.yaml{,.sha256} compose.mariadb.yaml{,.sha256} \
+            "copro-finance-connect.zip#Copro Finance Connect $CONNECT" copro-finance-connect.zip.sha256 \
+            "Copro-Finance-Image-Linux-amd64-$VERSION.tar.gz"{,.sha256}
+
+      - name: Actualiser les étiquettes de la dernière image stable
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          [[ "$(gh api "repos/$GITHUB_REPOSITORY/releases/latest" --jq .tag_name)" == "$GITHUB_REF_NAME" ]]
+          export DOCKER_CONFIG="$RUNNER_TEMP/registry"
+          printf '%s' "$GH_TOKEN" | docker login ghcr.io --username "$GITHUB_ACTOR" --password-stdin
+          trap 'docker logout ghcr.io' EXIT
+          for tag in "${VERSION%.*}" latest; do
+            target="ghcr.io/mikapst/copro-finance:$tag"
+            docker tag "copro-finance:$VERSION" "$target"
+            docker push "$target" || docker push "$target"
+          done

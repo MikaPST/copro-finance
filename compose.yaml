@@ -1,8 +1,7 @@
 # SQLite par défaut. Ajouter compose.mariadb.yaml pour les saisies simultanées fréquentes.
 services:
   web:
-    build:
-      context: .
+    image: "${COPRO_FINANCE_IMAGE:-ghcr.io/mikapst/copro-finance:1.2.0}"
     restart: unless-stopped
     init: true
     read_only: true

@@ -64,6 +64,10 @@ Le choix **WordPress** utilise exclusivement **Copro Finance Connect**. Il assur
 
 ### Mettre à jour Copro Finance Connect
 
+**À partir de Connect 1.3.0**, ouvrez **Extensions → Extensions installées → Copro Finance Connect**. Cliquez sur **Activer les mises à jour auto** si cette option est disponible sur le site. WordPress utilise ses contrôles périodiques et le ZIP standard de la dernière livraison stable du projet. Le connecteur doit rester actif pour enregistrer son service de mise à jour. Pour vérifier manuellement, ouvrez **Tableau de bord → Mises à jour → Vérifier à nouveau**.
+
+**Avec une version plus ancienne**, remplacez l’extension une première fois par le [ZIP officiel](https://github.com/MikaPST/copro-finance/releases/download/v1.2.0/copro-finance-connect.zip) ou par le ZIP du portail à jour. Conservez une sauvegarde de WordPress. Le remplacement en place préserve les options de liaison déjà enregistrées. Les adresses préremplies d’un ZIP personnalisé ne sont pas redistribuées.
+
 1. Dans **Administration → Résidence → Utilisateurs et connexion**, comparez **Version active sur WordPress** et **ZIP du portail**. Si la version est **Non communiquée**, ouvrez **Voir les extensions dans WordPress** et lisez le numéro sur la ligne de Copro Finance Connect.
 2. Si la version de Connect sur WordPress est plus ancienne que le ZIP proposé, cliquez sur **Télécharger le ZIP**. La délégation d’un accès MCP à un membre du conseil nécessite Connect 1.2.2 ou ultérieur.
 3. Dépliez **Comment mettre à jour l’extension ?** et suivez le lien **Téléverser le ZIP dans WordPress**, ou ouvrez **Extensions → Ajouter une extension → Téléverser une extension**. Sélectionnez le ZIP entier, cliquez sur **Installer maintenant**, puis confirmez **Remplacer la version actuelle**. **Gardez l’extension active**. La désactivation supprime la liaison.

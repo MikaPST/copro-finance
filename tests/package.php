@@ -23,20 +23,11 @@ $classic=[];
 for ($i=0;$i<$zip->numFiles;$i++) $classic[]=$zip->getNameIndex($i);
 if (!$zip->extractTo($root)) throw new RuntimeException('Extraction');
 $zip->close();
-$dockerPath=$project.'/dist/Copro-Finance-Docker-'.(require $project.'/app/version.php').'.zip';
 $extra=['Dockerfile','.dockerignore','compose.yaml','compose.mariadb.yaml','compose.image.yaml',
     'docker/apache.conf','docker/origine.ini','docker/prepare.php','docker/health.php','docker/smoke.php'];
-if (array_intersect($classic,$extra) || hash_file('sha256',$dockerPath)!==substr(file_get_contents($dockerPath.'.sha256'),0,64)
-    || $zip->open($dockerPath,ZipArchive::CHECKCONS)!==true) throw new RuntimeException('Distribution Docker incorrecte');
-$expected=array_fill_keys([...$classic,...$extra],true);
-for ($i=0;$i<$zip->numFiles;$i++) {
-    $name=$zip->getNameIndex($i);
-    if (!isset($expected[$name]) || $zip->getFromIndex($i)!==file_get_contents($project.'/'.$name))
-        throw new RuntimeException('Entrée Docker inattendue ou différente du code');
-    unset($expected[$name]);
-}
-if ($expected) throw new RuntimeException('Distribution Docker incomplète');
-$zip->close();
+if (array_intersect($classic,$extra) || array_diff(['app/update.lock','bin/update.php','app/Services/ReleaseInstaller.php',
+    'app/Services/Updates.php','wordpress-integration/copro-finance-connect/includes/Updates.php'],$classic))
+    throw new RuntimeException('Contenu du ZIP classique incorrect');
 foreach ([...$templates,'docs/import-annuel.md','bin/annual-import.php','bin/import_annuel.py','app/Services/AnnualImport.php',
           'public/assets/meeting.css','public/assets/meeting.js',
           'public/assets/compare.css','public/assets/review.css','public/assets/pdf-signature.js',

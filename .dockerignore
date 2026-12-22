@@ -8,8 +8,10 @@
 !docker/apache.conf
 !docker/origine.ini
 !docker/health.php
+!docker/prepare.php
 !docker/smoke.php
 !app/bootstrap.php
+!app/update.lock
 !app/version.php
 !app/Auth/*.php
 !app/Domain/*.php
