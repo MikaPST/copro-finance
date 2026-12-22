@@ -1,6 +1,6 @@
 <?php
 declare(strict_types=1);
-namespace Origine;
+namespace CoproFinance;
 
 /**
  * Transaction OIDC à usage unique. La fenêtre de test et l'assistant partagent

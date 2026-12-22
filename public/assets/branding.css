@@ -1,12 +1,12 @@
 /* Les échantillons et le portail utilisent les mêmes triplets de couleurs. */
-:is([data-brand="origine"],[data-palette="origine"]){--brand-deep:#103f36;--brand-tone:#146656;--brand-light:#dfb584}
+:is([data-brand="foret"],[data-palette="foret"]){--brand-deep:#103f36;--brand-tone:#146656;--brand-light:#dfb584}
 :is([data-brand="ocean"],[data-palette="ocean"]){--brand-deep:#123951;--brand-tone:#135c79;--brand-light:#87d6e4}
 :is([data-brand="lavande"],[data-palette="lavande"]){--brand-deep:#3f315f;--brand-tone:#685094;--brand-light:#ccb2f3}
 :is([data-brand="terracotta"],[data-palette="terracotta"]){--brand-deep:#5b302a;--brand-tone:#914934;--brand-light:#f4b586}
 :is([data-brand="ardoise"],[data-palette="ardoise"]){--brand-deep:#233342;--brand-tone:#40576e;--brand-light:#b6cbd9}
 
 /* Conserver les couleurs métier des graphiques, des alertes et des états du Kanban. */
-:root[data-brand]:not([data-brand="origine"]){
+:root[data-brand]:not([data-brand="foret"]){
  --brand-primary:var(--brand-light);
  --nav-bg:var(--brand-deep);--nav-ink:#fff;
  --nav-muted:color-mix(in srgb,var(--brand-light) 45%,white);
@@ -39,39 +39,39 @@
 }
 :root[data-brand] .login-location{overflow-wrap:anywhere}
 :root[data-brand] .print-brand img{flex:none}
-:root[data-brand]:not([data-brand="origine"]) :is(button,.btn,.doc-action).primary:not(.button-confirm){
+:root[data-brand]:not([data-brand="foret"]) :is(button,.btn,.doc-action).primary:not(.button-confirm){
  --button-edge:var(--control-mint-edge);--button-text:var(--brand-deep)
 }
-:root[data-brand]:not([data-brand="origine"]) :is([data-overview],[data-history]){
+:root[data-brand]:not([data-brand="foret"]) :is([data-overview],[data-history]){
  --soft:inherit;--edge:inherit;--action:inherit;--focus:inherit;--graph-line:var(--edge)
 }
-:root[data-brand]:not([data-brand="origine"]) [data-history]{--pine:var(--control-pine)}
-:root[data-brand]:not([data-brand="origine"]) .fin-page{--fin-edge:var(--edge);--fin-tint:var(--soft);--fin-muted:var(--muted)}
-:root[data-brand]:not([data-brand="origine"]) .doc-library{
+:root[data-brand]:not([data-brand="foret"]) [data-history]{--pine:var(--control-pine)}
+:root[data-brand]:not([data-brand="foret"]) .fin-page{--fin-edge:var(--edge);--fin-tint:var(--soft);--fin-muted:var(--muted)}
+:root[data-brand]:not([data-brand="foret"]) .doc-library{
  --doc-accent:var(--control-pine);--doc-accent-bg:var(--control-mint);--doc-accent-edge:var(--control-mint-edge)
 }
-:root[data-brand]:not([data-brand="origine"]) .fin-primary:not(.exp-banner),
-:root[data-brand]:not([data-brand="origine"]) #dialog:has(.entry-body,.intake-summary,.intake-review,.intake-progress,.model-library,.recovery-picker)>.row{
+:root[data-brand]:not([data-brand="foret"]) .fin-primary:not(.exp-banner),
+:root[data-brand]:not([data-brand="foret"]) #dialog:has(.entry-body,.intake-summary,.intake-review,.intake-progress,.model-library,.recovery-picker)>.row{
  background:var(--brand-gradient);border-color:var(--brand-tone)
 }
-:root[data-brand]:not([data-brand="origine"]) :is(.admin-banner .eyebrow,.task-heading>span:first-child,.task-stamp,
+:root[data-brand]:not([data-brand="foret"]) :is(.admin-banner .eyebrow,.task-heading>span:first-child,.task-stamp,
  .task-progress div,.doc-period-main>svg,.doc-period-main small,.doc-period-dates span,.fin-primary .fin-note,
  .fin-primary .fin-title svg,#dialog [data-period],#dialog:has(.entry-body)>.row>svg){color:var(--nav-muted)}
-:root[data-brand]:not([data-brand="origine"]) .doc-period-main span{background:var(--nav-muted);color:var(--brand-deep)}
-:root[data-brand]:not([data-brand="origine"]) .task-progress progress{--fill:var(--nav-mint)}
-:root[data-brand]:not([data-brand="origine"]) :is(.task-add,.exp-banner .fin-tools button){
+:root[data-brand]:not([data-brand="foret"]) .doc-period-main span{background:var(--nav-muted);color:var(--brand-deep)}
+:root[data-brand]:not([data-brand="foret"]) .task-progress progress{--fill:var(--nav-mint)}
+:root[data-brand]:not([data-brand="foret"]) :is(.task-add,.exp-banner .fin-tools button){
  --button-fill:white;--button-text:var(--brand-deep);--button-edge:transparent
 }
-:root[data-brand]:not([data-brand="origine"]) .exp-banner .fin-tools button.button-warm,
-:root[data-brand]:not([data-brand="origine"]) #dialog:has(.entry-body,.intake-summary,.intake-review,.intake-progress)>.row button{
+:root[data-brand]:not([data-brand="foret"]) .exp-banner .fin-tools button.button-warm,
+:root[data-brand]:not([data-brand="foret"]) #dialog:has(.entry-body,.intake-summary,.intake-review,.intake-progress)>.row button{
  --button-fill:var(--nav-hover);--button-text:white;--button-edge:var(--nav-line)
 }
-:root[data-brand]:not([data-brand="origine"]) .admin-search:focus-within{outline-color:var(--nav-muted)}
-:root[data-brand]:not([data-brand="origine"]) .login-landscape #sky stop:first-child{stop-color:var(--brand-deep)}
-:root[data-brand]:not([data-brand="origine"]) .login-landscape #sky stop:nth-child(2){stop-color:color-mix(in srgb,var(--brand-tone) 68%,white)}
-:root[data-brand]:not([data-brand="origine"]) .login-landscape #water stop:nth-child(2){stop-color:var(--brand-tone)}
-:root[data-brand]:not([data-brand="origine"]) .login-landscape #water stop:last-child{stop-color:var(--brand-deep)}
-:root[data-brand]:not([data-brand="origine"]) .login-landscape path[fill="#133c35"]{fill:var(--brand-deep)}
+:root[data-brand]:not([data-brand="foret"]) .admin-search:focus-within{outline-color:var(--nav-muted)}
+:root[data-brand]:not([data-brand="foret"]) .login-landscape #sky stop:first-child{stop-color:var(--brand-deep)}
+:root[data-brand]:not([data-brand="foret"]) .login-landscape #sky stop:nth-child(2){stop-color:color-mix(in srgb,var(--brand-tone) 68%,white)}
+:root[data-brand]:not([data-brand="foret"]) .login-landscape #water stop:nth-child(2){stop-color:var(--brand-tone)}
+:root[data-brand]:not([data-brand="foret"]) .login-landscape #water stop:last-child{stop-color:var(--brand-deep)}
+:root[data-brand]:not([data-brand="foret"]) .login-landscape path[fill="#133c35"]{fill:var(--brand-deep)}
 @media(max-width:800px){
  :root[data-custom-identity] .login-landscape{opacity:.33}
 }

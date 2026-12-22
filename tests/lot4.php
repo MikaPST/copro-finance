@@ -1,5 +1,5 @@
 <?php
-namespace Origine;
+namespace CoproFinance;
 $action=$record('action',['title'=>'Action de test','owner'=>'Conseil','due'=>'2020-01-02','status'=>'À faire','priority'=>'Haute','question'=>'1']);
 $record('comment',['question'=>'1','title'=>'SECRET_COMMENT']);
 rejects(403,fn()=>Collaboration::history($c,$year,'events',1),'journal réservé');

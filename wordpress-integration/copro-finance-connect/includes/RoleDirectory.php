@@ -10,9 +10,9 @@ final class RoleDirectory {
     private const LOCK = 'copro_finance_connect_rules_lock';
     private const PAGE = 20;
     private const SUBSCRIBER_SCOPE = 'copro_finance_connect_registration_revision';
-    private const READER = 'origine_coproprietaire';
+    private const READER = ProfileIds::OWNER;
     private const CLOSED = [false, 0, '0'];
-    private const PROFILES = ['origine_conseil_syndical', 'origine_coproprietaire', 'origine_syndic'];
+    private const PROFILES = [ProfileIds::COUNCIL, ProfileIds::OWNER, ProfileIds::MANAGER];
 
     // Une réouverture, même brève, rend caducs les aperçus et les droits des abonnés.
     public static function registrationChanged(mixed $before = null, mixed $after = null): void {
@@ -55,6 +55,9 @@ final class RoleDirectory {
 
     private static function rules(string $client): array {
         $rules = self::storedRules($client);
+        foreach ($rules as $slug => $rule) {
+            if (is_string($rule['profile'] ?? null)) $rules[$slug]['profile'] = ProfileIds::current($rule['profile']);
+        }
         if (isset($rules['subscriber'])) {
             $scope = self::subscriberScope();
             // Une extension ou le réseau peut autoriser l’inscription sans modifier l’option locale.
@@ -81,7 +84,8 @@ final class RoleDirectory {
         if ($slug === 'subscriber') {
             return $lock !== 'admin' && $profile === self::READER && self::subscriberScope() !== null;
         }
-        return $lock === '' && (!isset(Access::ROLES[$slug]) || $profile === $slug);
+        $dedicated = ProfileIds::current($slug);
+        return $lock === '' && (!isset(Access::ROLES[$dedicated]) || $profile === $dedicated);
     }
 
     public static function matchRoles(object $user, string $client): array {
@@ -91,7 +95,8 @@ final class RoleDirectory {
         $profiles = [];
         foreach ($user->roles as $slug) {
             if (!is_string($slug)) return ['source' => 'unavailable'];
-            if (isset(Access::ROLES[$slug])) $profiles[$slug] = true;
+            $dedicated = ProfileIds::current($slug);
+            if (isset(Access::ROLES[$dedicated])) $profiles[$dedicated] = true;
             if (!isset($rules[$slug])) continue;
             $rule = $rules[$slug];
             if (!is_string($rule['id'] ?? null) || !self::validRule($slug, $rule['profile'] ?? '')) {
@@ -100,7 +105,7 @@ final class RoleDirectory {
             $profiles[$rule['profile']] = true;
             $match = ['profile' => $rule['profile'], 'rule' => $rule['id'], 'source' => 'rule'];
         }
-        if (count($profiles) > 1 || (isset($profiles['origine_syndic']) && count($user->roles) !== 1)) {
+        if (count($profiles) > 1 || (isset($profiles[ProfileIds::MANAGER]) && count($user->roles) !== 1)) {
             return ['source' => 'conflict'];
         }
         return $match ?? ['source' => 'none'];
@@ -121,7 +126,7 @@ final class RoleDirectory {
                 'slug' => $slug, 'label' => self::text(translate_user_role($name)),
                 'count' => (int)($counts['avail_roles'][$slug] ?? 0),
                 'profile' => $rules[$slug]['profile'] ?? '', 'lock' => self::protection($slug),
-                'dedicated' => in_array($slug, self::PROFILES, true),
+                'dedicated' => in_array(ProfileIds::current($slug), self::PROFILES, true),
             ];
         }
         $scope = self::subscriberScope();
@@ -190,6 +195,7 @@ final class RoleDirectory {
         foreach ($p['changes'] as $entry) {
             $slug = $entry['slug'] ?? null;
             $profile = $entry['profile'] ?? null;
+            if (is_string($profile)) $profile = ProfileIds::current($profile);
             if (!is_string($slug) || !isset($roles[$slug]) || isset($changes[$slug]) || !is_string($profile)
                 || ($slug === 'subscriber' && $profile !== '' && ($entry['unlock'] ?? null) !== true)
                 || $roles[$slug]['profile'] === $profile || ($profile !== '' && !self::validRule($slug, $profile))) {

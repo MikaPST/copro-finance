@@ -1,12 +1,12 @@
 <?php
-namespace Origine;
+namespace CoproFinance;
 
 $smtpRoot=$root.'/smtp';
 mkdir($smtpRoot,0700);
 $smtpStore=new Store($smtpRoot,true);
 $smtpStore->tx(fn()=>$smtpStore->schema());
 $smtpAdmin=new Portal($smtpStore,new Identity(Identity::LOCAL_MIN+1,['administrator'],'Admin Test',local:true));
-$smtpEditor=new Portal($smtpStore,new Identity(2,['origine_conseil_syndical']));
+$smtpEditor=new Portal($smtpStore,new Identity(2,['copro_finance_conseil_syndical']));
 $smtpForm=['enabled'=>true,'host'=>'smtp.example.test','port'=>587,'security'=>'starttls',
     'username'=>'smoke@example.test','fromEmail'=>'smoke@example.test','fromName'=>'Dossier fictif',
     'password'=>'Secret SMTP de test','rev'=>0];

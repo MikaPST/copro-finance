@@ -71,7 +71,7 @@ final class Provider {
             } elseif ($body !== '') {
                 throw new ProtocolError();
             }
-            return match ($route) {
+            $reply = match ($route) {
                 'configuration' => self::discovery($issuer),
                 'jwks' => new Reply(body: ['keys' => [$settings['jwk']]]),
                 'authorize' => self::authorize($params, $settings),
@@ -82,6 +82,11 @@ final class Provider {
                 'membership' => self::membership($params, $settings),
                 default => throw new ProtocolError('invalid_request', 404),
             };
+            if (in_array($route, ['userinfo', 'directory', 'membership'], true)
+                && ($server['HTTP_X_COPRO_FINANCE_PROFILES'] ?? '') !== '2') {
+                return new Reply($reply->status, ProfileIds::previousReply($reply->body), $reply->location, $reply->challenge);
+            }
+            return $reply;
         } catch (ProtocolError $e) {
             return new Reply($e->getCode(), ['error' => $e->getMessage()], challenge: $e->challenge);
         } catch (\Throwable) {
@@ -234,7 +239,7 @@ final class Provider {
         $name = trim((string)preg_replace('/\p{Cc}+/u', ' ', wp_strip_all_tags((string)$user->display_name, true)));
         if ($name === '' || strlen($name) > 1000) throw $failure;
         $profile = [
-            'sub' => $session['sub'], 'wp_id' => $session['wp_id'], 'name' => $name, 'copro_role' => $session['copro_role'],
+            'sub' => $session['sub'], 'wp_id' => $session['wp_id'], 'name' => $name, 'copro_role' => ProfileIds::current($session['copro_role']),
         ];
         if ($session['copro_role'] === 'administrator') {
             // La révision de l’habilitation MCP est indépendante du numéro de l’extension.
@@ -271,8 +276,8 @@ final class Provider {
         $profile = Access::profile((int)$params['wp_id'], $settings['client_id']);
         $roles = match ($params['purpose']) {
             'mcp' => ['administrator'],
-            'mcp_council' => ['origine_conseil_syndical'],
-            'reminder' => ['administrator', 'origine_conseil_syndical'],
+            'mcp_council' => [ProfileIds::COUNCIL],
+            'reminder' => ['administrator', ProfileIds::COUNCIL],
         };
         if (!$profile || !hash_equals($profile['sub'], $params['sub']) || !in_array($profile['copro_role'], $roles, true)) {
             throw $denied;

@@ -1,6 +1,6 @@
 <?php
 declare(strict_types=1);
-namespace Origine;
+namespace CoproFinance;
 
 // Le document a déjà été diffusé à deux publics au moment du signalement.
 (static function(string $root): void {
@@ -9,9 +9,9 @@ namespace Origine;
     $s=new Store($dir,true);
     $s->tx(fn()=>$s->schema());
     $admin=new Portal($s,new Identity(1,['administrator']));
-    $cs=new Portal($s,new Identity(Identity::LOCAL_MIN+2,['origine_conseil_syndical'],local:true));
-    $reader=new Portal($s,new Identity(Identity::LOCAL_MIN+3,['origine_coproprietaire'],local:true));
-    $syndic=new Portal($s,new Identity(4,['origine_syndic']));
+    $cs=new Portal($s,new Identity(Identity::LOCAL_MIN+2,['copro_finance_conseil_syndical'],local:true));
+    $reader=new Portal($s,new Identity(Identity::LOCAL_MIN+3,['copro_finance_coproprietaire'],local:true));
+    $syndic=new Portal($s,new Identity(4,['copro_finance_syndic']));
     $year='2040-2041';
     $s->tx(fn()=>$admin->create(['id'=>$year,'title'=>'Test de retrait','start'=>'2040-10-01','end'=>'2041-09-30']));
     $revision=fn()=>$s->year($year)['rev'];

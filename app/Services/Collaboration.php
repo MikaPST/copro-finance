@@ -1,6 +1,6 @@
 <?php
 declare(strict_types=1);
-namespace Origine;
+namespace CoproFinance;
 
 final class Collaboration {
     /** Aucun montant, nom de fournisseur ou détail de la tâche dans le courriel. */

@@ -1,6 +1,6 @@
 <?php
 declare(strict_types=1);
-namespace Origine;
+namespace CoproFinance;
 
 (static function (string $dir): void {
     mkdir($dir,0700);
@@ -8,7 +8,7 @@ namespace Origine;
     $s->installSchema();
     $s->db->exec("DROP TABLE portal_session_policy; DELETE FROM schema_migrations WHERE version='018.sql'");
     $admin=new Portal($s,new Identity(1,['administrator']));
-    $cs=new Portal($s,new Identity(2,['origine_conseil_syndical']));
+    $cs=new Portal($s,new Identity(2,['copro_finance_conseil_syndical']));
     $save=fn($minutes,$rev)=>$s->tx(fn()=>SessionPolicy::save($admin,['minutes'=>$minutes,'rev'=>$rev]));
     $now=time();
     ok(SessionPolicy::cutoff($s,$now)>=$now-1800,'la mise à jour ne réactive pas les anciennes sessions expirées');
@@ -29,7 +29,7 @@ namespace Origine;
     $original=$_COOKIE;
     try {
         $cookie=bin2hex(random_bytes(32));
-        $_COOKIE['__Host-OrigineFinance']=$cookie;
+        $_COOKIE['__Host-CoproFinance']=$cookie;
         $s->run('INSERT INTO accounts.sessions(digest,account,rev,created,last_seen) VALUES(?,?,1,?,?)',
             [hash('sha256',$cookie),$id,$now-24000,$now-21540]);
         ok($session->invoke($auth,false)!==null,'un compte local reste connecté après 5 h 59 sans activité');

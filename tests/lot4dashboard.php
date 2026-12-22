@@ -1,5 +1,5 @@
 <?php
-namespace Origine;
+namespace CoproFinance;
 $part=Dashboard::forYear($a,$year);
 ok(!preg_match('/SECRET|:notes|:answer|generalNotes|documentChecks|comment|meeting|author/',encode($part)),'tableau de bord limité aux données utiles');
 ok(count($part['records']['action'])===1 && $part['totals']['budgets'][1]===1020,'activité et calculs de la vue Conseil');

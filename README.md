@@ -8,9 +8,18 @@
   <a href="#installer-copro-finance"><strong>Installer</strong></a> &nbsp;·&nbsp;
   <a href="docs/wiki/README.md"><strong>Ouvrir le wiki</strong></a> &nbsp;·&nbsp;
   <a href="docs/utilisation.md">Guide complet</a> &nbsp;·&nbsp;
-  <a href="CHANGELOG.md">Nouveautés</a> &nbsp;·&nbsp;
-  <a href="LICENSE">AGPL-3.0</a></p>
-  <p><a href="https://github.com/MikaPST/copro-finance/actions/workflows/distributions.yml"><img alt="Tests des deux distributions" src="https://github.com/MikaPST/copro-finance/actions/workflows/distributions.yml/badge.svg?branch=main"></a></p>
+  <a href="CHANGELOG.md">Nouveautés</a></p>
+  <p>
+    <a href="https://github.com/MikaPST/copro-finance/actions/workflows/distributions.yml"><img alt="Tests des deux distributions" src="https://github.com/MikaPST/copro-finance/actions/workflows/distributions.yml/badge.svg?branch=main"></a>
+    <a href="https://github.com/MikaPST/copro-finance/releases/latest"><img alt="Version du portail" src="docs/badges/version.svg"></a>
+    <a href="LICENSE"><img alt="Portail sous licence AGPL 3.0 uniquement" src="docs/badges/licence.svg"></a>
+  </p>
+  <p>
+    <a href="docs/installation.md"><img alt="Portail PHP 8.5 en 64 bits" src="docs/badges/php.svg"></a>
+    <a href="docs/stockage.md"><img alt="Stockage SQLite ou MariaDB" src="docs/badges/stockage.svg"></a>
+    <a href="#docker"><img alt="Image Docker pour Linux amd64" src="docs/badges/docker.svg"></a>
+    <a href="docs/installation.md#copro-finance-connect"><img alt="Extension facultative pour WordPress 6.4 et plus" src="docs/badges/wordpress.svg"></a>
+  </p>
 </div>
 
 [![Tableau de bord avec le budget voté, les dépenses, leur répartition et l’électricité du parking](docs/captures/portail/vue-ensemble.png)](docs/captures/portail/vue-ensemble.png)
@@ -65,7 +74,7 @@ Deux distributions suivent **la même version**. Dans les fichiers de la livrais
 
 | | Installation classique | Docker |
 |---|---|---|
-| Version 1.2.0 | [Télécharger le ZIP classique](https://github.com/MikaPST/copro-finance/releases/download/v1.2.0/Copro-Finance-1.2.0.zip) | [Image Docker Linux amd64](https://github.com/MikaPST/copro-finance/pkgs/container/copro-finance) |
+| Version 1.3.0 | [Télécharger le ZIP classique](https://github.com/MikaPST/copro-finance/releases/download/v1.3.0/Copro-Finance-1.3.0.zip) | [Image Docker Linux amd64](https://github.com/MikaPST/copro-finance/pkgs/container/copro-finance) |
 | Prévoir | Hébergement PHP 8.5 64 bits, accès à un dossier privé et domaine HTTPS | Docker avec Compose v2 et conteneurs Linux |
 | Pour démarrer | Décompresser, exposer uniquement `public/` et ouvrir l’assistant | Préparer les secrets et démarrer les services avec Compose |
 | Guide | [Installer chez un hébergeur](docs/installation.md) | [Installer avec Docker](docs/docker.md) |
@@ -80,21 +89,63 @@ Deux distributions suivent **la même version**. Dans les fichiers de la livrais
 
 ### Docker
 
-L’image est disponible directement sur [GitHub Container Registry](https://github.com/MikaPST/copro-finance/pkgs/container/copro-finance). Pour une **première installation SQLite**, ouvrez un dossier vide sur un hôte Linux amd64 avec Docker Compose.
+L’[image officielle Linux amd64](https://github.com/MikaPST/copro-finance/pkgs/container/copro-finance) contient le portail et PHP. Prévoyez Docker, Compose v2 et `curl`. Pour une première installation, choisissez **une seule** des deux options, puis lancez le portail. Pour une installation existante, passez directement au [guide de mise à jour](docs/docker.md#mise-à-jour-de-limage).
+
+| Stockage | Fichiers Docker Compose | Modèle à copier dans `.env` |
+|---|---|---|
+| SQLite · recommandé pour démarrer | [compose.yaml](https://github.com/MikaPST/copro-finance/blob/main/compose.yaml) | [.env.example](https://github.com/MikaPST/copro-finance/blob/main/.env.example) |
+| MariaDB · saisies simultanées fréquentes | [compose.yaml](https://github.com/MikaPST/copro-finance/blob/main/compose.yaml) et [compose.mariadb.yaml](https://github.com/MikaPST/copro-finance/blob/main/compose.mariadb.yaml) | [.env.mariadb.example](https://github.com/MikaPST/copro-finance/blob/main/.env.mariadb.example) |
+
+#### Option A · SQLite
 
 ```sh
-docker pull ghcr.io/mikapst/copro-finance:1.2.0
-curl -fLO https://github.com/MikaPST/copro-finance/releases/download/v1.2.0/compose.yaml
-mkdir -m 700 var
-docker run --rm --user "$(id -u):$(id -g)" -v "$PWD/var:/secrets" -e ORIGINE_SECRETS_DIR=/secrets \
-  ghcr.io/mikapst/copro-finance:1.2.0 php docker/prepare.php sqlite
-docker compose up -d --wait
-docker compose exec -T web php docker/smoke.php
+mkdir -m 700 copro-finance && cd copro-finance &&
+base=https://raw.githubusercontent.com/MikaPST/copro-finance/v1.3.0 &&
+curl -fsSLo compose.yaml "$base/compose.yaml" &&
+curl -fsSLo .env.example "$base/.env.example" &&
+cp .env.example .env
 ```
 
-Ouvrez [le portail local](http://127.0.0.1:8080/) et utilisez le code privé de `var/docker-sqlite/installation`. Pour [MariaDB](docs/docker.md#mariadb-avec-compose), [un hôte sans PHP](docs/docker.md#préparer-les-secrets-sans-php-local) ou [un domaine HTTPS](docs/docker.md#ouvrir-le-portail-en-https), suivez le guide **avant** de valider l’installation.
+<details>
+<summary><strong>Option B · MariaDB avec base et compte dédiés</strong></summary>
 
-Pour une machine isolée, [téléchargez l’image hors ligne](https://github.com/MikaPST/copro-finance/releases/download/v1.2.0/Copro-Finance-Image-Linux-amd64-1.2.0.tar.gz). Les [mises à jour](docs/wiki/maintenance.md#mettre-à-jour-une-installation) sont facultatives. Le portail propose les correctifs dans **Administration → Maintenance**, WordPress dans **Extensions installées** et Docker via le canal `1.2`.
+```sh
+mkdir -m 700 copro-finance && cd copro-finance &&
+base=https://raw.githubusercontent.com/MikaPST/copro-finance/v1.3.0 &&
+curl -fsSLo compose.yaml "$base/compose.yaml" &&
+curl -fsSLo compose.mariadb.yaml "$base/compose.mariadb.yaml" &&
+curl -fsSLo .env.mariadb.example "$base/.env.mariadb.example" &&
+cp .env.mariadb.example .env
+```
+
+Le fichier `.env` sélectionne les deux fichiers Compose. Vous pouvez ajuster `COPRO_FINANCE_DB_NAME` et `COPRO_FINANCE_DB_USER` **avant le premier démarrage**. Le portail joint le service privé `db`. L’image génère les deux mots de passe dans des fichiers distincts. Seul MariaDB reçoit celui du compte administrateur.
+
+</details>
+
+#### Lancer le portail
+
+Exécutez ce bloc après avoir terminé l’option A ou B, dans le dossier `copro-finance` qui contient votre `.env`. Ces commandes utilisent le dossier privé `var/` par défaut. Pour WordPress ou pour un accès distant, [configurez HTTPS](docs/docker.md#ouvrir-le-portail-en-https) avant de valider l’assistant.
+
+```sh
+(
+  set -eu
+  test -s .env
+  docker pull ghcr.io/mikapst/copro-finance:1.3.0
+  mkdir -m 700 var
+  docker compose config --quiet
+  moteur=sqlite
+  if docker compose config --services | grep -qx db; then moteur=mariadb; fi
+  docker run --rm --user "$(id -u):$(id -g)" -v "$PWD/var:/secrets" \
+    -e COPRO_FINANCE_SECRETS_DIR=/secrets ghcr.io/mikapst/copro-finance:1.3.0 \
+    php docker/prepare.php "$moteur"
+  docker compose up -d --wait
+  docker compose exec -T web php docker/smoke.php
+)
+```
+
+Ouvrez [le portail sur la machine hôte](http://127.0.0.1:8080/). Le code de première installation se trouve dans `var/docker-sqlite/installation` ou `var/docker-mariadb/installation`. Gardez `.env` et `var/` privés. Pour redémarrer, utilisez simplement `docker compose up -d --wait`.
+
+[Guide Docker](docs/docker.md) · [Image hors ligne](https://github.com/MikaPST/copro-finance/releases/download/v1.3.0/Copro-Finance-Image-Linux-amd64-1.3.0.tar.gz) · [Configurer les mises à jour](docs/wiki/maintenance.md#mettre-à-jour-une-installation)
 
 ## Une place pour chaque membre
 
@@ -105,7 +156,7 @@ Pour une machine isolée, [téléchargez l’image hors ligne](https://github.co
 | Copropriétaire | Consulter la dernière publication et les documents autorisés en lecture seule. |
 | Syndic | Répondre aux questions transmises dans son espace dédié. |
 
-La résidence peut personnaliser le nom, le logo et les couleurs. Vous utilisez déjà WordPress ? L’[extension facultative Copro Finance Connect 1.3.0](https://github.com/MikaPST/copro-finance/releases/download/v1.2.0/copro-finance-connect.zip) permet de [relier les comptes au portail](docs/wiki/acces.md) via OpenID Connect.
+La résidence peut personnaliser le nom, le logo et les couleurs. Vous utilisez déjà WordPress ? L’[extension facultative Copro Finance Connect 1.4.0](https://github.com/MikaPST/copro-finance/releases/download/v1.3.0/copro-finance-connect.zip) permet de [relier les comptes au portail](docs/wiki/acces.md) via OpenID Connect.
 
 ## Et si le conseil utilise un assistant IA ?
 
@@ -123,6 +174,6 @@ Un assistant autorisé à lire un PDF peut en recevoir **l’intégralité**. S�
 - **Conseil syndical** · [Premiers pas](docs/wiki/demarrer.md) · [Import et publication](docs/wiki/import-et-publication.md) · [Questions fréquentes](docs/wiki/questions.md)
 - **Administration** · [Exploitation et sauvegardes](docs/exploitation.md) · [Sécurité](docs/securite.md) · [Modèles d’import](docs/import-annuel.md)
 - **Développement** · [Contribuer](CONTRIBUTING.md) · [API](docs/api.md) · [Modèle de données](docs/modele.md) · [Signaler un problème de sécurité](SECURITY.md)
-- **Vie du projet** · [Notes de la version 1.2.0](docs/releases/1.2.0.md) · [Tests et distributions](https://github.com/MikaPST/copro-finance/actions/workflows/distributions.yml) · [Signaler une anomalie avec un exemple fictif](https://github.com/MikaPST/copro-finance/issues)
+- **Vie du projet** · [Notes de la version 1.3.0](docs/releases/1.3.0.md) · [Tests et distributions](https://github.com/MikaPST/copro-finance/actions/workflows/distributions.yml) · [Signaler une anomalie avec un exemple fictif](https://github.com/MikaPST/copro-finance/issues)
 
 Le portail est sous [GNU AGPL version 3](LICENSE). L’extension WordPress est sous [GNU GPL version 2 ou ultérieure](wordpress-integration/copro-finance-connect/LICENSE.txt). Consultez les [crédits et licences des composants](NOTICE.md).

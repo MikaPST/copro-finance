@@ -1,6 +1,6 @@
 <?php
 declare(strict_types=1);
-namespace Origine;
+namespace CoproFinance;
 
 (static function (string $root): void {
     $dir=$root.'/task-labels';
@@ -8,7 +8,7 @@ namespace Origine;
     $s=new Store($dir,true);
     $s->tx(fn()=>$s->schema());
     $admin=new Portal($s,new Identity(1,['administrator']));
-    $cs=new Portal($s,new Identity(2,['origine_conseil_syndical']));
+    $cs=new Portal($s,new Identity(2,['copro_finance_conseil_syndical']));
     $year='2040-2041';
     $s->tx(fn()=>$admin->create(['id'=>$year,'title'=>'Test actions','start'=>'2040-10-01','end'=>'2041-09-30']));
     $base=['title'=>'Contrôler la facture','due'=>'2041-05-01','owner'=>'Commission','priority'=>'Normale','status'=>'À faire'];

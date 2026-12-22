@@ -5,15 +5,15 @@ services:
       db:
         condition: service_healthy
     environment:
-      ORIGINE_DB_DRIVER: mariadb
-      ORIGINE_DB_HOST: db
-      ORIGINE_DB_PORT: "3306"
-      ORIGINE_DB_NAME: origine
-      ORIGINE_DB_USER: origine
-      ORIGINE_DB_PASSWORD_FILE: /run/secrets/application
+      COPRO_FINANCE_DB_DRIVER: mariadb
+      COPRO_FINANCE_DB_HOST: db
+      COPRO_FINANCE_DB_PORT: "3306"
+      COPRO_FINANCE_DB_NAME: "${COPRO_FINANCE_DB_NAME:-copro_finance}"
+      COPRO_FINANCE_DB_USER: "${COPRO_FINANCE_DB_USER:-copro_finance}"
+      COPRO_FINANCE_DB_PASSWORD_FILE: /run/secrets/application
     networks: [database]
     volumes:
-      - mariadb_private:/var/lib/origine
+      - mariadb_private:/var/lib/copro-finance
     secrets:
       - source: mariadb_installation
         target: installation
@@ -26,8 +26,8 @@ services:
     security_opt: ["no-new-privileges:true"]
     command: ["--character-set-server=utf8mb4", "--collation-server=utf8mb4_bin", "--max-allowed-packet=64M"]
     environment:
-      MARIADB_DATABASE: origine
-      MARIADB_USER: origine
+      MARIADB_DATABASE: "${COPRO_FINANCE_DB_NAME:-copro_finance}"
+      MARIADB_USER: "${COPRO_FINANCE_DB_USER:-copro_finance}"
       MARIADB_PASSWORD_FILE: /run/secrets/application
       MARIADB_ROOT_HOST: localhost
       MARIADB_ROOT_PASSWORD_FILE: /run/secrets/root
@@ -54,8 +54,8 @@ volumes:
   mariadb_data: {}
 secrets:
   mariadb_installation:
-    file: "${ORIGINE_SECRETS_DIR:-./var}/docker-mariadb/installation"
+    file: "${COPRO_FINANCE_SECRETS_DIR:-${ORIGINE_SECRETS_DIR:-./var}}/docker-mariadb/installation"
   mariadb_application:
-    file: "${ORIGINE_SECRETS_DIR:-./var}/docker-mariadb/application"
+    file: "${COPRO_FINANCE_SECRETS_DIR:-${ORIGINE_SECRETS_DIR:-./var}}/docker-mariadb/application"
   mariadb_root:
-    file: "${ORIGINE_SECRETS_DIR:-./var}/docker-mariadb/root"
+    file: "${COPRO_FINANCE_SECRETS_DIR:-${ORIGINE_SECRETS_DIR:-./var}}/docker-mariadb/root"

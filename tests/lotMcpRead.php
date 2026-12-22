@@ -1,6 +1,6 @@
 <?php
 declare(strict_types=1);
-namespace Origine;
+namespace CoproFinance;
 
 (static function(string $root): void {
     $dir=$root.'/lecture-mcp';

@@ -16,8 +16,8 @@ const markers=[
  /^(?:exercice|periode|du \d)/,/^(?:ordre du jour|agenda)\b/,/^(?:resolution|decisions?|suites?|actions?)\b/,
  /^(?:duree|debut|fin|date d.effet|echeance)\b/,/^(?:preavis|renouvellement|reconduction)\b/
 ]
-async function signature(...parts){
- const bytes=new TextEncoder().encode(JSON.stringify(['origine-lecture-1',...parts]))
+async function signature(format,...parts){
+ const bytes=new TextEncoder().encode(JSON.stringify([format,...parts]))
  const hash=await crypto.subtle.digest('SHA-256',bytes)
  return Array.from(new Uint8Array(hash),n=>n.toString(16).padStart(2,'0')).join('')
 }
@@ -43,7 +43,11 @@ export async function matchModels(pdf,a,rules=models()){
  if(shape.length<2)return null
  const registry=new Map(rules.filter(r=>r.scope!=='redaction').map(r=>[r.key,r]))
  const entry=async(scope,qualifier)=>{
-  const id=await signature(scope,shape,qualifier)
+  let id=await signature('copro-finance-lecture-2',scope,shape,qualifier)
+  if(registry.size&&!registry.has(id)){
+   const previous=await signature('origine-lecture-1',scope,shape,qualifier)
+   if(registry.has(previous))id=previous
+  }
   const rule=registry.get(id)
   return {key:id,scope,rule:rule?.scope===scope?rule:null}
  }

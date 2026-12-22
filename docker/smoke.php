@@ -6,7 +6,7 @@ require __DIR__.'/health.php';
 healthCheck(!is_writable(__DIR__.'/../public/index.php'),'Code en lecture seule');
 healthCheck(!is_writable(__DIR__.'/../public'),'Racine publique en lecture seule');
 healthCheck(!is_readable('/run/secrets/root'),'Isolation du compte SQL de maintenance');
-$origin=getenv('ORIGINE_PORTAL');
+$origin=\CoproFinance\Environment::get('PORTAL');
 $host=parse_url($origin,PHP_URL_HOST);
 $port=parse_url($origin,PHP_URL_PORT);
 $authority=$host.($port?':'.$port:'');

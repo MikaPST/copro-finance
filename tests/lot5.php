@@ -1,5 +1,5 @@
 <?php
-namespace Origine;
+namespace CoproFinance;
 $project=$record('work',['title'=>'Chantier fictif','decision'=>'Résolution fictive','amount'=>'120','date'=>'2040-09-10','status'=>'Voté','source'=>'exemple']);
 $record('expense',array_replace($expense,['reference'=>'W1','amount'=>'35,55','work'=>$project['id']]));
 $finance=Finance::totals($a->view($year));

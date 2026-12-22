@@ -1,6 +1,6 @@
 <?php
 declare(strict_types=1);
-namespace Origine;
+namespace CoproFinance;
 
 /** Report d’actions entre exercices. L’API ouvre la transaction avant cet appel. */
 final class ActionCarry {

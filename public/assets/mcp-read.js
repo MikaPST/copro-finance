@@ -1,7 +1,7 @@
 import {$,api,button,choices,date,enabled,esc,icon,modal,money,notify,state as S,url} from './ui.js'
 
 const when=value=>new Date(value).toLocaleString('fr-FR',{dateStyle:'short',timeStyle:'short'})
-const variable='ORIGINE_FINANCE_MCP_TOKEN'
+const variable='COPRO_FINANCE_MCP_TOKEN'
 const modes={read:'Lecture seule',propose:'Propositions à valider',direct:'Écriture directe'}
 const kinds={expense:'Dépenses et avoirs',budget:'Budgets',action:'Actions',question:'Questions au syndic',contract:'Contrats',work:'Travaux',saving:'Économies',assembly:'Points d’AG'}
 const accounting=k=>['budget','expense'].includes(k)
@@ -95,7 +95,7 @@ function powershell(url){
   try {
     $valeur = [System.Net.NetworkCredential]::new('', $cle).Password
     if ($valeur -cnotmatch '^ofr_[a-f0-9]{64}$') { throw 'Jeton incorrect' }
-    codex mcp add origine_finance --url '${url}' --bearer-token-env-var ${variable}
+    codex mcp add copro_finance --url '${url}' --bearer-token-env-var ${variable}
     if ($LASTEXITCODE -ne 0) { throw 'Vérifiez votre installation de Codex' }
     [Environment]::SetEnvironmentVariable('${variable}', $valeur, 'User')
     Write-Output 'Accès enregistré. Fermez puis relancez Codex.'

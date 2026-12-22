@@ -1,6 +1,6 @@
 <?php
 declare(strict_types=1);
-namespace Origine;
+namespace CoproFinance;
 
 /** Relecture privée et temporaire. Aucun effet sur les révisions comptables. */
 final class ReviewDraft {

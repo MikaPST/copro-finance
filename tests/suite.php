@@ -1,6 +1,6 @@
 <?php
 declare(strict_types=1);
-namespace Origine;
+namespace CoproFinance;
 if (PHP_SAPI!=='cli') exit(1);
 require dirname(__DIR__).'/app/bootstrap.php';
 $n=0;
@@ -41,8 +41,8 @@ ok(Migration::run($s,false)[$year]['result']==='inchangé' && count($s->all('SEL
 $fields=Fields::read($s,$year,$v);
 ok($fields['doc:0']['value']===false && $fields['1:answer']['value']==='' && $fields['1:answer']['author']===17 && $fields['1:answer']['rev']===7,'surcharges vides, auteur et révision');
 $admin=new Identity(1,['administrator']);
-$editor=new Identity(2,['origine_coproprietaire','origine_conseil_syndical']);
-$reader=new Identity(3,['origine_coproprietaire']);
+$editor=new Identity(2,['copro_finance_coproprietaire','copro_finance_conseil_syndical']);
+$reader=new Identity(3,['copro_finance_coproprietaire']);
 $agItem=['title'=>'Éclairage du hall','date'=>'2041-01-10','proposal'=>'Comparer les devis'];
 $agMinimal=Records::validate($s,$year,'assembly',$agItem);
 ok($agMinimal===($agItem+['share'=>false]),
@@ -55,15 +55,15 @@ rejects(422,fn()=>Records::validate($s,$year,'assembly',array_diff_key($agItem,[
 rejects(422,fn()=>Records::validate($s,$year,'budget',['category'=>'Entretien','version'=>'Initial','amount'=>'120','date'=>'2041-01-10']),
     'Budget · origine toujours obligatoire');
 foreach ([[],['subscriber'],['contributor'],['editor'],['author'],['subscriber','contributor'],
-    ['subscriber','editor'],['conseiller_syndical'],['origine_syndic','administrator'],
-    ['origine_syndic','subscriber'],['origine_syndic','origine_coproprietaire'],['origine_syndic','origine_conseil_syndical']] as $roles) {
+    ['subscriber','editor'],['conseiller_syndical'],['copro_finance_syndic','administrator'],
+    ['copro_finance_syndic','subscriber'],['copro_finance_syndic','copro_finance_coproprietaire'],['copro_finance_syndic','copro_finance_conseil_syndical']] as $roles) {
     rejects(403,fn()=>new Identity(4,$roles),'rôle non admis · '.implode(' + ',$roles));
 }
-ok((new Identity(3,['subscriber','origine_coproprietaire']))->roleLabel==='Copropriétaire',
+ok((new Identity(3,['subscriber','copro_finance_coproprietaire']))->roleLabel==='Copropriétaire',
     'rôle Copropriétaire attribué à un ancien abonné');
-ok((new Identity(2,['contributor','origine_conseil_syndical']))->edit,
+ok((new Identity(2,['contributor','copro_finance_conseil_syndical']))->edit,
     'rôle Conseil syndical attribué à un ancien contributeur');
-$syndicUser=new Identity(4,['origine_syndic']);
+$syndicUser=new Identity(4,['copro_finance_syndic']);
 ok($syndicUser->syndic && !$syndicUser->admin && !$syndicUser->edit && $syndicUser->roleLabel==='Syndic','profil du syndic distinct des copropriétaires et du conseil');
 ok($admin->roleLabel==='Administrateur' && $editor->roleLabel==='Conseil syndical' && $reader->roleLabel==='Copropriétaire','statuts des trois profils et priorité du Conseil');
 ok(Access::mode(['auth_mode'=>'local'])==='local' && Access::mode(['auth_mode'=>'wordpress_oidc'])==='wordpress_oidc','Deux modes de connexion explicites');

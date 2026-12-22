@@ -25,4 +25,6 @@ Pour les vues, prévoyez un navigateur récent et vérifiez les deux thèmes, le
 
 Examinez les captures avant de les inclure dans une contribution. Ajoutez un résumé des contrôles exécutés et de leurs limites. Pour préparer les distributions, partez d’une copie propre des sources dans un répertoire neuf et utilisez `php bin/package.php` puis `php tests/package.php`. Les ZIP et les empreintes SHA-256 sont créés dans `dist/`.
 
+Lors d’un changement de version, régénérez les badges du README avec `node tests/docs.mjs --badges`. Vérifiez le résultat avec `node tests/docs.mjs` et les règles de migration avec `php tests/compatibility.php`.
+
 Consultez la [recette détaillée](docs/recette.md), les [licences](NOTICE.md) et les [notes de version](CHANGELOG.md).

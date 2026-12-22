@@ -1,6 +1,6 @@
 <?php
 declare(strict_types=1);
-namespace Origine;
+namespace CoproFinance;
 
 use CoproFinance\Connect\GitHubRelease;
 
@@ -32,7 +32,7 @@ final class Updates {
         });
     }
 
-    public static function docker(): bool {return getenv('ORIGINE_DOCKER')==='1';}
+    public static function docker(): bool {return Environment::get('DOCKER')==='1';}
     public static function current(): string {return require dirname(__DIR__).'/version.php';}
     public static function compatible(string $current,string $new): bool {
         return version_compare($new,$current,'>') && explode('.',$current)[0]===explode('.',$new)[0]

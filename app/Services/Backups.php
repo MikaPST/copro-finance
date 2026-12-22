@@ -1,6 +1,6 @@
 <?php
 declare(strict_types=1);
-namespace Origine;
+namespace CoproFinance;
 use ZipArchive;
 
 final class Backups {
@@ -59,7 +59,7 @@ final class Backups {
             ensure($exercises===array_values(array_unique($exercises)),'Choisir des exercices distincts');
         }
         $folder=self::folder($s->root);
-        $name='origine-'.gmdate('Ymd-His').'-'.bin2hex(random_bytes(4));
+        $name='copro-finance-'.gmdate('Ymd-His').'-'.bin2hex(random_bytes(4));
         $base=$folder.'/'.$name;
         $tmp=$base.'.sqlite';
         $archive=$base.'.part';
@@ -197,7 +197,7 @@ final class Backups {
         } finally {unlink($plain);}
     }
     public static function restore(Store $s,string $name): array {
-        ensure((bool)preg_match('/^origine-\d{8}-\d{6}-[a-f0-9]{8}\.zip$/D',$name),'Nom de sauvegarde incorrect');
+        ensure((bool)preg_match('/^(?:copro-finance|origine)-\d{8}-\d{6}-[a-f0-9]{8}\.zip$/D',$name),'Nom de sauvegarde incorrect');
         $source=Vault::child(self::folder($s->root),$name);
         self::verifyArchive($source);
         $folder='restore-'.identifier();
@@ -213,7 +213,7 @@ final class Backups {
         $n=0;
         $dir=self::folder($s->root);
         foreach (scandir($dir) as $name) {
-            if (!preg_match('/^origine-\d{8}-\d{6}-[a-f0-9]{8}\.zip(?:\.sealed)?$/D',$name)) continue;
+            if (!preg_match('/^(?:copro-finance|origine)-\d{8}-\d{6}-[a-f0-9]{8}\.zip(?:\.sealed)?$/D',$name)) continue;
             $file=Vault::child($dir,$name);
             if (filemtime($file)<time()-30*86400 && unlink($file)) ++$n;
         }

@@ -1,27 +1,32 @@
 <?php
 declare(strict_types=1);
-namespace Origine;
+namespace CoproFinance;
 
 final class LocalAuth {
     public function __construct(private Store $s,private LocalAccounts $accounts) {}
 
     private static function cookieName(): string {
-        if (Installer::dockerLoopback()) return 'ofLocal'.parse_url(getenv('ORIGINE_PORTAL'),PHP_URL_PORT);
+        if (Installer::dockerLoopback()) return 'ofLocal'.parse_url(Environment::get('PORTAL'),PHP_URL_PORT);
         if (PHP_SAPI==='cli-server' && ($_SERVER['SERVER_NAME']??'')==='127.0.0.1' && empty($_SERVER['HTTPS'])) {
             return 'ofLocal'.$_SERVER['SERVER_PORT'];
         }
-        return '__Host-OrigineFinance';
+        return '__Host-CoproFinance';
     }
 
     private static function cookie(string $value): void {
         $name=self::cookieName();
+        if (isset($_COOKIE['__Host-OrigineFinance']) && $name==='__Host-CoproFinance') {
+            setcookie('__Host-OrigineFinance','',['path'=>'/','secure'=>true,'httponly'=>true,'samesite'=>'Lax','expires'=>1]);
+            unset($_COOKIE['__Host-OrigineFinance']);
+        }
         setcookie($name,$value,['path'=>'/','secure'=>str_starts_with($name,'__Host-'),
             'httponly'=>true,'samesite'=>'Lax','expires'=>$value===''?1:0]);
         $_COOKIE[$name]=$value;
     }
 
     private static function token(): string {
-        $cookie=$_COOKIE[self::cookieName()]??'';
+        $name=self::cookieName();
+        $cookie=$_COOKIE[$name]??($name==='__Host-CoproFinance'?($_COOKIE['__Host-OrigineFinance']??''):'');
         return is_string($cookie) && preg_match('/^[a-f0-9]{64}$/D',$cookie)?$cookie:'';
     }
 
@@ -55,6 +60,9 @@ final class LocalAuth {
             WHERE s.digest=? AND u.enabled=1 AND s.created>? AND s.last_seen>?
                 AND (u.temporary_until=0 OR u.temporary_until>?)',[$digest,$now-SessionPolicy::MAX_AGE,SessionPolicy::cutoff($this->s,$now),$now]);
         if ($row) SessionPolicy::prepare($this->s);
+        if ($row && self::cookieName()==='__Host-CoproFinance' && !isset($_COOKIE['__Host-CoproFinance'])) {
+            self::cookie(self::token());
+        }
         if ($row && $touch && $row['last_seen']<=$now-30) {
             $this->s->run('UPDATE accounts.sessions SET last_seen=? WHERE digest=? AND last_seen<?',[$now,$digest,$now]);
         }

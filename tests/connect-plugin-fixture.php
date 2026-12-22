@@ -189,8 +189,8 @@ $GLOBALS['connectHome'] = 'https://login.example.test/wordpress';
 $GLOBALS['connectUser'] = 1;
 $GLOBALS['connectHttps'] = true;
 $GLOBALS['wpdb'] = new ConnectDatabase();
-foreach ([1 => 'administrator', 2 => 'origine_conseil_syndical', 3 => 'origine_coproprietaire',
-    4 => 'origine_syndic', 5 => 'subscriber', 6 => 'administrator'] as $connectId => $connectRole) {
+foreach ([1 => 'administrator', 2 => 'copro_finance_conseil_syndical', 3 => 'copro_finance_coproprietaire',
+    4 => 'copro_finance_syndic', 5 => 'subscriber', 6 => 'administrator'] as $connectId => $connectRole) {
     $GLOBALS['connectUsers'][$connectId] = (object)['ID' => $connectId, 'roles' => [$connectRole],
         'display_name' => 'Compte fictif '.$connectId, 'user_email' => 'compte'.$connectId.'@example.test'];
     $GLOBALS['connectCookies'][$connectId] = ['valid' => true, 'token' => 'session-fictive-'.$connectId, 'expiration' => (string)(time() + 7200)];

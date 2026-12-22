@@ -2,6 +2,7 @@
 declare(strict_types=1);
 // Sonde interne au conteneur. Aucune sortie de configuration dans docker inspect.
 if (PHP_SAPI!=='cli') exit(1);
+require_once dirname(__DIR__).'/app/Services/Environment.php';
 ini_set('display_errors','0');
 ini_set('log_errors','0');
 function healthCheck(bool $valid,string $label): void {
@@ -20,8 +21,8 @@ function webProbe(string $path,string $host): array {
     return [curl_getinfo($curl,CURLINFO_RESPONSE_CODE),$body];
 }
 $root=dirname(__DIR__);
-$storage=getenv('ORIGINE_STORAGE');
-$config=getenv('ORIGINE_CONFIG');
+$storage=\CoproFinance\Environment::get('STORAGE');
+$config=\CoproFinance\Environment::get('CONFIG');
 healthCheck(PHP_VERSION_ID>=80500 && PHP_INT_SIZE===8 && in_array('argon2id',password_algos(),true),'PHP');
 foreach (['pdo_mysql','pdo_sqlite','mysqli','gd','curl','openssl','fileinfo','mbstring','iconv','SimpleXML','zip','sodium'] as $name) {
     healthCheck(extension_loaded($name),$name);
@@ -43,11 +44,11 @@ if (($argv[1]??'')==='--build') {
     healthCheck(!file_exists($config) && count(scandir($storage))===2,'Image sans données');
     exit(0);
 }
-$driver=getenv('ORIGINE_DB_DRIVER');
+$driver=\CoproFinance\Environment::get('DB_DRIVER');
 healthCheck(in_array($driver,['sqlite','mariadb'],true),'Moteur de stockage');
 healthCheck(!is_readable('/run/secrets/root'),'Séparation des secrets');
 if ($driver==='mariadb') {
-    $dbSecret=getenv('ORIGINE_DB_PASSWORD_FILE');
+    $dbSecret=\CoproFinance\Environment::get('DB_PASSWORD_FILE');
     healthCheck(is_string($dbSecret) && is_file($dbSecret) && is_readable($dbSecret),'Secret SQL');
 }
 [$status,$content]=webProbe('robots.txt','localhost');
@@ -55,15 +56,15 @@ healthCheck($status===200 && is_string($content) && str_contains($content,'Disal
 if (!file_exists($config)) {
     healthCheck(!is_link($config) && !file_exists($config.'.pending') && !file_exists($config.'.installed')
         && count(scandir($storage))===2,'Installation interrompue ou configuration absente');
-    $code=getenv('ORIGINE_INSTALL_TOKEN_FILE');
+    $code=\CoproFinance\Environment::get('INSTALL_TOKEN_FILE');
     healthCheck(is_string($code) && is_file($code) && is_readable($code) && filesize($code)>=32,'Code d’installation');
     return;
 }
 try {
     require $root.'/app/bootstrap.php';
-    $settings=Origine\configuration();
+    $settings=CoproFinance\configuration();
     healthCheck(($settings['database']['driver']??'sqlite')===$driver,'Correspondance du volume et du moteur');
-    $store=new Origine\Store($storage,false,true,$settings['database']??null);
+    $store=new CoproFinance\Store($storage,false,true,$settings['database']??null);
     healthCheck($store->hasTable('exercises'),'Schéma de l’application');
 } catch (Throwable) {
     healthCheck(false,'Configuration ou base de données');

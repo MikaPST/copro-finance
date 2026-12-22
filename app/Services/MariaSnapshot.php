@@ -1,6 +1,6 @@
 <?php
 declare(strict_types=1);
-namespace Origine;
+namespace CoproFinance;
 use PDO;
 
 /** Les archives gardent le format SQLite lisible par les deux moteurs. */

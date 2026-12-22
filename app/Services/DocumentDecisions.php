@@ -1,6 +1,6 @@
 <?php
 declare(strict_types=1);
-namespace Origine;
+namespace CoproFinance;
 
 /** Relecture de pièces déjà classées. Toutes les corrections cochées forment une seule transaction. */
 final class DocumentDecisions {

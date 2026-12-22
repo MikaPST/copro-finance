@@ -15,6 +15,48 @@ def require(value, message):
         raise RuntimeError(message)
 
 
+def check_template(root, engine, compose, run, env, cfg):
+    template = ".env.mariadb.example" if engine == "mariadb" else ".env.example"
+    sample = (Path(__file__).resolve().parents[1] / template).read_bytes()
+    expected = {"COMPOSE_FILE": "compose.yaml", "COPRO_FINANCE_PORT": "8080", "COPRO_FINANCE_SECRETS_DIR": "./var",
+                "COPRO_FINANCE_IMAGE": cfg["services"]["web"]["image"]}
+    if engine == "mariadb":
+        expected.update(COMPOSE_PATH_SEPARATOR=":", COMPOSE_FILE="compose.yaml:compose.mariadb.yaml",
+                        COPRO_FINANCE_DB_NAME="copro_finance", COPRO_FINANCE_DB_USER="copro_finance")
+    settings = [s for s in sample.decode().splitlines() if s and not s.startswith("#")]
+    require(sorted(settings) == sorted(f"{k}={v}" for k, v in expected.items()), "Réglage imprévu dans " + template)
+    env.pop("COMPOSE_DISABLE_ENV_FILE")
+    (root / ".env").write_bytes(sample)
+    try:
+        # Comme dans le README, ni -f ni variable d’environnement de sélection du moteur.
+        demo = json.loads(run(*compose, "-p", "copro-test", "config", "--format", "json"))
+    finally:
+        (root / ".env").unlink()
+        env["COMPOSE_DISABLE_ENV_FILE"] = "1"
+    if engine == "mariadb":
+        application = demo["services"]["web"]["environment"]
+        database = demo["services"]["db"]["environment"]
+        require(application["COPRO_FINANCE_DB_HOST"] == "db" and application["COPRO_FINANCE_DB_PORT"] == "3306",
+                "Adresse de la base")
+        require(application["COPRO_FINANCE_DB_PASSWORD_FILE"] == database["MARIADB_PASSWORD_FILE"] == "/run/secrets/application"
+                and database["MARIADB_ROOT_PASSWORD_FILE"] == "/run/secrets/root"
+                and not any("PASSWORD" in k and not k.endswith("_FILE") for k in (*database, *application)),
+                "Les mots de passe doivent rester dans des fichiers privés")
+        for app_key, db_key in (("COPRO_FINANCE_DB_NAME", "MARIADB_DATABASE"), ("COPRO_FINANCE_DB_USER", "MARIADB_USER")):
+            require(application[app_key] == database[db_key] == expected[app_key], "Liaison de la base")
+        env.update(COPRO_FINANCE_DB_NAME="test_db", COPRO_FINANCE_DB_USER="test_user")
+        try:
+            custom = json.loads(run(*compose, "-p", "copro-test", "-f", "compose.yaml", "-f", "compose.mariadb.yaml",
+                                    "config", "--format", "json"))["services"]
+            require(custom["db"]["environment"]["MARIADB_DATABASE"] == custom["web"]["environment"]["COPRO_FINANCE_DB_NAME"] == "test_db"
+                    and custom["db"]["environment"]["MARIADB_USER"] == custom["web"]["environment"]["COPRO_FINANCE_DB_USER"] == "test_user",
+                    "Nom et compte MariaDB personnalisés")
+        finally:
+            del env["COPRO_FINANCE_DB_NAME"], env["COPRO_FINANCE_DB_USER"]
+    require(demo == cfg, "Configuration Compose inattendue avec " + template)
+    print(template, "· sélection des services et paramètres vérifiés")
+
+
 def verify(archive, php, compose, output=None):
     env = {k: v for k, v in os.environ.items() if not k.startswith(("ORIGINE_", "COMPOSE_", "DOCKER_", "COPRO_FINANCE_"))}
     env["COMPOSE_DISABLE_ENV_FILE"] = "1"
@@ -29,7 +71,7 @@ def verify(archive, php, compose, output=None):
             require(not any(n.startswith(("var/", ".tools/", "config/local", ".env")) for n in z.namelist()), "Données privées")
             z.extractall(root)
         for item in ("Dockerfile",".dockerignore","compose.yaml","compose.image.yaml","compose.mariadb.yaml",
-                     "docker/prepare.php","docker/health.php","docker/smoke.php","docker/apache.conf","docker/origine.ini"):
+                     "docker/prepare.php","docker/health.php","docker/smoke.php","docker/apache.conf","docker/copro-finance.ini"):
             (root/item).parent.mkdir(exist_ok=True,parents=True)
             shutil.copyfile(Path(__file__).resolve().parents[1]/item,root/item)
         if output:
@@ -43,6 +85,16 @@ def verify(archive, php, compose, output=None):
             if engine == "mariadb":
                 args.extend(["-f", "compose.mariadb.yaml"])
             cfg = json.loads(run(*compose, *args, "config", "--format", "json"))
+            check_template(root, engine, compose, run, env, cfg)
+            env["ORIGINE_PORT"] = "19001"
+            legacy = json.loads(run(*compose, *args, "config", "--format", "json"))["services"]["web"]
+            require(str(legacy["ports"][0]["published"]) == "19001"
+                    and legacy["environment"]["COPRO_FINANCE_PORTAL"] == "http://127.0.0.1:19001", "Port historique")
+            env["COPRO_FINANCE_PORT"] = "19002"
+            current = json.loads(run(*compose, *args, "config", "--format", "json"))["services"]["web"]
+            require(str(current["ports"][0]["published"]) == "19002"
+                    and current["environment"]["COPRO_FINANCE_PORTAL"] == "http://127.0.0.1:19002", "Priorité du port actuel")
+            del env["ORIGINE_PORT"], env["COPRO_FINANCE_PORT"]
             require(cfg["services"]["web"]["image"]=="ghcr.io/mikapst/copro-finance:"+version
                     and "build" not in cfg["services"]["web"], "Image GHCR directe de la version")
             image_args = [*args, "-f", "compose.image.yaml", "config", "--format", "json"]
@@ -61,7 +113,7 @@ def verify(archive, php, compose, output=None):
             require(registry == loaded, "Seule la référence de l’image doit changer pour GHCR")
             services = cfg["services"]
             web = services["web"]
-            require(web["environment"]["ORIGINE_DB_DRIVER"] == engine, "Sélection du moteur")
+            require(web["environment"]["COPRO_FINANCE_DB_DRIVER"] == engine, "Sélection du moteur")
             require(web.get("read_only") and web.get("cap_drop") == ["ALL"], "Droits du serveur")
             require(len(web["ports"]) == 1 and web["ports"][0]["host_ip"] == "127.0.0.1", "Exposition du port")
             require(len(web["volumes"]) == 1 and web["volumes"][0]["source"] == engine + "_private", "Volume du portail")

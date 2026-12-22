@@ -1,6 +1,6 @@
 <?php
 declare(strict_types=1);
-namespace Origine;
+namespace CoproFinance;
 
 (static function (string $root): void {
     $dir=$root.'/action-label-catalog';
@@ -8,8 +8,8 @@ namespace Origine;
     $s=new Store($dir,true);
     $s->tx(fn()=>$s->schema());
     $admin=new Portal($s,new Identity(1,['administrator']));
-    $cs=new Portal($s,new Identity(2,['origine_conseil_syndical']));
-    $reader=new Portal($s,new Identity(3,['origine_coproprietaire']));
+    $cs=new Portal($s,new Identity(2,['copro_finance_conseil_syndical']));
+    $reader=new Portal($s,new Identity(3,['copro_finance_coproprietaire']));
     $year='2040-2041';
     $other='2041-2042';
     foreach ([$year,$other] as $id) $s->tx(fn()=>$admin->create(['id'=>$id,'title'=>'Tableau '.$id,

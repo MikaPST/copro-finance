@@ -1,6 +1,6 @@
 <?php
 declare(strict_types=1);
-namespace Origine;
+namespace CoproFinance;
 
 final class ExerciseLifecycle {
     /** Seul le Conseil compare le travail en cours à ce que voient les copropriétaires. */

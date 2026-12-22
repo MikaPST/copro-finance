@@ -1,6 +1,6 @@
 <?php
 declare(strict_types=1);
-namespace Origine;
+namespace CoproFinance;
 
 // Exercice, écritures, rappels, PDF et destinataires entièrement fictifs.
 (static function(string $root): void {
@@ -9,7 +9,7 @@ namespace Origine;
     $s=new Store($dir,true);
     $s->tx(fn()=>$s->schema());
     $admin=new Portal($s,new Identity(1,['administrator']));
-    $cs=new Portal($s,new Identity(2,['origine_conseil_syndical']));
+    $cs=new Portal($s,new Identity(2,['copro_finance_conseil_syndical']));
     $year='2040-2041';
     $period=['start'=>'2040-10-01','end'=>'2041-09-30'];
     $s->tx(fn()=>$admin->create(['id'=>$year,'title'=>'Test des outils']+$period));
@@ -29,7 +29,7 @@ namespace Origine;
         'enabled'=>array_slice($initial['enabled'],0,6)]),'une ancienne fenêtre ne peut pas écraser les nouveaux réglages');
     $question=$save('question',['title'=>'Contrôle fictif','category'=>'Eau','priority'=>'Normale',
         'finding'=>'Écart fictif','question'=>'Vérification collective ?','source'=>'Essai']);
-    $syndic=new Portal($s,new Identity(4,['origine_syndic']));
+    $syndic=new Portal($s,new Identity(4,['copro_finance_syndic']));
     $exchange=$s->tx(fn()=>Syndic::manage($cs,$year,['topic'=>$question['id'],'op'=>'open','rev'=>0,
         'title'=>'Question fictive','question'=>'Pouvez-vous confirmer la consommation ?']));
     $configure(['question']);

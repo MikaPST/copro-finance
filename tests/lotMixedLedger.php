@@ -1,6 +1,6 @@
 <?php
 declare(strict_types=1);
-namespace Origine;
+namespace CoproFinance;
 
 // Deux ordres d'arrivée, sans PDF réel ni dépendance à la base de démonstration.
 (static function(string $root): void {
@@ -10,7 +10,7 @@ namespace Origine;
         $s=new Store($dir,true);
         $s->tx(fn()=>$s->schema());
         $admin=new Portal($s,new Identity(1,['administrator']));
-        $cs=new Portal($s,new Identity(2,['origine_conseil_syndical']));
+        $cs=new Portal($s,new Identity(2,['copro_finance_conseil_syndical']));
         $year='2040-2041';
         $period=['start'=>'2040-10-01','end'=>'2041-09-30'];
         $exercise=['id'=>$year,'title'=>'Test relevé mixte','scope'=>'Résidence fictive']+$period;

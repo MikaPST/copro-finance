@@ -45,7 +45,8 @@ jobs:
               if not raw:
                   continue
               path = Path(raw.decode())
-              if path.is_symlink() or not path.is_file() or excluded.search(str(path)):
+              example = str(path) in ('.env.example', '.env.mariadb.example')
+              if path.is_symlink() or not path.is_file() or (excluded.search(str(path)) and not example):
                   raise SystemExit(f'Fichier hors périmètre : {path!r}')
               if secret.search(path.read_bytes()):
                   raise SystemExit(f'Contrôle de confidentialité requis pour {path!r}')
@@ -74,7 +75,7 @@ jobs:
             test -s "docs/releases/$version.md"
           fi
           echo "version=$version" >> "$GITHUB_OUTPUT"
-          connect="$(php -r 'require "app/Services/ConnectPlugin.php"; echo Origine\ConnectPlugin::VERSION;')"
+          connect="$(php -r 'require "app/Services/ConnectPlugin.php"; echo CoproFinance\ConnectPlugin::VERSION;')"
           [[ "$connect" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
           grep -Fxq " * Version: $connect" wordpress-integration/copro-finance-connect/copro-finance-connect.php
           echo "connect=$connect" >> "$GITHUB_OUTPUT"
@@ -88,6 +89,7 @@ jobs:
           git ls-files -z -- '*.php' | xargs -0 -r -n 32 php -l
           mkdir -p .tools
           php tests/suite.php
+          php tests/compatibility.php
           php tests/lifecycle.php
           php tests/syndic.php
           php tests/task-report.php
@@ -144,17 +146,21 @@ jobs:
           COPRO_FINANCE_VERSION: ${{ steps.version.outputs.version }}
         run: |
           set -euo pipefail
-          export ORIGINE_SECRETS_DIR="$RUNNER_TEMP/secrets"
+          export COPRO_FINANCE_SECRETS_DIR="$RUNNER_TEMP/secrets"
           for db in sqlite mariadb; do
-            mkdir -p "$ORIGINE_SECRETS_DIR"
-            docker run --rm --user "$(id -u):$(id -g)" -v "$ORIGINE_SECRETS_DIR:/secrets" -e ORIGINE_SECRETS_DIR=/secrets \
+            template=.env.example
+            if [[ "$db" == mariadb ]]; then template=.env.mariadb.example; fi
+            cp "$GITHUB_WORKSPACE/$template" .env
+            mkdir -p "$COPRO_FINANCE_SECRETS_DIR"
+            docker run --rm --user "$(id -u):$(id -g)" -v "$COPRO_FINANCE_SECRETS_DIR:/secrets" -e COPRO_FINANCE_SECRETS_DIR=/secrets \
               "copro-finance:$COPRO_FINANCE_VERSION" php docker/prepare.php "$db"
             for source in registry image; do
               unset COPRO_FINANCE_IMAGE
-              args=(-p "recette-$db-$source" -f compose.yaml)
-              if [[ "$db" == mariadb ]]; then args+=(-f compose.mariadb.yaml); fi
+              args=(-p "recette-$db-$source")
               mode=--no-build
               if [[ "$source" == image ]]; then
+                args+=(-f compose.yaml)
+                if [[ "$db" == mariadb ]]; then args+=(-f compose.mariadb.yaml); fi
                 args+=(-f compose.image.yaml)
                 export COPRO_FINANCE_IMAGE="copro-finance:$COPRO_FINANCE_VERSION"
               fi
@@ -175,7 +181,7 @@ jobs:
           with client.open(url + '/', timeout=15) as page:
               csrf = re.search(rb'name="csrf" value="([a-f0-9]{64})"', page.read()).group(1).decode()
           password = secrets.token_urlsafe(32)
-          token = Path(os.environ['ORIGINE_SECRETS_DIR'], 'docker-' + db, 'installation').read_text()
+          token = Path(os.environ['COPRO_FINANCE_SECRETS_DIR'], 'docker-' + db, 'installation').read_text()
           for action in ('installCheck', 'installApply'):
               values = dict(csrf=csrf, token=token, portal=url, hosting='docker', driver=db, auth_mode='local',
                             admin_email='admin@example.test', admin_name='Recette fictive', admin_password=password,

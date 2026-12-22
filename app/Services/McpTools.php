@@ -1,6 +1,6 @@
 <?php
 declare(strict_types=1);
-namespace Origine;
+namespace CoproFinance;
 
 /** Le catalogue et le contrôle des appels sont construits avec les mêmes droits. */
 final class McpTools {

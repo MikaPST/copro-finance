@@ -1,6 +1,6 @@
 <?php
 declare(strict_types=1);
-namespace Origine;
+namespace CoproFinance;
 
 // Exercice entièrement fictif, sans serveur, base ni ouverture de justificatif.
 (static function(): void {
@@ -143,7 +143,7 @@ namespace Origine;
     $large=$pdf($long);
     ok(substr_count($large,'/Type /Page ')>=4 && $has($large,'Écarts par poste · suite','Poste 01','Poste 54') &&
         !$has($large,'exemple.invalid'),'pagination des libellés longs, échappement PDF et suppression des liens');
-    if (defined('ORIGINE_REPORT_SAMPLES') && ORIGINE_REPORT_SAMPLES===true) {
+    if (defined('COPRO_FINANCE_REPORT_SAMPLES') && COPRO_FINANCE_REPORT_SAMPLES===true) {
         $dir=dirname(__DIR__).'/tmp/pdfs/bilan-app';
         if (!is_dir($dir)) mkdir($dir,0700,true);
         foreach (compact('internal','published','absent','justified','large','sparse') as $name=>$body) file_put_contents("$dir/$name.pdf",$body);

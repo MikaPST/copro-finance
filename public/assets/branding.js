@@ -1,8 +1,8 @@
 import {$,api,esc,icon,state as S} from './ui.js'
 
-const themes={origine:'Forêt',ocean:'Océan',lavande:'Lavande',terracotta:'Terracotta',ardoise:'Ardoise'}
+const themes={foret:'Forêt',ocean:'Océan',lavande:'Lavande',terracotta:'Terracotta',ardoise:'Ardoise'}
 const {defaultName,defaultResidence}=document.documentElement.dataset
-const defaults={name:defaultName,residence:defaultResidence,theme:'origine',logo:''}
+const defaults={name:defaultName,residence:defaultResidence,theme:'foret',logo:''}
 const defaultLogo='/assets/brand/copro.png'
 
 // Réencoder le contenu graphique localement évite d’envoyer le fichier source et ses métadonnées.
@@ -171,7 +171,7 @@ export function brandingCard(){
       <button type="button" data-brand-remove aria-label="Retirer le logo" hidden>${icon('trash')} Retirer</button>
      </div>
     </div>
-    <div data-brand-preview data-palette="origine" aria-label="Aperçu de l’identité visuelle">
+    <div data-brand-preview data-palette="foret" aria-label="Aperçu de l’identité visuelle">
      <span>Aperçu</span>
      <div class="brand-sample"><img width="46" height="46" alt="" src="${defaultLogo}">
       <div><strong></strong><small></small></div>

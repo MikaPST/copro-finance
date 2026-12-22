@@ -1,6 +1,6 @@
 <?php
 declare(strict_types=1);
-namespace Origine;
+namespace CoproFinance;
 
 /** Rétablir uniquement le client du même WordPress. Aucune création de compte ou de session. */
 final class WordPressRecovery {

@@ -1,6 +1,7 @@
 <?php
 declare(strict_types=1);
-namespace Origine;
+namespace CoproFinance;
+use CoproFinance\Connect\ProfileIds;
 
 /** Client du profil OpenID Connect de Copro Finance Connect. */
 class OidcClient {
@@ -146,6 +147,7 @@ class OidcClient {
     public function profile(#[\SensitiveParameter] string $token): array {
         ensure(self::hex($token),self::INVALID,401);
         $data=$this->request('userinfo',['Authorization: Bearer '.$token]);
+        if (is_string($data['copro_role']??null)) $data['copro_role']=ProfileIds::current($data['copro_role']);
         $name=$data['name']??null;
         ensure(self::validAccount($data) && is_string($name) && trim($name)!=='' && strlen($name)<=1000
             && preg_match('/\p{Cc}/u',$name)===0,self::DENIED,403);
@@ -167,6 +169,7 @@ class OidcClient {
         $form=['wp_id'=>$wpId,'sub'=>$sub,'purpose'=>$purpose];
         if ($purpose!=='reminder') $form['binding']='version';
         $data=$this->request('membership',$this->basic(),$form);
+        if (is_string($data['copro_role']??null)) $data['copro_role']=ProfileIds::current($data['copro_role']);
         ensure(self::validAccount($data) && $wpId===$data['wp_id'] && hash_equals($sub,$data['sub'])
             && (($purpose!=='mcp_council' && $data['copro_role']==='administrator')
                 || ($purpose!=='mcp' && $data['copro_role']===Identity::COUNCIL_ROLE)),
@@ -256,7 +259,7 @@ class OidcClient {
     }
 
     /** L’annuaire n’est jamais incorporé à l’état général ni mis en cache dans la base du portail. */
-    public function directory(#[\SensitiveParameter] string $token,#[\SensitiveParameter] array $p): array {
+    public function directory(#[\SensitiveParameter] string $token,#[\SensitiveParameter] array $p,?string $version=null): array {
         $op=$p['op']??'';
         $fields=match($op) {
             'roles'=>[], 'members'=>['page','search','role'], 'rules'=>['revision','changes'],
@@ -268,9 +271,13 @@ class OidcClient {
             'Demande WordPress invalide.',400);
         if ($op==='rules') {
             ensure(is_array($p['changes']??null) && array_is_list($p['changes']),'Liste des rôles invalide.',422);
-            foreach ($p['changes'] as $entry) {
-                if (($entry['slug']??null)!=='subscriber' || ($entry['profile']??null)==='') continue;
-                ensure(($entry['profile']??null)==='origine_coproprietaire' && ($entry['unlock']??null)===true,
+            foreach ($p['changes'] as $i=>$entry) {
+                ensure(is_string($entry['profile']??null),'Profil WordPress invalide.',422);
+                $profile=ProfileIds::current($entry['profile']);
+                $p['changes'][$i]['profile']=$version!==null && version_compare($version,'1.4.0','>=')
+                    ? $profile : ProfileIds::previous($profile);
+                if (($entry['slug']??null)!=='subscriber' || $profile==='') continue;
+                ensure($profile===ProfileIds::OWNER && ($entry['unlock']??null)===true,
                     'Le rôle subscriber exige un déblocage explicite pour le profil Copropriétaire.',422);
             }
         }
@@ -284,7 +291,14 @@ class OidcClient {
             $result=[];
             foreach ($rows as $row) {
                 ensure(is_array($row) && !array_diff($keys,array_keys($row)),$invalid,502);
-                $result[]=array_intersect_key($row,array_flip($keys));
+                $entry=array_intersect_key($row,array_flip($keys));
+                foreach (['profile','next'] as $key) {
+                    if (is_string($entry[$key]??null)) $entry[$key]=ProfileIds::current($entry[$key]);
+                }
+                if (($entry['dedicated']??false)===true && is_string($entry['slug']??null)) {
+                    $entry['dedicatedProfile']=ProfileIds::current($entry['slug']);
+                }
+                $result[]=$entry;
             }
             return $result;
         };
@@ -328,6 +342,7 @@ class OidcClient {
         $options=defined('CURLOPT_PROTOCOLS_STR')?[CURLOPT_PROTOCOLS_STR=>'https']:[CURLOPT_PROTOCOLS=>CURLPROTO_HTTPS];
         if (PHP_OS_FAMILY==='Windows' && defined('CURLSSLOPT_NATIVE_CA')) $options[CURLOPT_SSL_OPTIONS]=CURLSSLOPT_NATIVE_CA;
         $headers[]='Accept: application/json';
+        if (in_array($endpoint,['userinfo','directory','membership'],true)) $headers[]='X-Copro-Finance-Profiles: 2';
         if ($form!==null) {
             $headers[]='Content-Type: application/x-www-form-urlencoded';
             $options[CURLOPT_POST]=true;

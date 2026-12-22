@@ -1,6 +1,6 @@
 <?php
 declare(strict_types=1);
-namespace Origine;
+namespace CoproFinance;
 
 /** Une délégation porte uniquement sur la réouverture de la publication courante. */
 final class ExerciseReopening {

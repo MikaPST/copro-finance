@@ -1,6 +1,6 @@
 <?php
 declare(strict_types=1);
-namespace Origine;
+namespace CoproFinance;
 
 // Installation 008 isolée et PDF fictifs. L'apprentissage doit partager la transaction du dépôt.
 (static function(string $dir): void {
@@ -19,7 +19,7 @@ namespace Origine;
     };
     $s=$installation($dir,8);
     $admin=new Portal($s,new Identity(1,['administrator']));
-    $cs=new Portal($s,new Identity(2,['origine_conseil_syndical']));
+    $cs=new Portal($s,new Identity(2,['copro_finance_conseil_syndical']));
     $year='2040-2041';
     $s->tx(fn()=>$admin->create(['id'=>$year,'title'=>'Test modèles','start'=>'2040-10-01','end'=>'2041-09-30']));
     $apply=static function(string $name,string $type,array $items,array $learn,array $options=[]) use ($dir,$s,$cs,$year): array {
@@ -41,7 +41,7 @@ namespace Origine;
     $key=$supplier['key'];
     $invoice=['date'=>'2040-10-22','page'=>1,'amount'=>'123,45','supplier'=>'SECRET_FOURNISSEUR',
         'reference'=>'SECRET_REFERENCE','category'=>'Eau','accountCode'=>'60100000','type'=>'Facture'];
-    foreach (['origine_coproprietaire','origine_syndic'] as $role) {
+    foreach (['copro_finance_coproprietaire','copro_finance_syndic'] as $role) {
         $other=new Portal($s,new Identity(3,[$role]));
         rejects(403,fn()=>DocumentModels::list($other),'modèles invisibles pour '.$role);
         rejects(403,fn()=>DocumentModels::manage($other,$year,[]),'gestion des modèles refusée pour '.$role);

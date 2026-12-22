@@ -3,27 +3,28 @@ declare(strict_types=1);
 namespace CoproFinance\Connect;
 
 defined('ABSPATH') || exit;
+require_once __DIR__.'/ProfileIds.php';
 
 /** Les droits individuels et les règles sont liés au portail du site courant. */
 final class Access {
     public const REVOKE_NOTICE = 'copro_finance_connect_revoke_notice';
     public const ROLES = [
         'administrator' => 'Administrateur',
-        'origine_conseil_syndical' => 'Conseil syndical',
-        'origine_coproprietaire' => 'Copropriétaire',
-        'origine_syndic' => 'Syndic',
+        ProfileIds::COUNCIL => 'Conseil syndical',
+        ProfileIds::OWNER => 'Copropriétaire',
+        ProfileIds::MANAGER => 'Syndic',
     ];
 
     public static function registerRoles(): void {
         foreach (self::ROLES as $slug => $label) {
-            if ($slug !== 'administrator' && !get_role($slug)) {
-                add_role($slug, $label, $slug === 'origine_syndic' ? [] : ['read' => true]);
+            if ($slug !== 'administrator' && !get_role($slug) && !get_role(ProfileIds::previous($slug))) {
+                add_role($slug, $label, $slug === ProfileIds::MANAGER ? [] : ['read' => true]);
             }
         }
     }
 
     public static function defaultRole(mixed $role): mixed {
-        return is_string($role) && isset(self::ROLES[$role]) && $role !== 'administrator' ? 'subscriber' : $role;
+        return is_string($role) && isset(self::ROLES[ProfileIds::current($role)]) && $role !== 'administrator' ? 'subscriber' : $role;
     }
 
     public static function canManage(int $target): bool {
@@ -53,11 +54,12 @@ final class Access {
         $profile = null;
         foreach ($user->roles as $role) {
             if (!is_string($role)) return null;
+            $role = ProfileIds::current($role);
             if (!isset(self::ROLES[$role])) continue;
             if ($profile !== null) return null;
             $profile = $role;
         }
-        if ($profile === null || ($profile === 'origine_syndic' && count($user->roles) !== 1)
+        if ($profile === null || ($profile === ProfileIds::MANAGER && count($user->roles) !== 1)
             || ($profile === 'administrator' && !user_can($user, 'manage_options'))) return null;
         return $profile;
     }
@@ -100,7 +102,7 @@ final class Access {
         $grant = get_user_meta($id, self::meta('access'), true);
         if (is_array($grant) && ($grant['client'] ?? '') === $client && !isset($grant['rule'])) {
             $role = self::directRole($user);
-            if (!$role || $role !== ($grant['role'] ?? '') || !self::subject($id)
+            if (!$role || !is_string($grant['role'] ?? null) || $role !== ProfileIds::current($grant['role']) || !self::subject($id)
                 || !is_string($grant['version'] ?? null) || !preg_match('/\A[0-9a-f]{32}\z/', $grant['version'])) {
                 return ['source' => 'unavailable'];
             }
@@ -191,7 +193,8 @@ final class Access {
         $role = $decision['profile'] ?? null;
         if (!$role) return null;
         $grant = get_user_meta($id, self::meta('access'), true);
-        if (!is_array($grant) || ($grant['client'] ?? null) !== $client || ($grant['role'] ?? null) !== $role
+        if (!is_array($grant) || ($grant['client'] ?? null) !== $client || !is_string($grant['role'] ?? null)
+            || ProfileIds::current($grant['role']) !== $role
             || !is_string($grant['version'] ?? null) || !preg_match('/\A[0-9a-f]{32}\z/', $grant['version'])
             || ($grant['rule'] ?? null) !== ($decision['rule'] ?? null)
             || ($version !== null && $version !== $grant['version'])) return null;
@@ -222,7 +225,8 @@ final class Access {
     public static function active(#[\SensitiveParameter] array &$session, string $client): bool {
         if ($session['limit'] <= time()) return false;
         $profile = self::profile($session['wp_id'], $client, $session['version']);
-        if (!$profile || $session['sub'] !== $profile['sub'] || $session['copro_role'] !== $profile['copro_role']) return false;
+        if (!$profile || $session['sub'] !== $profile['sub'] || !is_string($session['copro_role'] ?? null)
+            || ProfileIds::current($session['copro_role']) !== $profile['copro_role']) return false;
         $wp = \WP_Session_Tokens::get_instance($session['wp_id'])->get($session['session']);
         if (!is_array($wp) || filter_var($wp['expiration'] ?? null, FILTER_VALIDATE_INT) <= time()) return false;
         // Un gestionnaire WordPress peut raccourcir la session côté serveur après émission du cookie.

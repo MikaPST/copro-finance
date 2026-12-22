@@ -1,6 +1,6 @@
 <?php
 declare(strict_types=1);
-namespace Origine;
+namespace CoproFinance;
 
 /** La corbeille conserve les versions du PDF et ne modifie aucune écriture. */
 final class DocumentLibrary {

@@ -1,17 +1,19 @@
 <?php
 declare(strict_types=1);
-namespace Origine;
+namespace CoproFinance;
+use CoproFinance\Connect\ProfileIds;
+require_once dirname(__DIR__,2).'/wordpress-integration/copro-finance-connect/includes/ProfileIds.php';
 
 final readonly class Identity {
-    public const COUNCIL_ROLE = 'origine_conseil_syndical';
+    public const COUNCIL_ROLE = ProfileIds::COUNCIL;
     public const LOCAL_MIN = 1000000000000;
     public const OIDC_MIN = 10000000000000;
 
     public const ROLE_LABELS = [
         'administrator' => 'Administrateur',
         self::COUNCIL_ROLE => 'Conseil syndical',
-        'origine_coproprietaire' => 'Copropriétaire',
-        'origine_syndic' => 'Syndic',
+        ProfileIds::OWNER => 'Copropriétaire',
+        ProfileIds::MANAGER => 'Syndic',
     ];
 
     public bool $admin;
@@ -28,12 +30,16 @@ final readonly class Identity {
         ensure(!$oidc || ($id>=self::OIDC_MIN && $id<=99999999999999 && count($roles)===1),'Identifiant de connexion hors plage',403);
         $this->admin = $role === 'administrator';
         $this->edit = $this->admin || $role === self::COUNCIL_ROLE;
-        $this->syndic = $role === 'origine_syndic';
+        $this->syndic = $role === ProfileIds::MANAGER;
         $this->roleLabel = self::ROLE_LABELS[$role];
     }
 
     private static function portalRole(array $roles): ?string {
-        if (in_array('origine_syndic',$roles,true)) return count($roles)===1?'origine_syndic':null;
+        foreach ($roles as $i=>$value) {
+            if (!is_string($value)) return null;
+            $roles[$i]=ProfileIds::current($value);
+        }
+        if (in_array(ProfileIds::MANAGER,$roles,true)) return count($roles)===1?ProfileIds::MANAGER:null;
         foreach (array_keys(self::ROLE_LABELS) as $role) {
             if (in_array($role,$roles,true)) return $role;
         }

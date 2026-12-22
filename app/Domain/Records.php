@@ -1,6 +1,6 @@
 <?php
 declare(strict_types=1);
-namespace Origine;
+namespace CoproFinance;
 
 final class Records {
     private const ACTION_DETAILS=['description','labels','checklist'];

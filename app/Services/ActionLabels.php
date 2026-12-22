@@ -1,6 +1,6 @@
 <?php
 declare(strict_types=1);
-namespace Origine;
+namespace CoproFinance;
 
 /** Les cartes gardent leurs noms lisibles, y compris les cartes d'avant le nuancier. */
 final class ActionLabels {

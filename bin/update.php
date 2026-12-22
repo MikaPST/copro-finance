@@ -1,6 +1,6 @@
 <?php
 declare(strict_types=1);
-namespace Origine;
+namespace CoproFinance;
 if (PHP_SAPI!=='cli') exit(1);
 ini_set('display_errors','0');
 require dirname(__DIR__).'/app/bootstrap.php';

@@ -1,6 +1,6 @@
 <?php
 declare(strict_types=1);
-namespace Origine;
+namespace CoproFinance;
 
 /** Une durée d’inactivité commune à la résidence, distincte de la limite de connexion. */
 final class SessionPolicy {

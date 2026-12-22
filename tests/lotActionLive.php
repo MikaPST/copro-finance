@@ -1,6 +1,6 @@
 <?php
 declare(strict_types=1);
-namespace Origine;
+namespace CoproFinance;
 
 // Vérifier le suivi avec une ancienne iframe, puis avec un nouveau partage, sans publication réelle.
 (static function (string $root): void {
@@ -9,7 +9,7 @@ namespace Origine;
     $s=new Store($dir,true);
     $s->tx(fn()=>$s->schema());
     $admin=new Portal($s,new Identity(1,['administrator']));
-    $cs=new Portal($s,new Identity(2,['origine_conseil_syndical']));
+    $cs=new Portal($s,new Identity(2,['copro_finance_conseil_syndical']));
     $year='2040-2041';
     $origin='https://wp.example.test';
     foreach ([$year,'2041-2042'] as $exercise) {

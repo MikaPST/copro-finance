@@ -1,6 +1,6 @@
 <?php
 declare(strict_types=1);
-namespace Origine;
+namespace CoproFinance;
 use RuntimeException;
 
 umask(0077);
@@ -35,7 +35,7 @@ function dateISO(mixed $s): string {
     return $s;
 }
 function configuration(): array {
-    $config = require Installer::path();
+    $config = Environment::containerPaths(require Installer::path());
     if (isset($config['database'])) {
         $database=$config['database'];
         ensure(is_array($database) && in_array($database['driver']??null,['sqlite','mariadb'],true),'Stockage non configuré',503);

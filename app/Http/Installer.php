@@ -1,20 +1,20 @@
 <?php
 declare(strict_types=1);
-namespace Origine;
+namespace CoproFinance;
 
 /** Première installation uniquement. Le code est fourni hors du répertoire web. */
 final class Installer {
     public static function path(): string {
-        return getenv('ORIGINE_CONFIG') ?: dirname(__DIR__,2).'/config/local.php';
+        return Environment::get('CONFIG') ?: dirname(__DIR__,2).'/config/local.php';
     }
-    private static function docker(): bool {return getenv('ORIGINE_DOCKER')==='1';}
+    private static function docker(): bool {return Environment::get('DOCKER')==='1';}
     public static function dockerLoopback(): bool {
-        $url=getenv('ORIGINE_PORTAL')?:'';
+        $url=Environment::get('PORTAL')?:'';
         return self::docker() && preg_match('~^http://127\.0\.0\.1:[1-9]\d{0,4}$~D',$url)===1
             && $url==='http://'.($_SERVER['HTTP_HOST']??'') && empty($_SERVER['HTTPS']);
     }
     private static function keyFile(): string {
-        return getenv('ORIGINE_INSTALL_TOKEN_FILE') ?: dirname(self::path()).'/installation.key';
+        return Environment::get('INSTALL_TOKEN_FILE') ?: dirname(self::path()).'/installation.key';
     }
     public static function readSecret(string $path): string {
         $raw=$path!=='' && is_file($path)?@file_get_contents($path,false,null,0,1025):false;
@@ -49,7 +49,7 @@ final class Installer {
         } finally {fclose($fp);unlink($file);}
     }
     private static function storage(bool $prepare=false): string {
-        $dir=getenv('ORIGINE_STORAGE') ?: dirname(self::path()).'/storage';
+        $dir=Environment::get('STORAGE') ?: dirname(self::path()).'/storage';
         if (!file_exists($dir) && $prepare) {
             self::privateDir(dirname($dir));
             ensure(mkdir($dir,0700),'Impossible de préparer le stockage privé.',503);
@@ -61,7 +61,7 @@ final class Installer {
         return $dir;
     }
     public static function prepare(): string {
-        ensure(PHP_SAPI==='cli' && !getenv('ORIGINE_INSTALL_TOKEN_FILE'),'Le code est fourni par l’hébergement.',403);
+        ensure(PHP_SAPI==='cli' && !Environment::get('INSTALL_TOKEN_FILE'),'Le code est fourni par l’hébergement.',403);
         self::fresh();
         self::storage(true);
         $key=bin2hex(random_bytes(24));
@@ -83,11 +83,11 @@ final class Installer {
         ensure(($tls && preg_match('~^[a-z0-9.-]+$~D',$host)) || $local || self::dockerLoopback(),
             'Ouvrez l’assistant sur l’adresse HTTPS du portail.',403);
         $origin=($tls?'https://':'http://').$host;
-        if ($fixed=getenv('ORIGINE_PORTAL')) ensure($origin===rtrim($fixed,'/'),'Adresse du portail incorrecte.',403);
+        if ($fixed=Environment::get('PORTAL')) ensure($origin===rtrim($fixed,'/'),'Adresse du portail incorrecte.',403);
         return $origin;
     }
     private static function fixed(): string {
-        $driver=self::docker()?(getenv('ORIGINE_DB_DRIVER')?:''):'';
+        $driver=self::docker()?(Environment::get('DB_DRIVER')?:''):'';
         ensure(in_array($driver,['','sqlite','mariadb'],true),'Moteur Docker non pris en charge.',503);
         return $driver;
     }
@@ -114,7 +114,7 @@ final class Installer {
             $setup=['csrf'=>$csrf,'portal'=>$portal,'docker'=>self::docker(),'driver'=>self::fixed(),
                 'prerequisiteError'=>self::prerequisiteError(),
                 'desktop'=>PHP_SAPI==='cli-server' && (bool)getenv('COPRO_DESKTOP_HELP'),
-                'externalKey'=>(bool)getenv('ORIGINE_INSTALL_TOKEN_FILE'),
+                'externalKey'=>(bool)Environment::get('INSTALL_TOKEN_FILE'),
                 'storage'=>'Les PDF et les paramètres sont conservés hors du dossier public.','hasMysql'=>extension_loaded('pdo_mysql')];
             header('Content-Type: text/html; charset=UTF-8');
             require dirname(__DIR__).'/Views/install.php';
@@ -202,7 +202,7 @@ final class Installer {
                 try {$flow?->clear();} catch (\Throwable) { /* La preuve expire et l’assistant est déjà verrouillé. */ }
                 setcookie($cookie,'',$flags+['expires'=>1]);
                 setcookie($proofName,'',$flags+['expires'=>1]);
-                if (!getenv('ORIGINE_INSTALL_TOKEN_FILE')) @unlink($keyFile);
+                if (!Environment::get('INSTALL_TOKEN_FILE')) @unlink($keyFile);
             } else {
                 $until=time()+600;
                 setcookie($proofName,$until.'.'.hash_hmac('sha256',$until.'.'.$signed,$secret),$flags+['expires'=>$until]);
@@ -222,9 +222,9 @@ final class Installer {
         if ($driver==='sqlite') return $db;
         ensure(extension_loaded('pdo_mysql'),'L’extension pdo_mysql est nécessaire pour MariaDB.',503);
         if (self::fixed()) {
-            $db+=['host'=>getenv('ORIGINE_DB_HOST'),'port'=>getenv('ORIGINE_DB_PORT')?:'3306',
-                'name'=>getenv('ORIGINE_DB_NAME'),'user'=>getenv('ORIGINE_DB_USER'),
-                'password_file'=>getenv('ORIGINE_DB_PASSWORD_FILE')];
+            $db+=['host'=>Environment::get('DB_HOST'),'port'=>Environment::get('DB_PORT')?:'3306',
+                'name'=>Environment::get('DB_NAME'),'user'=>Environment::get('DB_USER'),
+                'password_file'=>Environment::get('DB_PASSWORD_FILE')];
             ensure(is_string($db['password_file']),'Le secret MariaDB du conteneur est manquant.',503);
         } else {
             foreach (['host','port','name','user','password'] as $k) $db[$k]=$p[$k]??'';

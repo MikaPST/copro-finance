@@ -1,4 +1,4 @@
-Lecture des PDF et des scans dans Origine Finance
+Lecture des PDF et des scans dans Copro Finance
 
 Ces fichiers sont servis depuis le même site que le portail. Les adresses suivantes
 sont des références de distribution. Le navigateur n’en a pas besoin pour l’analyse.

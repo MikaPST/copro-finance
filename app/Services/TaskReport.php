@@ -1,6 +1,6 @@
 <?php
 declare(strict_types=1);
-namespace Origine;
+namespace CoproFinance;
 
 /** Vue interne des actions. Aucun commentaire, contenu d’étape, lien ou pièce jointe. */
 final class TaskReport {

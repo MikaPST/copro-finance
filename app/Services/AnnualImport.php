@@ -1,6 +1,6 @@
 <?php
 declare(strict_types=1);
-namespace Origine;
+namespace CoproFinance;
 
 /** Import local d'un lot déjà transcrit. L'aperçu utilise les validations de l'application. */
 final class AnnualImport {

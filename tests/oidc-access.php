@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 // Banc de contrôle hors réseau. Les fonctions WordPress reposent sur le double SQLite des tests.
-namespace Origine {
+namespace CoproFinance {
  if(PHP_SAPI!=='cli') exit(1);
  function gethostbynamel(string $host): array {
     if($host!=='login.example.test.') throw new \LogicException('Fournisseur inattendu');
@@ -19,7 +19,8 @@ namespace Origine {
     }
     $auth='';
     foreach ($h->opt[CURLOPT_HTTPHEADER] as $header) if(str_starts_with($header,'Authorization: ')) $auth=substr($header,15);
-    $answer=\CoproFinance\Connect\Provider::handle(['REQUEST_METHOD'=>'POST','REQUEST_URI'=>'/wordpress/?copro_finance=membership',
+    $answer=\CoproFinance\Connect\Provider::handle(['HTTP_X_COPRO_FINANCE_PROFILES'=>in_array('X-Copro-Finance-Profiles: 2',$h->opt[CURLOPT_HTTPHEADER],true)?'2':'',
+      'REQUEST_METHOD'=>'POST','REQUEST_URI'=>'/wordpress/?copro_finance=membership',
       'HTTP_HOST'=>'login.example.test','CONTENT_TYPE'=>'application/x-www-form-urlencoded','HTTP_AUTHORIZATION'=>$auth],$h->opt[CURLOPT_POSTFIELDS]);
     $h->status=$answer->status;
     ($h->opt[CURLOPT_WRITEFUNCTION])($h,encode($answer->body));
@@ -31,7 +32,7 @@ namespace Origine {
 }
 namespace {
  use CoproFinance\Connect\{Access,Link,Admin};
- use Origine\{Store,Identity,Portal,OidcAuth,McpAccess,Problem};
+ use CoproFinance\{Store,Identity,Portal,OidcAuth,McpAccess,Problem};
  require dirname(__DIR__).'/app/bootstrap.php';
  require __DIR__.'/connect-plugin-fixture.php';
  $n=0;$m=0;
@@ -64,8 +65,8 @@ namespace {
  Access::revoke(2);
  control(!Access::profile(2,$client),'Retrait du profil avec stockage disponible');
  Access::allow(2,$client,$role);
- Access::allow(3,$client,'origine_coproprietaire');
- Access::allow(4,$client,'origine_syndic');
+ Access::allow(3,$client,'copro_finance_coproprietaire');
+ Access::allow(4,$client,'copro_finance_syndic');
  $ref=new ReflectionClass(Store::class);
  $s=$ref->newInstanceWithoutConstructor();
  $s->db=new PDO('sqlite::memory:',null,null,[PDO::ATTR_ERRMODE=>PDO::ERRMODE_EXCEPTION,PDO::ATTR_DEFAULT_FETCH_MODE=>PDO::FETCH_ASSOC]);
@@ -137,7 +138,7 @@ namespace {
 
  // Reconstituer uniquement le format de stockage d’un jeton fictif antérieur à la mise à jour.
  $oldKey='ofr_'.bin2hex(random_bytes(32));
- $oldId=Origine\identifier();
+ $oldId=CoproFinance\identifier();
  $s->run('INSERT INTO mcp_read_access(admin,grant_id,token_hash,expires) VALUES (?,?,?,?)',
      [$id,$oldId,hash('sha256',$origin."/?action=mcp\n".$oldKey),time()+3600]);
  $s->run('INSERT INTO mcp_read_scope(admin,exercise) VALUES(?,?)',[$id,$year]);
@@ -148,7 +149,7 @@ namespace {
  $current=$settings();
  control($current['active'] && array_column($read($key,$cfg),'id')===[$year] && denied(fn()=>$read($oldKey,$cfg)),
      'Accès rétabli avec une nouvelle clé uniquement');
- $display=Origine\encode([$current,$newPortal->user,$s->all('SELECT * FROM audit')]);
+ $display=CoproFinance\encode([$current,$newPortal->user,$s->all('SELECT * FROM audit')]);
  control(!str_contains($display,$key) && !str_contains($display,$fresh['version']) && !str_contains($display,$secret),
      'Clé, version et secret absents des paramètres affichés, de l’identité et du journal');
  control(!$s->one('SELECT 1 FROM mcp_read_access WHERE token_hash=?',[hash('sha256',$origin."/?action=mcp\n".$key)]),
@@ -161,7 +162,7 @@ namespace {
  $other['oidc']['client_id']=bin2hex(random_bytes(16));
  control(!McpAccess::settings($newPortal,$other)['active'] && denied(fn()=>$read($key,$other)),
      'Clé inactive sur un autre client WordPress');
- $s->run('UPDATE oidc_accounts SET subject=? WHERE id=?',[Origine\identifier(),$id]);
+ $s->run('UPDATE oidc_accounts SET subject=? WHERE id=?',[CoproFinance\identifier(),$id]);
  control(denied(fn()=>$read($key,$cfg),403),'Changement de sujet WordPress à numéro égal refusé');
  $s->run('UPDATE oidc_accounts SET subject=? WHERE id=?',[$fresh['sub'],$id]);
  Access::revoke(1);

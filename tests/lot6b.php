@@ -1,5 +1,5 @@
 <?php
-namespace Origine;
+namespace CoproFinance;
 $legacy=$root.'/legacy';
 mkdir($legacy.'/exercises/'.$year,0700,true);
 $raw=file_get_contents(__DIR__.'/fixtures/analyse.example.json');

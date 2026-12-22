@@ -2,6 +2,7 @@
 declare(strict_types=1);
 // Génération hors du conteneur web. Les fichiers ne sont jamais intégrés à l’image.
 if (PHP_SAPI!=='cli') exit(1);
+require_once dirname(__DIR__).'/app/Services/Environment.php';
 umask(0077);
 function refuse(string $message): never {
     fwrite(STDERR,$message.PHP_EOL);
@@ -25,7 +26,7 @@ if ($driver==='--choisir') {
 if (!in_array($driver,['mariadb','sqlite'],true)) {
     refuse('Utilisez php docker/prepare.php --choisir ou indiquez sqlite ou mariadb.');
 }
-$parent=getenv('ORIGINE_SECRETS_DIR')?:dirname(__DIR__).'/var';
+$parent=\CoproFinance\Environment::get('SECRETS_DIR')?:dirname(__DIR__).'/var';
 if (is_link($parent) || (!is_dir($parent) && !mkdir($parent,0700))) refuse('Dossier privé inaccessible.');
 $base=realpath($parent);
 if ($base===false) refuse('Dossier privé introuvable.');

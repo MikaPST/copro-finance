@@ -1,6 +1,6 @@
 <?php
 declare(strict_types=1);
-namespace Origine;
+namespace CoproFinance;
 use PDO;
 use Pdo\Mysql;
 
@@ -87,7 +87,7 @@ final class MariaDb {
             ensure(is_string($source) && trim($source)!=='','Migration MariaDB illisible.',503);
             $scripts[basename($file)]=$source;
         }
-        $lock='origine:'.substr(hash('sha256',strtolower($db->query('SELECT DATABASE()')->fetchColumn())),0,48);
+        $lock='copro-finance:'.substr(hash('sha256',strtolower($db->query('SELECT DATABASE()')->fetchColumn())),0,48);
         ensure((bool)$s->one('SELECT GET_LOCK(?,5) AS acquired',[$lock])['acquired'],
             'Une installation est déjà en cours. Réessayez dans quelques instants.',409);
         try {

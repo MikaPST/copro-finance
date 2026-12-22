@@ -6,7 +6,7 @@
 !NOTICE.md
 !.dockerignore
 !docker/apache.conf
-!docker/origine.ini
+!docker/copro-finance.ini
 !docker/health.php
 !docker/prepare.php
 !docker/smoke.php

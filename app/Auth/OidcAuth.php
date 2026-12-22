@@ -1,6 +1,7 @@
 <?php
 declare(strict_types=1);
-namespace Origine;
+namespace CoproFinance;
+use CoproFinance\Connect\ProfileIds;
 
 /** Le navigateur ne reçoit que l'identifiant opaque d'une session du portail. */
 final class OidcAuth {
@@ -16,7 +17,7 @@ final class OidcAuth {
 
     public function directory(array $cfg,array $request): array {
         ensure($this->directoryToken!==null,'Accès WordPress refusé.',403);
-        return (new OidcClient($cfg['oidc'],$cfg['portal']))->directory($this->directoryToken,$request);
+        return (new OidcClient($cfg['oidc'],$cfg['portal']))->directory($this->directoryToken,$request,$this->connectVersion);
     }
 
     public function __construct(private readonly Store $s) {}
@@ -63,7 +64,7 @@ final class OidcAuth {
             if ($row) {
                 ensure((int)$row['wp_id']===$profile['wp_id'],'Identité WordPress incohérente.',403);
                 $id=(int)$row['id'];
-                if ($row['last_role']!==$role) {
+                if (ProfileIds::current($row['last_role'])!==$role) {
                     McpAccess::invalidateAccount($this->s,$id);
                     ExerciseReopening::invalidateAccount($this->s,$id);
                 }
@@ -73,8 +74,8 @@ final class OidcAuth {
                 $this->s->run('INSERT INTO oidc_accounts(id,issuer,subject,wp_id,last_role) VALUES(?,?,?,?,?)',
                     [$id,$issuer,$subject,$profile['wp_id'],$role]);
             }
-            $this->s->run('DELETE FROM oidc_sessions WHERE expires<=? OR digest=? OR (account=? AND role<>?)',
-                [time(),hash('sha256',self::cookie()),$id,$role]);
+            $this->s->run('DELETE FROM oidc_sessions WHERE expires<=? OR digest=? OR (account=? AND role NOT IN (?,?))',
+                [time(),hash('sha256',self::cookie()),$id,$role,ProfileIds::previous($role)]);
             $this->s->run('INSERT INTO oidc_sessions(digest,account,expires,role,secret) VALUES(?,?,?,?,?)',
                 [hash('sha256',$cookie),$id,$until,$role,$secret]);
         });
@@ -141,7 +142,7 @@ final class OidcAuth {
         ensure($grant['expires']>time(),'Session expirée',401);
         $profile=$client->profile($grant['token']);
         ensure(hash_equals($row['subject'],$profile['sub']) && (int)$row['wp_id']===$profile['wp_id']
-            && $row['role']===$profile['copro_role'],'Accès modifié',403);
+            && ProfileIds::current($row['role'])===$profile['copro_role'],'Accès modifié',403);
         ensure((int)$row['expires']>time(),'Session expirée',401);
         if (SessionPolicy::activeRequest($action,$post) && $grant['seen']<$now) {
             $this->s->run('UPDATE oidc_sessions SET secret=? WHERE digest=? AND secret=?',

@@ -1,6 +1,6 @@
 <?php
 declare(strict_types=1);
-namespace Origine;
+namespace CoproFinance;
 
 /** Un lot de nouvelles écritures, une version de PDF et une seule transaction. */
 final class McpEntries {

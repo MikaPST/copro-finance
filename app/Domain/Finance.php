@@ -1,6 +1,6 @@
 <?php
 declare(strict_types=1);
-namespace Origine;
+namespace CoproFinance;
 
 final class Finance {
     public const VERSIONS=['Initial','Réalisé','Révisé','Proposé','Voté'];

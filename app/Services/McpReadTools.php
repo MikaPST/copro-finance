@@ -1,6 +1,6 @@
 <?php
 declare(strict_types=1);
-namespace Origine;
+namespace CoproFinance;
 
 /** Une liste fermée de lectures. Aucun argument n'est un chemin, une URL, du SQL ou un identifiant de document. */
 final class McpReadTools {

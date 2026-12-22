@@ -1,6 +1,6 @@
 <?php
 declare(strict_types=1);
-namespace Origine;
+namespace CoproFinance;
 
 // Ancienne publication, partage de quelques fiches et retrait ultérieur d'une pièce.
 (static function(string $root): void {
@@ -9,8 +9,8 @@ namespace Origine;
     $s=new Store($dir,true);
     $s->tx(fn()=>$s->schema());
     $admin=new Portal($s,new Identity(1,['administrator']));
-    $cs=new Portal($s,new Identity(2,['origine_conseil_syndical']));
-    $reader=new Portal($s,new Identity(3,['origine_coproprietaire']));
+    $cs=new Portal($s,new Identity(2,['copro_finance_conseil_syndical']));
+    $reader=new Portal($s,new Identity(3,['copro_finance_coproprietaire']));
     $year='2040-2041';
     $s->tx(fn()=>$admin->create(['id'=>$year,'title'=>'Test des agrégats','start'=>'2040-10-01','end'=>'2041-09-30']));
     $add=fn($kind,$data)=>$s->tx(fn()=>Records::save($cs,$year,['kind'=>$kind,'rev'=>0,'data'=>$data]));

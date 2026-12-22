@@ -1,3 +1,4 @@
+import {preferenceKey} from './preferences.js'
 import {$,state as S,api,esc,icon,modal,notify,accountLinks} from './ui.js'
 import {mount,control,block,answerInput,checked,pdfTags} from './exchange-ui.js'
 
@@ -5,7 +6,7 @@ const filters={tab:'all',search:'',year:''}
 const root=$('#syndic-inbox'),refresh=$('#syndic-refresh'),dialog=$('#dialog')
 let loading=false,last=null
 const theme=$('#syndic-theme'),systemTheme=matchMedia('(prefers-color-scheme: dark)')
-const savedTheme=localStorage.getItem('origine-syndic-theme')
+const savedTheme=localStorage.getItem(preferenceKey(localStorage,'syndic-theme'))
 if(['light','dark'].includes(savedTheme))document.documentElement.dataset.theme=savedTheme
 function renderTheme(){
  const mode=document.documentElement.dataset.theme
@@ -15,7 +16,7 @@ theme.innerHTML=icon('theme')+' Mode sombre'
 theme.onclick=()=>{
  const chosen=theme.getAttribute('aria-pressed')==='true'?'light':'dark'
  document.documentElement.dataset.theme=chosen
- localStorage.setItem('origine-syndic-theme',chosen)
+ localStorage.setItem(preferenceKey(localStorage,'syndic-theme'),chosen)
  renderTheme()
 }
 systemTheme.addEventListener('change',renderTheme)

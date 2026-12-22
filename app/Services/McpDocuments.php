@@ -1,6 +1,6 @@
 <?php
 declare(strict_types=1);
-namespace Origine;
+namespace CoproFinance;
 
 /** Un droit vise une version physique de la bibliothèque, jamais une URL ou un chemin fourni par le client. */
 final class McpDocuments {

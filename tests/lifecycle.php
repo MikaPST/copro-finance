@@ -1,6 +1,6 @@
 <?php
 declare(strict_types=1);
-namespace Origine;
+namespace CoproFinance;
 
 if (PHP_SAPI!=='cli') exit(1);
 require dirname(__DIR__).'/app/bootstrap.php';
@@ -25,9 +25,9 @@ mkdir($root,0700);
 $store=new Store($root,true);
 $store->tx(fn()=>$store->schema());
 $admin=new Portal($store,new Identity(Identity::LOCAL_MIN+18,['administrator'],'Éva Auteur',local:true));
-$editor=new Portal($store,new Identity(Identity::LOCAL_MIN+19,['origine_conseil_syndical'],'Conseil',local:true));
-$reader=new Portal($store,new Identity(20,['origine_coproprietaire'],'Lecteur'));
-$_COOKIE['__Host-OrigineFinance']=bin2hex(random_bytes(32));
+$editor=new Portal($store,new Identity(Identity::LOCAL_MIN+19,['copro_finance_conseil_syndical'],'Conseil',local:true));
+$reader=new Portal($store,new Identity(20,['copro_finance_coproprietaire'],'Lecteur'));
+$_COOKIE['__Host-CoproFinance']=bin2hex(random_bytes(32));
 $config=['auth_mode'=>'local','portal'=>'https://finance.example.test'];
 $api=new Api($admin,$config);
 $_SERVER['REQUEST_METHOD']='GET';

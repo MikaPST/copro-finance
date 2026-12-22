@@ -1,6 +1,6 @@
 <?php
 declare(strict_types=1);
-namespace Origine;
+namespace CoproFinance;
 
 /** Une seule année, après contrôle d'accès et sélection de sa publication. */
 final class Dashboard {

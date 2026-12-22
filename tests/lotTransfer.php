@@ -1,5 +1,5 @@
 <?php
-namespace Origine;
+namespace CoproFinance;
 
 $origin=$root.'/transfer-source';
 $destination=$root.'/transfer-destination';
@@ -11,8 +11,8 @@ $source->tx(fn()=>$source->schema());
 $target->tx(fn()=>$target->schema());
 $actor=new Identity(1,['administrator'],'Test transfert');
 $owner=new Portal($source,$actor);
-$syndicUser=new Portal($source,new Identity(4,['origine_syndic']));
-$readerUser=new Portal($target,new Identity(3,['origine_coproprietaire']));
+$syndicUser=new Portal($source,new Identity(4,['copro_finance_syndic']));
+$readerUser=new Portal($target,new Identity(3,['copro_finance_coproprietaire']));
 $first='2046-2047';
 $other='2047-2048';
 $fixture=$origin.'/test.pdf';

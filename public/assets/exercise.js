@@ -1,3 +1,4 @@
+import {preferenceKey} from './preferences.js'
 import {bannerArt} from './section-art.js'
 import {$,api,button,date,esc,field,icon,modal,money,notify,state as S,table} from './ui.js'
 import {importGuide,importStatus,periodText} from './import-guide.js'
@@ -339,7 +340,7 @@ export function deleteExercise(){
   checkSelected(id)
   if(hasData&&identifier!==id)throw Error('Saisissez exactement '+id+' pour confirmer.')
   await api('deleteExercise',{rev,confirm:true,identifier})
-  sessionStorage.removeItem('origine-year-'+user.id)
+  sessionStorage.removeItem(preferenceKey(sessionStorage,'year-'+user.id))
   try{
    await S.load('')
    notify('Brouillon '+id+' supprimé. L’opération figure dans le journal d’audit.')

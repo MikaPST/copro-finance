@@ -1,5 +1,11 @@
 # Historique des livraisons
 
+## Copro Finance 1.3.0 et Copro Finance Connect 1.4.0
+
+- L’application, les réglages, les nouveaux profils et les clients MCP utilisent les noms de Copro Finance. Les anciens formats de sauvegarde et les profils existants restent lisibles.
+- Les exemples Docker Compose pour SQLite et MariaDB séparent les paramètres du portail et les mots de passe. Le README contient les deux parcours et les badges de compatibilité.
+- Les versions antérieures et les nouvelles peuvent être mises à jour séparément. Le schéma des données reste inchangé. [Consignes de mise à jour](docs/releases/1.3.0.md).
+
 ## Copro Finance 1.2.0 et Copro Finance Connect 1.3.0
 
 - L’administrateur peut vérifier la dernière version stable et autoriser les correctifs de la série 1.2.x. Le programme de mise à jour s’exécute sous le compte de l’hébergeur et vérifie les fichiers avant de remplacer le code.

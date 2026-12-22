@@ -24,7 +24,7 @@ for ($i=0;$i<$zip->numFiles;$i++) $classic[]=$zip->getNameIndex($i);
 if (!$zip->extractTo($root)) throw new RuntimeException('Extraction');
 $zip->close();
 $extra=['Dockerfile','.dockerignore','compose.yaml','compose.mariadb.yaml','compose.image.yaml',
-    'docker/apache.conf','docker/origine.ini','docker/prepare.php','docker/health.php','docker/smoke.php'];
+    'docker/apache.conf','docker/copro-finance.ini','docker/prepare.php','docker/health.php','docker/smoke.php'];
 if (array_intersect($classic,$extra) || array_diff(['app/update.lock','bin/update.php','app/Services/ReleaseInstaller.php',
     'app/Services/Updates.php','wordpress-integration/copro-finance-connect/includes/Updates.php'],$classic))
     throw new RuntimeException('Contenu du ZIP classique incorrect');
@@ -98,9 +98,9 @@ mkdir($root.'/storage',0700);
 file_put_contents($root.'/config/local.php',"<?php return ['storage'=>__DIR__.'/../storage','auth_mode'=>'local'];");
 // Le conteneur de construction possède aussi une configuration par défaut.
 // La recette ne doit utiliser que la base vierge du déballage.
-putenv('ORIGINE_CONFIG='.$root.'/config/local.php');
-putenv('ORIGINE_DOCKER');
-putenv('ORIGINE_STORAGE');
+putenv('COPRO_FINANCE_CONFIG='.$root.'/config/local.php');
+putenv('COPRO_FINANCE_DOCKER');
+putenv('COPRO_FINANCE_STORAGE');
 require $root.'/app/bootstrap.php';
 $standalone=$project.'/dist/copro-finance-connect.zip';
 if (hash_file('sha256',$standalone)!==substr(file_get_contents($standalone.'.sha256'),0,64)) throw new RuntimeException('SHA du connecteur');
@@ -108,30 +108,30 @@ foreach ([null,'https://MonSite.example.test/WordPress/'] as $site) {
     $file=$standalone;
     if ($site) {
         $file=$root.'/connect.zip';
-        file_put_contents($file,Origine\ConnectPlugin::archive($site,'https://finance.example.test'));
+        file_put_contents($file,CoproFinance\ConnectPlugin::archive($site,'https://finance.example.test'));
     }
-    if ($zip->open($file,ZipArchive::CHECKCONS)!==true || $zip->numFiles!==count(Origine\ConnectPlugin::FILES)+(int)(bool)$site)
+    if ($zip->open($file,ZipArchive::CHECKCONS)!==true || $zip->numFiles!==count(CoproFinance\ConnectPlugin::FILES)+(int)(bool)$site)
         throw new RuntimeException('Archive du connecteur invalide');
     $header=$zip->getFromName('copro-finance-connect/copro-finance-connect.php');
-    if (!preg_match('/^\s*\* Version: (\S+)\s*$/m',$header,$version) || $version[1] !== Origine\ConnectPlugin::VERSION)
+    if (!preg_match('/^\s*\* Version: (\S+)\s*$/m',$header,$version) || $version[1] !== CoproFinance\ConnectPlugin::VERSION)
         throw new RuntimeException('Version du connecteur différente de celle annoncée par l’assistant');
-    foreach (Origine\ConnectPlugin::FILES as $name) {
-        if ($zip->getFromName('copro-finance-connect/'.$name)!==file_get_contents($root.'/'.Origine\ConnectPlugin::DIR.$name))
+    foreach (CoproFinance\ConnectPlugin::FILES as $name) {
+        if ($zip->getFromName('copro-finance-connect/'.$name)!==file_get_contents($root.'/'.CoproFinance\ConnectPlugin::DIR.$name))
             throw new RuntimeException('Source du connecteur différente');
     }
-    if ($site && Origine\decode($zip->getFromName('copro-finance-connect/preset.json'))!==
+    if ($site && CoproFinance\decode($zip->getFromName('copro-finance-connect/preset.json'))!==
         ['version'=>1,'issuer'=>'https://monsite.example.test/WordPress','portal'=>'https://finance.example.test'])
         throw new RuntimeException('Préréglage incorrect ou donnée inattendue');
     $zip->close();
 }
-$s=new Origine\Store(Origine\configuration()['storage'],true);
+$s=new CoproFinance\Store(CoproFinance\configuration()['storage'],true);
 $s->tx(fn()=>$s->schema());
 $s->tx(fn()=>$s->schema());
 if (array_column($s->all('SELECT version FROM schema_migrations ORDER BY version'),'version')!==
     array_map('basename',glob($root.'/migrations/[0-9][0-9][0-9].sql'))) throw new RuntimeException('Schéma');
-$inbox=new Origine\Portal($s,new Origine\Identity(2,['origine_syndic']));
-if (Origine\Syndic::inbox($inbox)!==[]) throw new RuntimeException('La boîte du syndic doit être vide');
-$p=new Origine\Portal($s,new Origine\Identity(1,['administrator']));
+$inbox=new CoproFinance\Portal($s,new CoproFinance\Identity(2,['copro_finance_syndic']));
+if (CoproFinance\Syndic::inbox($inbox)!==[]) throw new RuntimeException('La boîte du syndic doit être vide');
+$p=new CoproFinance\Portal($s,new CoproFinance\Identity(1,['administrator']));
 $s->tx(fn()=>$p->create(['id'=>'2045-2046','title'=>'Test installation','start'=>'2045-07-01','end'=>'2046-06-30']));
 $s->run("INSERT INTO mcp_settings VALUES(1,1,'test',1)");
 $s->run("INSERT INTO mcp_previews VALUES(1,'jeton-fictif',?,1,'{}','[]')",[time()+60]);
@@ -144,9 +144,14 @@ $s->run("INSERT INTO mcp_draft_requests VALUES('fictif',1,'2045-2046','requete',
 $s->run("INSERT INTO action_shares VALUES('2045-2046','exemple','exemple',?,'{}')",[time()+60]);
 $s->run("INSERT INTO oidc_accounts VALUES(10000000000001,'https://login.example.test','exemple',123,'administrator')");
 $s->run("INSERT INTO oidc_sessions VALUES('exemple',10000000000001,?,'administrator','exemple')",[time()+60]);
-$copy=Origine\Backups::create($s);
-$restored=Origine\Backups::restore($s,$copy['file']);
-$restoredStore=new Origine\Store($s->root.'/'.$restored['directory']);
+$copy=CoproFinance\Backups::create($s);
+if (!str_starts_with($copy['file'],'copro-finance-')) throw new RuntimeException('Préfixe de la sauvegarde');
+$oldName='origine-'.substr($copy['file'],strlen('copro-finance-'));
+if (!copy($s->root.'/backups/'.$copy['file'],$s->root.'/backups/'.$oldName)) throw new RuntimeException('Copie de test');
+$oldRestore=CoproFinance\Backups::restore($s,$oldName);
+if (!is_file($s->root.'/'.$oldRestore['directory'].'/finance.sqlite')) throw new RuntimeException('Ancienne sauvegarde');
+$restored=CoproFinance\Backups::restore($s,$copy['file']);
+$restoredStore=new CoproFinance\Store($s->root.'/'.$restored['directory']);
 if ($restoredStore->all('SELECT * FROM oidc_sessions') || $restoredStore->all('SELECT * FROM oidc_accounts') ||
     count($s->all('SELECT * FROM oidc_sessions'))!==1) throw new RuntimeException('Sessions du connecteur restaurées');
 if ($restoredStore->all('SELECT * FROM action_shares') || count($s->all('SELECT * FROM action_shares'))!==1)
@@ -157,8 +162,8 @@ if ($restoredStore->all('SELECT * FROM mcp_settings') || $restoredStore->all('SE
     $restoredStore->all('SELECT * FROM exercise_reopen_access') ||
     $restoredStore->all('SELECT * FROM mcp_grant_options') || $restoredStore->all('SELECT * FROM mcp_draft_requests') ||
     count($s->all('SELECT * FROM mcp_previews'))!==1) throw new RuntimeException('Paramètres MCP inclus dans la sauvegarde');
-$info=Origine\ExerciseLifecycle::state($p,'2045-2046');
+$info=CoproFinance\ExerciseLifecycle::state($p,'2045-2046');
 if (!$info['canDelete'] || $info['hasData']) throw new RuntimeException('État du brouillon');
-Origine\ExerciseLifecycle::delete($p,'2045-2046',['rev'=>1,'confirm'=>true]);
-if ($p->years() || count(Origine\ExerciseLifecycle::state($p,'')['deletions'])!==1) throw new RuntimeException('Audit absent');
+CoproFinance\ExerciseLifecycle::delete($p,'2045-2046',['rev'=>1,'confirm'=>true]);
+if ($p->years() || count(CoproFinance\ExerciseLifecycle::state($p,'')['deletions'])!==1) throw new RuntimeException('Audit absent');
 echo "ZIP conforme, base neuve, schéma idempotent, création, sauvegarde, restauration et suppression auditée OK\n";

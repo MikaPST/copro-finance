@@ -1,6 +1,6 @@
 <?php
 declare(strict_types=1);
-namespace Origine;
+namespace CoproFinance;
 
 /** Règles communes à la résidence, confirmées dans la transaction du dépôt. */
 final class DocumentModels {

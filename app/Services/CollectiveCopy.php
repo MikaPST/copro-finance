@@ -1,6 +1,6 @@
 <?php
 declare(strict_types=1);
-namespace Origine;
+namespace CoproFinance;
 
 /** Une page citée est toujours la page physique du PDF auquel le lien donne accès. */
 final class CollectiveCopy {

@@ -51,6 +51,7 @@ function callProvider(string $endpoint, array $params = [], string $auth = '', a
     $post = in_array($endpoint, ['token', 'revoke', 'membership','directory'], true);
     $uri = '/wordpress/?copro_finance='.$endpoint.(!$post && $form !== '' ? '&'.$form : '');
     return Provider::handle($server + [
+        'HTTP_X_COPRO_FINANCE_PROFILES'=>'2',
         'REQUEST_METHOD' => $post ? 'POST' : 'GET', 'REQUEST_URI' => $uri, 'HTTP_HOST' => 'login.example.test',
         'CONTENT_TYPE' => 'application/x-www-form-urlencoded', 'HTTP_AUTHORIZATION' => $auth,
     ], $post ? $form : '');
@@ -78,8 +79,8 @@ function userinfo(string $token): Reply {return callProvider('userinfo', [], 'Be
 function membership(array $params): Reply {return callProvider('membership', $params, $GLOBALS['basic']);}
 function decode64(string $encoded): string {return base64_decode(strtr($encoded, '-_', '+/'), true);}
 
-check(count($connectRoles) === 3 && $connectRoles['origine_syndic']['caps'] === [], 'Rôles dédiés');
-check(apply_filters('option_default_role', 'origine_coproprietaire') === 'subscriber', 'Aucun rôle métier par défaut');
+check(count($connectRoles) === 3 && $connectRoles['copro_finance_syndic']['caps'] === [], 'Rôles dédiés');
+check(apply_filters('option_default_role', 'copro_finance_coproprietaire') === 'subscriber', 'Aucun rôle métier par défaut');
 check(Link::settings() === null && callProvider('configuration')->status === 503, 'Aucune liaison à l’activation');
 check(str_contains(screen(), 'Créer la liaison'), 'Réglages disponibles');
 foreach (['http://finance.example.test', 'https://x.local', 'https://127.0.0.1', 'https://x.y', 'https://a@b.test',
@@ -201,7 +202,7 @@ $account = userinfo($token)->body;
 $version = Access::profile(1, $client)['version'];
 check(preg_match('/\A[0-9a-f]{32}\z/', $version) && $account === ['sub' => $claims['sub'], 'wp_id' => 1,
     'name' => 'Compte fictif 1', 'copro_role' => 'administrator', 'version' => $version,
-    'copro_connect_version' => \Origine\ConnectPlugin::VERSION], 'Version de l’extension et habilitation administrateur distinctes, sans cookie ni courriel');
+    'copro_connect_version' => \CoproFinance\ConnectPlugin::VERSION], 'Version de l’extension et habilitation administrateur distinctes, sans cookie ni courriel');
 check(!isset($metadata['copro_connect_version']),'Aucun numéro de connecteur dans la découverte publique');
 check(callProvider('userinfo')->status === 401 && callProvider('userinfo', ['access_token' => $token])->status === 400,
     'Bearer uniquement dans l’en-tête');
@@ -276,7 +277,7 @@ foreach (['spam', 'deleted', 'user_status'] as $flag) {
     unset($connectUsers[1]->$flag);
 }
 $active = login()['access_token'];
-$connectUsers[1]->roles[] = 'origine_conseil_syndical';
+$connectUsers[1]->roles[] = 'copro_finance_conseil_syndical';
 check(userinfo($active)->status === 401 && !Access::role(1), 'Profils multiples refusés');
 $connectUsers[1]->roles = ['administrator'];
 foreach ([2,3,4] as $id) {
@@ -285,6 +286,9 @@ foreach ([2,3,4] as $id) {
     $connectUser = $id;
     $active = login()['access_token'];
     $profile = userinfo($active)->body;
+    $previous = callProvider('userinfo', [], 'Bearer '.$active, ['HTTP_X_COPRO_FINANCE_PROFILES'=>''])->body;
+    check($previous === array_replace($profile, ['copro_role'=>\CoproFinance\Connect\ProfileIds::previous($role)]),
+        'Ancien portail · mêmes droits et même identité pour '.$role);
     check($profile['copro_role'] === $role && $profile['wp_id'] === $id && !array_key_exists('version', $profile)
         && !array_key_exists('copro_connect_version', $profile),
         'Rôle sans version '.$role);
@@ -300,7 +304,7 @@ foreach ([2,3,4] as $id) {
 }
 $connectUsers[4]->roles[] = 'subscriber';
 check(!Access::role(4) && userinfo($active)->status === 401, 'Syndic sans cumul');
-$connectUsers[4]->roles = ['origine_syndic'];
+$connectUsers[4]->roles = ['copro_finance_syndic'];
 refused(fn() => Access::allow(5, $client, 'administrator'), 'Aucune promotion par le portail');
 $connectUser = 2;
 $active = login()['access_token'];
@@ -308,7 +312,7 @@ $sub = userinfo($active)->body['sub'];
 $connectUsers[2]->roles = ['subscriber'];
 check(userinfo($active)->status === 401, 'Retrait de rôle effectif');
 ($connectHooks['set_user_role'][0])(2);
-$connectUsers[2]->roles = ['origine_conseil_syndical'];
+$connectUsers[2]->roles = ['copro_finance_conseil_syndical'];
 check(!Access::profile(2, $client), 'Réattribution du rôle sans autorisation implicite');
 $connectUser = 1;
 $errors = new class {
@@ -316,7 +320,7 @@ $errors = new class {
     public function add(string $code, string $message): void {$this->messages[] = $code;}
     public function has_errors(): bool {return $this->messages !== [];}
 };
-$_POST = ['cfc_profile_nonce' => 'invalide', 'cfc_profile' => 'origine_conseil_syndical'];
+$_POST = ['cfc_profile_nonce' => 'invalide', 'cfc_profile' => 'copro_finance_conseil_syndical'];
 Admin::checkProfile($errors, true, $connectUsers[2]);
 Admin::saveProfile(2);
 check(!Access::profile(2, $client) && $errors->messages === ['cfc_denied'], 'Nonce de profil requis');
@@ -329,7 +333,7 @@ $_POST['cfc_profile'] = 'administrator';
 Admin::checkProfile($errors, true, $connectUsers[2]);
 check($errors->messages === ['cfc_role'], 'Profil du portail différent du rôle WordPress');
 $errors->messages = [];
-$_POST['cfc_profile'] = 'origine_conseil_syndical';
+$_POST['cfc_profile'] = 'copro_finance_conseil_syndical';
 Admin::checkProfile($errors, true, $connectUsers[2]);
 check(!Access::profile(2, $client), 'Aucun changement avant succès de WordPress');
 Admin::saveProfile(2);
@@ -342,10 +346,10 @@ Admin::checkProfile($errors, true, $connectUsers[2]);
 Admin::saveProfile(2);
 check(!Access::profile(2, $client), 'Révocation depuis le profil');
 check(Access::revoke(2) && !Access::blocked(2) && empty($connectLog), 'Droit déjà absent sans fausse alerte');
-Access::allow(2, $client, 'origine_conseil_syndical');
+Access::allow(2, $client, 'copro_finance_conseil_syndical');
 check(userinfo($active)->status === 401, 'Pas de résurrection après retrait');
 unset($connectMeta[2]);
-Access::allow(2, $client, 'origine_conseil_syndical');
+Access::allow(2, $client, 'copro_finance_conseil_syndical');
 check(Access::profile(2, $client)['sub'] !== $sub, 'Numéro WordPress réutilisé sans réattribution du sujet');
 
 // Une extension WordPress peut court-circuiter la suppression, y compris en annonçant un succès.
@@ -422,23 +426,23 @@ foreach (['set_user_role','add_user_role','remove_user_role','remove_user_from_b
     ($connectHooks[$hook][0])(2);
     check(Access::blocked(2) && !Access::profile(2, $client), 'Retrait non confirmé par '.$hook);
     $denyDeleteFor = 0;
-    Access::allow(2, $client, 'origine_conseil_syndical');
+    Access::allow(2, $client, 'copro_finance_conseil_syndical');
     check(!Access::blocked(2) && Access::profile(2, $client)['version'] !== $previous, 'Nouvelle version après '.$hook);
     $denyDeleteFor = 2;
 }
 $deleteReply = false;
 $_POST = ['cfc_profile_nonce' => wp_create_nonce('copro-finance-connect:profile-2:'.$jwk['kid']),
-    'cfc_profile' => 'origine_conseil_syndical'];
+    'cfc_profile' => 'copro_finance_conseil_syndical'];
 Admin::checkProfile($errors, true, $connectUsers[2]);
 $connectUsers[2]->roles = ['subscriber'];
 withdrawalFailure(2, true);
-$connectUsers[2]->roles = ['origine_conseil_syndical'];
+$connectUsers[2]->roles = ['copro_finance_conseil_syndical'];
 check(!Access::profile(2, $client), 'Le retrait de secours après changement de rôle est vérifié');
 $denyDeleteFor = 0;
 $connectReadError = $secret;
 check(!Access::revoke(2) && Access::blocked(2), 'Relecture impossible traitée comme un retrait incertain');
 unset($connectReadError);
-Access::allow(2, $client, 'origine_conseil_syndical');
+Access::allow(2, $client, 'copro_finance_conseil_syndical');
 $denyDeleteFor = 2;
 $connectOptionsReadOnly = true;
 $_POST['cfc_profile'] = '';
@@ -472,8 +476,8 @@ add_role('parc','Résidents',[]);
 add_role('comite','Comité',[]);
 $connectUsers[5]->roles=['parc'];
 $connectUsers[5]->display_name='nom@example.test';
-$connectUsers[2]->roles=['origine_conseil_syndical'];
-Access::allow(2,$client,'origine_conseil_syndical');
+$connectUsers[2]->roles=['copro_finance_conseil_syndical'];
+Access::allow(2,$client,'copro_finance_conseil_syndical');
 $connectUser=2;
 $other=login()['access_token'];
 $connectUser=1;
@@ -495,20 +499,20 @@ $rule=static function(string $slug,string $profile) use($adminToken,$rolesView):
     $revision=directoryRequest($adminToken,$rolesView)->body['revision'];
     return ['op'=>'rules','revision'=>$revision,'changes'=>[compact('slug','profile')]];
 };
-foreach ([['administrator','origine_coproprietaire'],['subscriber','origine_coproprietaire'],
-    ['parc','administrator'],['origine_syndic','origine_conseil_syndical'],['absent','origine_syndic']] as $pair) {
+foreach ([['administrator','copro_finance_coproprietaire'],['subscriber','copro_finance_coproprietaire'],
+    ['parc','administrator'],['copro_finance_syndic','copro_finance_conseil_syndical'],['absent','copro_finance_syndic']] as $pair) {
     check(directoryRequest($adminToken,$rule(...$pair))->status===422,'Règle protégée ou invalide');
 }
 // Ce rôle conserve son identifiant technique même après renommage dans WordPress.
 $connectUsers[5]->roles=['subscriber'];
-$subscriber=static function(string $profile='origine_coproprietaire') use($rule):array {
+$subscriber=static function(string $profile='copro_finance_coproprietaire') use($rule):array {
     $p=$rule('subscriber',$profile);
     $p['changes'][0]['unlock']=true;
     return $p;
 };
 $stateOfSubscribers=static fn()=>directoryRequest($adminToken,$rolesView)->body['subscriber'];
 check($stateOfSubscribers()==='closed' && $accountRow(5)['profile']==='', 'Abonné par défaut fermé, aucun droit implicite');
-foreach (['administrator','origine_conseil_syndical','origine_syndic'] as $profile) {
+foreach (['administrator','copro_finance_conseil_syndical','copro_finance_syndic'] as $profile) {
     check(directoryRequest($adminToken,$subscriber($profile))->status===422,'Abonné limité à la lecture');
 }
 $notExplicit=$subscriber();
@@ -518,7 +522,7 @@ $connectRoles['subscriber']['caps']=['manage_options'=>true];
 check(directoryRequest($adminToken,$subscriber())->status===422,'Rôle administrateur renommé toujours protégé');
 $connectRoles['subscriber']['caps']=[];
 $preview=directoryRequest($adminToken,$subscriber())->body;
-check($preview['changes'][0]['count']===1 && $preview['changes'][0]['next']==='origine_coproprietaire'
+check($preview['changes'][0]['count']===1 && $preview['changes'][0]['next']==='copro_finance_coproprietaire'
     && $accountRow(5)['profile']==='','Aperçu de l’effectif sans autorisation');
 update_option('users_can_register',1,false);
 check($stateOfSubscribers()==='protected' && directoryRequest($adminToken,$subscriber())->status===422,
@@ -530,14 +534,14 @@ check(directoryApply($adminToken,$exception(5,true))->status===200 &&
     directoryApply($adminToken,$subscriber())->status===200 && $accountRow(5)['source']==='excluded',
     'Exclusion préservée pendant le déblocage');
 check(directoryApply($adminToken,$exception(5,false))->status===200 &&
-    $accountRow(5)['profile']==='origine_coproprietaire','Levée de l’exclusion, seul le profil lecteur est attribué');
+    $accountRow(5)['profile']==='copro_finance_coproprietaire','Levée de l’exclusion, seul le profil lecteur est attribué');
 update_option('users_can_register','0',false);
-check($accountRow(5)['profile']==='origine_coproprietaire','Une réécriture du réglage fermé ne retire pas les droits');
+check($accountRow(5)['profile']==='copro_finance_coproprietaire','Une réécriture du réglage fermé ne retire pas les droits');
 $connectUser=5;
 $reader=login()['access_token'];
 $idle=login()['access_token'];
 $connectUser=1;
-check(userinfo($reader)->body['copro_role']==='origine_coproprietaire','Connexion de l’abonné en lecture seule');
+check(userinfo($reader)->body['copro_role']==='copro_finance_coproprietaire','Connexion de l’abonné en lecture seule');
 update_option('users_can_register','1',false);
 check(userinfo($reader)->status===401 && $accountRow(5)['profile']==='' && userinfo($other)->status===200,
     'Réouverture, retrait de session limité à l’abonné');
@@ -549,7 +553,7 @@ check(directoryApply($adminToken,$subscriber())->status===200 && userinfo($idle)
 check(directoryApply($adminToken,$rule('subscriber',''))->status===200 && $accountRow(5)['profile']==='',
     'Reverrouillage manuel du rôle');
 update_option('default_role','parc',false);
-check(directoryRequest($adminToken,$rule('parc','origine_coproprietaire'))->status===422,'Autre rôle par défaut protégé');
+check(directoryRequest($adminToken,$rule('parc','copro_finance_coproprietaire'))->status===422,'Autre rôle par défaut protégé');
 update_option('users_can_register','1',false);
 check(directoryRequest($adminToken,$subscriber())->status===422,'Abonné protégé même s’il n’est plus le rôle par défaut');
 delete_option('users_can_register');
@@ -562,7 +566,7 @@ foreach (['all','user','blog','inconnu'] as $networkMode) {
     check(directoryRequest($adminToken,$subscriber())->status===422,'Réseau avec inscription ou état incertain');
 }
 update_site_option('registration','none');
-check(directoryApply($adminToken,$subscriber())->status===200 && $accountRow(5)['profile']==='origine_coproprietaire',
+check(directoryApply($adminToken,$subscriber())->status===200 && $accountRow(5)['profile']==='copro_finance_coproprietaire',
     'Réseau fermé, activation explicite');
 $connectOtherSite=5;
 check(Access::decision(5,$client)['source']==='unavailable','Adhésion au site de la résidence obligatoire');
@@ -594,7 +598,7 @@ $connectMainSite=1;
 $connectMultisite=false;
 $connectUsers[5]->roles=['parc'];
 Access::revoke(5);
-$map=$rule('parc','origine_coproprietaire');
+$map=$rule('parc','copro_finance_coproprietaire');
 $proposal=directoryRequest($adminToken,$map)->body;
 check($accountRow(5)['source']==='none' && !Access::profile(5,$client),'Proposition sans effet');
 $apply=['op'=>'apply','review'=>$proposal['review']];
@@ -607,12 +611,12 @@ $connectUser=5;
 $visitor=login()['access_token'];
 $old=login()['access_token'];
 $connectUser=1;
-check(userinfo($visitor)->body['copro_role']==='origine_coproprietaire','Connexion par rôle personnalisé');
+check(userinfo($visitor)->body['copro_role']==='copro_finance_coproprietaire','Connexion par rôle personnalisé');
 check(directoryApply($adminToken,$exception(5,true))->status===200 && userinfo($visitor)->status===401,'Exclusion immédiate');
 check(directoryApply($adminToken,$exception(5,false))->status===200 && userinfo($old)->status===401,'Pas de reprise de session');
 check(directoryApply($adminToken,$exception(2,true))->status===200 && userinfo($other)->status===401 &&
     directoryApply($adminToken,$exception(2,false))->status===200 && $accountRow(2)['source']==='manual','Droit individuel suspendu et rétabli');
-check(directoryApply($adminToken,$rule('comite','origine_conseil_syndical'))->status===200,'Seconde correspondance');
+check(directoryApply($adminToken,$rule('comite','copro_finance_conseil_syndical'))->status===200,'Seconde correspondance');
 $stale=$exception(5,true);
 $connectUsers[5]->roles=['parc','comite'];
 check($accountRow(5)['source']==='conflict' && directoryRequest($adminToken,$stale)->status===409,'Conflit et compte modifié refusés');
@@ -621,12 +625,12 @@ check(directoryApply($adminToken,$exception(5,true))->status===200,'Exclusion av
 $connectUsers[5]->roles=['comite'];
 Access::revoke(5);
 check($accountRow(5)['source']==='excluded','Exclusion conservée après changement de rôle');
-check(directoryApply($adminToken,$exception(5,false))->status===200 && $accountRow(5)['profile']==='origine_conseil_syndical','Règle actuelle à la levée de l’exclusion');
+check(directoryApply($adminToken,$exception(5,false))->status===200 && $accountRow(5)['profile']==='copro_finance_conseil_syndical','Règle actuelle à la levée de l’exclusion');
 $connectUser=5;
 $old=login()['access_token'];
 $connectUser=1;
 check(directoryApply($adminToken,$rule('comite',''))->status===200 &&
-    directoryApply($adminToken,$rule('comite','origine_conseil_syndical'))->status===200 &&
+    directoryApply($adminToken,$rule('comite','copro_finance_conseil_syndical'))->status===200 &&
     userinfo($old)->status===401,'Le retrait puis rétablissement de la règle invalide la session');
 $active = login()['access_token'];
 $code = code();

@@ -1,6 +1,6 @@
 <?php
 declare(strict_types=1);
-namespace Origine;
+namespace CoproFinance;
 
 $scenario=[
     'initial'=>['budgets'=>[100,null,null,999],'budgetRows'=>[['Eau',100,null,999]]],

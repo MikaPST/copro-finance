@@ -1,6 +1,6 @@
 <?php
 declare(strict_types=1);
-namespace Origine;
+namespace CoproFinance;
 
 /** Contrôles en lecture. Les textes et les identifiants internes des fiches restent dans le portail. */
 final class McpChecks {

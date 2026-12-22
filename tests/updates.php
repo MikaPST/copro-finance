@@ -3,7 +3,7 @@ declare(strict_types=1);
 // Réseau et WordPress simulés. Le test d’installation utilise le vrai paquet généré, dans un répertoire neuf.
 if (PHP_SAPI!=='cli') exit(1);
 use CoproFinance\Connect\{GitHubRelease,Updates as PluginUpdates};
-use Origine\{Identity,Problem,ReleaseInstaller,Store,Updates};
+use CoproFinance\{Identity,Problem,ReleaseInstaller,Store,Updates};
 require dirname(__DIR__).'/app/bootstrap.php';
 require __DIR__.'/connect-plugin-fixture.php';
 function expectUpdate(bool $ok,string $label): void {
@@ -79,9 +79,9 @@ expectUpdate(!Updates::info($s)['automatic'],'Installation automatique désactiv
 declineUpdate(fn()=>Updates::mode($s,new Identity(8,[Identity::COUNCIL_ROLE]),['automatic'=>true]),'Réservé aux administrateurs');
 Updates::mode($s,new Identity(9,['administrator']),['automatic'=>true]);
 expectUpdate(Updates::info($s)['automatic'],'Choix enregistré');
-putenv('ORIGINE_DOCKER=1');
+putenv('COPRO_FINANCE_DOCKER=1');
 expectUpdate(!Updates::info($s)['automatic'],'Installation dans le conteneur interdite');
-putenv('ORIGINE_DOCKER');
+putenv('COPRO_FINANCE_DOCKER');
 $from=Updates::current();
 [$major,$minor,$patch]=explode('.',$from);
 $to="$major.$minor.".((int)$patch+1);

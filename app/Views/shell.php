@@ -1,6 +1,6 @@
 <?php require __DIR__.'/brand.php'; ?>
 <!doctype html>
-<html lang="fr" <?= $brandAttrs ?> data-default-name="<?= $brandEscape(\Origine\Branding::DEFAULTS['name']) ?>" data-default-residence="<?= $brandEscape(\Origine\Branding::DEFAULTS['residence']) ?>">
+<html lang="fr" <?= $brandAttrs ?> data-default-name="<?= $brandEscape(\CoproFinance\Branding::DEFAULTS['name']) ?>" data-default-residence="<?= $brandEscape(\CoproFinance\Branding::DEFAULTS['residence']) ?>">
 <head>
 <meta charset="utf-8">
 <?php if ($financeUser->admin): ?>

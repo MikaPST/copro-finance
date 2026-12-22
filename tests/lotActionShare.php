@@ -1,6 +1,6 @@
 <?php
 declare(strict_types=1);
-namespace Origine;
+namespace CoproFinance;
 
 (static function (string $root): void {
     $base=$root.'/task-public';
@@ -9,7 +9,7 @@ namespace Origine;
     $s->tx(fn()=>$s->schema());
     $year='2040-2041';
     $admin=new Portal($s,new Identity(1,['administrator']));
-    $cs=new Portal($s,new Identity(2,['origine_conseil_syndical']));
+    $cs=new Portal($s,new Identity(2,['copro_finance_conseil_syndical']));
     $s->tx(fn()=>$admin->create(['id'=>$year,'title'=>'TEST_INTERNE','start'=>'2040-10-01','end'=>'2041-09-30']));
     $save=fn()=>$s->tx(fn()=>Records::save($admin,$year,['kind'=>'action','rev'=>0,'data'=>[
         'title'=>'Porte du hall','owner'=>'TEST_INTERNE','description'=>'Reprendre la peinture.','priority'=>'Normale',

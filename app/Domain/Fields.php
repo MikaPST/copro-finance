@@ -1,6 +1,6 @@
 <?php
 declare(strict_types=1);
-namespace Origine;
+namespace CoproFinance;
 
 final class Fields {
     public const STATES=['À traiter','En cours','Traité'];

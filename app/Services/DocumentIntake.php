@@ -1,6 +1,6 @@
 <?php
 declare(strict_types=1);
-namespace Origine;
+namespace CoproFinance;
 
 /** Propositions du navigateur. Les droits, les montants et les liens sont contrôlés de nouveau dans la transaction. */
 final class DocumentIntake {

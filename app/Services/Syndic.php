@@ -1,6 +1,6 @@
 <?php
 declare(strict_types=1);
-namespace Origine;
+namespace CoproFinance;
 
 final class Syndic {
     private const SHARED_COLUMNS='x.id,x.exercise,x.title,x.question,x.status,x.answer,x.rev,x.changed';

@@ -1,5 +1,5 @@
 <?php
-namespace Origine;
+namespace CoproFinance;
 $pair=sodium_crypto_box_keypair();
 $backup=Backups::create($s,base64_encode(sodium_crypto_box_publickey($pair)));
 $path=$root.'/backups/'.$backup['file'];

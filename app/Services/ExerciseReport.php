@@ -1,6 +1,6 @@
 <?php
 declare(strict_types=1);
-namespace Origine;
+namespace CoproFinance;
 
 /** Bilan A4 construit uniquement à partir de la vue autorisée par le portail. */
 final class ExerciseReport {
@@ -440,7 +440,7 @@ trait ReportDrawing {
 
     private function setupPage(array $exercise,bool $internal,?string $asOf=null): void {
         $this->brand=$brand=Branding::current();
-        if ($brand['theme']!=='origine') {
+        if ($brand['theme']!=='foret') {
             $this->primary=Exports::pdfColor($brand['primary']);
             $this->secondary=Exports::pdfColor($brand['secondary']);
             $this->highlight=Exports::pdfColor($brand['accent']);

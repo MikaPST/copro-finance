@@ -68,6 +68,8 @@ La sauvegarde applicative précédant le remplacement complète la copie privée
 
 ### Docker
 
+Pour passer de 1.2 à 1.3, reprenez vos paramètres et identifiants de base dans les nouveaux fichiers Compose avant le démarrage. Sur un site existant, conservez vos secrets.
+
 Utilisez [la procédure sur l’hôte](../docker.md#mise-à-jour-de-limage) et gardez le même projet Compose, les volumes et les secrets.
 
 ### Extension WordPress

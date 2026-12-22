@@ -1,6 +1,6 @@
 <?php
 declare(strict_types=1);
-namespace Origine;
+namespace CoproFinance;
 
 /** Une action et ses PDF internes dans la transaction d’écriture de l’API. */
 final class ActionFiles {

@@ -1,6 +1,6 @@
 <?php
 declare(strict_types=1);
-namespace Origine;
+namespace CoproFinance;
 
 // Installation 015 et copies fictives. Les accords ne survivent qu'à un dépôt confirmé.
 (static function(string $dir): void {
@@ -8,7 +8,7 @@ namespace Origine;
     $s=new Store($dir,true);
     $s->installSchema();
     $s->db->exec("DROP TABLE document_redactions; DELETE FROM schema_migrations WHERE version='016.sql'");
-    $cs=new Portal($s,new Identity(2,['origine_conseil_syndical']));
+    $cs=new Portal($s,new Identity(2,['copro_finance_conseil_syndical']));
     $admin=new Portal($s,new Identity(1,['administrator']));
     $year='2040-2041';
     $next='2041-2042';
@@ -44,7 +44,7 @@ namespace Origine;
     $second=['page'=>1,'key'=>hash('sha256','autre page'),'code'=>'identity','rev'=>0];
     $save('sans règle',[]);
     $before=$snapshot();
-    foreach (['origine_coproprietaire','origine_syndic'] as $role) {
+    foreach (['copro_finance_coproprietaire','copro_finance_syndic'] as $role) {
         $other=new Portal($s,new Identity(3,[$role]));
         rejects(403,fn()=>$save('refus',[$rule],[],$other),'aucune correction par '.$role);
         rejects(403,fn()=>$manage('delete',$key,1,$other),'aucun oubli par '.$role);
@@ -95,14 +95,14 @@ namespace Origine;
     try {
         $_SERVER['REQUEST_METHOD']='GET';
         $_GET=['exercise'=>$next];
-        $_COOKIE['__Host-OrigineFinance']=bin2hex(random_bytes(32));
+        $_COOKIE['__Host-CoproFinance']=bin2hex(random_bytes(32));
         $api=fn($role)=>(new Api(new Portal($s,new Identity(Identity::LOCAL_MIN+4,[$role],local:true)),['auth_mode'=>'local']))->dispatch('state');
-        $public=$api('origine_coproprietaire');
+        $public=$api('copro_finance_coproprietaire');
         ok(!isset($public['documentModels']) && !str_contains(encode($public),$key)
             && !str_contains($s->one('SELECT body FROM publications WHERE exercise=?',[$next])['body'],$key),
             'la publication et la vue du copropriétaire ne contiennent aucune empreinte de correction');
-        ok($api('origine_conseil_syndical')['documentModels']===$list,'le Conseil retrouve la même correction sur un autre exercice');
-        rejects(403,fn()=>$api('origine_syndic'),'vue des corrections interdite au syndic');
+        ok($api('copro_finance_conseil_syndical')['documentModels']===$list,'le Conseil retrouve la même correction sur un autre exercice');
+        rejects(403,fn()=>$api('copro_finance_syndic'),'vue des corrections interdite au syndic');
     } finally {
         $_COOKIE=$cookies;
         $_GET=$previous;

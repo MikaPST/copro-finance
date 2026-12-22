@@ -1,6 +1,6 @@
 <?php
 declare(strict_types=1);
-namespace Origine;
+namespace CoproFinance;
 
 /** Créations uniquement, sur liste blanche. Aucun changement de statut de l’exercice ou de partage. */
 final class McpDrafts {

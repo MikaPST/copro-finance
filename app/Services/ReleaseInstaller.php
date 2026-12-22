@@ -1,6 +1,6 @@
 <?php
 declare(strict_types=1);
-namespace Origine;
+namespace CoproFinance;
 
 use CoproFinance\Connect\GitHubRelease;
 
@@ -56,7 +56,7 @@ final class ReleaseInstaller {
 
     public function apply(Store $s,string $from,string $to,?string $backupKey,bool $scheduled): void {
         ensure(PHP_SAPI==='cli' && !Updates::docker() && !file_exists($this->root.'/.git')
-            && !getenv('ORIGINE_APP'),'Seule une installation classique du ZIP peut être modifiée.',403);
+            && !Environment::get('APP'),'Seule une installation classique du ZIP peut être modifiée.',403);
         ensure(ConnectPlugin::release($from)!==null && ConnectPlugin::release($to)!==null
             && version_compare($to,$from,'>') && (!$scheduled || Updates::compatible($from,$to)),'Version non applicable.');
         $marker=$this->root.'/.copro-updating';

@@ -1,5 +1,5 @@
 <?php
-namespace Origine;
+namespace CoproFinance;
 $a=new Portal($s,$admin);
 $c=new Portal($s,$editor);
 $r=new Portal($s,$reader);

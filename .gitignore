@@ -16,6 +16,8 @@
 /config/installation.key
 /config/.connect/
 .env*
+!/.env.example
+!/.env.mariadb.example
 *.sqlite*
 *.db*
 *.pdf

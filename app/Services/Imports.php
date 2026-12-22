@@ -1,6 +1,6 @@
 <?php
 declare(strict_types=1);
-namespace Origine;
+namespace CoproFinance;
 
 final class Imports {
     public static function prepare(Portal $portal,string $year,string $path,array $p,bool $apply=false): array {

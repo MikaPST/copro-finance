@@ -1,12 +1,12 @@
 <?php
 declare(strict_types=1);
-namespace Origine;
+namespace CoproFinance;
 
 /** Identité de l'installation. Aucun justificatif, compte ou paramètre privé n'est exposé. */
 final class Branding {
-    public const DEFAULTS=['name'=>'Copro Finance','residence'=>'Ma copropriété','logo'=>'','theme'=>'origine','rev'=>0];
+    public const DEFAULTS=['name'=>'Copro Finance','residence'=>'Ma copropriété','logo'=>'','theme'=>'foret','rev'=>0];
     private const THEMES=[
-        'origine'=>['#103F36','#146656','#DFB584'],'ocean'=>['#123951','#135C79','#87D6E4'],
+        'foret'=>['#103F36','#146656','#DFB584'],'ocean'=>['#123951','#135C79','#87D6E4'],
         'lavande'=>['#3F315F','#685094','#CCB2F3'],'terracotta'=>['#5B302A','#914934','#F4B586'],
         'ardoise'=>['#233342','#40576E','#B6CBD9']
     ];
@@ -17,6 +17,7 @@ final class Branding {
         if (!is_file($path) || is_link($path) || filesize($path)>750000) return;
         try {
             $b=decode((string)file_get_contents($path));
+            if (is_array($b) && ($b['theme']??null)==='origine') $b['theme']='foret';
             if (is_array($b) && is_int($b['rev']??null) && is_string($b['theme']??null) && isset(self::THEMES[$b['theme']])
                 && is_string($b['logo']??null) && ($b['logo']==='' || str_starts_with($b['logo'],'data:image/png;base64,'))) {
                 self::$brand=['name'=>self::text($b['name']??null,40),'residence'=>self::text($b['residence']??null,60),
@@ -64,6 +65,7 @@ final class Branding {
         $name=self::text($p['name']??null,40);
         $residence=self::text($p['residence']??null,60);
         $theme=$p['theme']??null;
+        if ($theme==='origine') $theme='foret';
         ensure(is_string($theme) && isset(self::THEMES[$theme]),'Thème inconnu.');
         $newLogo=isset($p['logo'])?self::image($p['logo']):null;
         $path=$s->root.'/branding.json';

@@ -1,6 +1,6 @@
 <?php
 declare(strict_types=1);
-namespace Origine;
+namespace CoproFinance;
 
 /** Le compte administrateur pilote l'accès. Le client MCP ne reçoit jamais la session du site. */
 final class McpAccess {

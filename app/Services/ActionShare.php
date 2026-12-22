@@ -1,6 +1,6 @@
 <?php
 declare(strict_types=1);
-namespace Origine;
+namespace CoproFinance;
 
 /** Un lien révocable par exercice. Le lecteur ne voit jamais une fiche du Conseil. */
 final class ActionShare {

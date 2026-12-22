@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
-use Origine\{Access,Api,LocalAccounts,LocalAuth,Portal,Problem,Store};
-use function Origine\{configuration,ensure,encode};
+use CoproFinance\{Access,Api,LocalAccounts,LocalAuth,Portal,Problem,Store};
+use function CoproFinance\{configuration,ensure,encode};
 
 ini_set('display_errors','0');
 ob_start();
@@ -18,7 +18,9 @@ function finance_headers(): void {
 }
 finance_headers();
 // Garder le verrou partagé jusqu’à la fin de la requête, avant tout chargement du portail.
-if (getenv('ORIGINE_DOCKER')!=='1') {
+$appPath=getenv('COPRO_FINANCE_APP') ?: getenv('ORIGINE_APP') ?: dirname(__DIR__).'/app';
+require_once $appPath.'/Services/Environment.php';
+if (CoproFinance\Environment::get('DOCKER')!=='1') {
     $gate=dirname(__DIR__).'/app/update.lock';
     $financeGate=@fopen($gate,'rb');
     if (!$financeGate || !flock($financeGate,LOCK_SH|LOCK_NB) || is_file(dirname(__DIR__).'/.copro-updating')) {
@@ -28,9 +30,9 @@ if (getenv('ORIGINE_DOCKER')!=='1') {
     }
 }
 try {
-    require (getenv('ORIGINE_APP') ?: dirname(__DIR__).'/app').'/bootstrap.php';
-    if (!is_file(Origine\Installer::path())) {
-        Origine\Installer::serve();
+    require $appPath.'/bootstrap.php';
+    if (!is_file(CoproFinance\Installer::path())) {
+        CoproFinance\Installer::serve();
         exit;
     }
     $financeConfig=configuration();
@@ -43,21 +45,21 @@ try {
     } elseif (preg_match('/^Bearer\s+ofr_/i',$financeBearer)) {
         throw new Problem(403,'Jeton réservé à la lecture MCP');
     }
-    if ($financeAction==='publicActions') Origine\ActionShare::serve($financeConfig);
+    if ($financeAction==='publicActions') CoproFinance\ActionShare::serve($financeConfig);
     $financeMode=Access::mode($financeConfig);
-    if ($financeAction==='mcp') Origine\McpServer::serve($financeConfig,$financeBearer);
+    if ($financeAction==='mcp') CoproFinance\McpServer::serve($financeConfig,$financeBearer);
     Access::localOrigin($financeConfig);
     $financeStore=new Store($financeConfig['storage'],database:$financeConfig['database']??null);
     $financeAccounts=$financeMode==='local'?new LocalAccounts($financeStore):null;
-    $financeAuth=$financeAccounts?new LocalAuth($financeStore,$financeAccounts):new Origine\OidcAuth($financeStore);
+    $financeAuth=$financeAccounts?new LocalAuth($financeStore,$financeAccounts):new CoproFinance\OidcAuth($financeStore);
     $financeUser=$financeAuth->current($financeConfig,$financeAction);
     if ($financeAction==='') {
         ensure($_SERVER['REQUEST_METHOD']==='GET','Méthode interdite',405);
         header('Content-Type: text/html; charset=UTF-8');
-        require (getenv('ORIGINE_APP') ?: dirname(__DIR__).'/app').($financeUser->syndic?'/Views/syndic.php':'/Views/shell.php');
+        require $appPath.($financeUser->syndic?'/Views/syndic.php':'/Views/shell.php');
     } else {
         $financeApi=new Api(new Portal($financeStore,$financeUser),$financeConfig,$financeAccounts,
-            $financeAuth instanceof Origine\OidcAuth ? $financeAuth : null);
+            $financeAuth instanceof CoproFinance\OidcAuth ? $financeAuth : null);
         $financeResult=$financeApi->dispatch($financeAction);
         header('Content-Type: application/json; charset=UTF-8');
         echo encode($financeResult);

@@ -1,6 +1,6 @@
 <?php
 declare(strict_types=1);
-namespace Origine;
+namespace CoproFinance;
 if (PHP_SAPI!=='cli') exit(1);
 require_once dirname(__DIR__).'/app/bootstrap.php';
 
@@ -20,9 +20,9 @@ require_once dirname(__DIR__).'/app/bootstrap.php';
         $db=new Store($dir,true);
         $db->installSchema();
         $admin=new Portal($db,new Identity(1,['administrator']));
-        $cs=new Portal($db,new Identity(2,['origine_conseil_syndical']));
-        $reader=new Portal($db,new Identity(3,['origine_coproprietaire']));
-        $syndic=new Portal($db,new Identity(4,['origine_syndic']));
+        $cs=new Portal($db,new Identity(2,['copro_finance_conseil_syndical']));
+        $reader=new Portal($db,new Identity(3,['copro_finance_coproprietaire']));
+        $syndic=new Portal($db,new Identity(4,['copro_finance_syndic']));
         $db->tx(fn()=>$admin->create(['id'=>$year,'title'=>'Bilan fictif','start'=>'2040-10-28','end'=>'2041-09-10']));
         $formats=['tasksPdf'=>'pdf','tasksCsv'=>'csv','tasksXlsx'=>'xlsx'];
         $export=fn(Portal $portal,string $format)=>$db->tx(fn()=>Exports::generate($portal,$year,$format));

@@ -1,6 +1,6 @@
 <?php
 declare(strict_types=1);
-namespace Origine;
+namespace CoproFinance;
 
 (static function(string $root): void {
     $base=$root.'/reopening';
@@ -9,7 +9,7 @@ namespace Origine;
     $s->installSchema();
     $accounts=new LocalAccounts($s,true);
     $cfg=['auth_mode'=>'local'];
-    $roles=['administrator',Identity::COUNCIL_ROLE,Identity::COUNCIL_ROLE,'origine_coproprietaire','origine_syndic'];
+    $roles=['administrator',Identity::COUNCIL_ROLE,Identity::COUNCIL_ROLE,'copro_finance_coproprietaire','copro_finance_syndic'];
     foreach ($roles as $i=>$role) {
         $id=Identity::LOCAL_MIN+$i+1;
         $s->run('INSERT INTO accounts.users(id,name,email,role,password_hash,temporary_until) VALUES(?,?,?,?,?,0)',
@@ -89,7 +89,7 @@ namespace Origine;
     $wpSettings=ExerciseReopening::settings($wpAdmin,$first,$wp);
     ok($wpSettings['members']===[['id'=>$wpId,'name'=>'WordPress n° 309']],'annuaire limité au site WordPress actif');
     $s->tx(fn()=>ExerciseReopening::save($wpAdmin,$first,$wp,['confirm'=>true,'rev'=>$wpSettings['rev'],'members'=>[$wpId],'before'=>[]]));
-    rejects(403,fn()=>$transition(new Portal($s,new Identity($wpId,['origine_coproprietaire'],oidc:true)),$first,'Brouillon'),
+    rejects(403,fn()=>$transition(new Portal($s,new Identity($wpId,['copro_finance_coproprietaire'],oidc:true)),$first,'Brouillon'),
         'un identifiant autorisé ne suffit pas sans le rôle du conseil');
     $transition($wpMember,$first,'Brouillon');
     ok($s->year($first)['state']==='Brouillon','conseiller WordPress fictif habilité');

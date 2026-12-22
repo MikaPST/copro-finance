@@ -1,5 +1,5 @@
 <?php
-namespace Origine;
+namespace CoproFinance;
 $csv=$root.'/fixture.csv';
 $matrix=[['category','amount','version','source','date'],['Test','20,15','Initial','valeur','2040-09-10']];
 file_put_contents($csv,Sheets::csv($matrix));

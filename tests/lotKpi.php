@@ -1,6 +1,6 @@
 <?php
 declare(strict_types=1);
-namespace Origine;
+namespace CoproFinance;
 
 // Une série adoptée telle quelle, deux postes dont un à zéro et un justificatif partagé.
 (static function(): void {

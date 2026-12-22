@@ -1,3 +1,4 @@
+import {preferenceKey} from './preferences.js'
 import {bannerArt} from './section-art.js'
 import {$,api,button,canEdit,date,esc,icon,state as S,enabled} from './ui.js'
 import {accountsAdmin,setupSessionSettings} from './accounts.js'
@@ -13,7 +14,7 @@ const groups=[
  ['system','Maintenance','Mises à jour et historique','admin']
 ]
 const normalize=text=>text.normalize('NFD').replace(/\p{M}/gu,'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim()
-const key=()=> 'origine-admin-section-'+S.data.user.id
+const key=()=> preferenceKey(sessionStorage,'admin-section-'+S.data.user.id)
 function exerciseCard(){
  const e=S.data.view?.exercise
  return `<article class="admin-exercise">

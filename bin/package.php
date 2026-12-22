@@ -8,8 +8,10 @@ $dist=$root.'/dist';
 $version=require $root.'/app/version.php';
 $target=$dist.'/Copro-Finance-'.$version.'.zip';
 $dockerOnly=['Dockerfile','.dockerignore','compose.yaml','compose.mariadb.yaml','compose.image.yaml',
-    'docker/apache.conf','docker/origine.ini','docker/prepare.php','docker/health.php','docker/smoke.php'];
+    'docker/apache.conf','docker/copro-finance.ini','docker/prepare.php','docker/health.php','docker/smoke.php'];
 $files=[...$dockerOnly,'README.md','CHANGELOG.md','config/example.php',
+    'docs/badges/version.svg','docs/badges/licence.svg','docs/badges/php.svg',
+    'docs/badges/stockage.svg','docs/badges/docker.svg','docs/badges/wordpress.svg',
     'LICENSE','NOTICE.md','SECURITY.md','CONTRIBUTING.md',
     'app/Auth/SessionPolicy.php','app/Auth/OidcAuth.php','app/Auth/OidcClient.php','app/Auth/OidcFlow.php','app/Services/ConnectPlugin.php',
     'docs/docker.md','docs/wiki/README.md','docs/wiki/demarrer.md','docs/wiki/import-et-publication.md','docs/wiki/questions.md',
@@ -21,7 +23,7 @@ $files=[...$dockerOnly,'README.md','CHANGELOG.md','config/example.php',
     'docs/captures/portail/actions.png','docs/captures/portail/mobile.png','docs/captures/portail/installation.png',
     'bin/update.php','app/update.lock','app/Services/Updates.php','app/Services/ReleaseInstaller.php',
     'bin/install.php','bin/wordpress.php','app/Auth/WordPressRecovery.php','app/Http/Installer.php','app/Repositories/MariaDb.php','app/Services/MariaSnapshot.php',
-    'app/Views/brand.php','app/Views/install.php','app/Views/landscape.php','app/Services/Branding.php',
+    'app/Views/brand.php','app/Views/install.php','app/Views/landscape.php','app/Services/Branding.php','app/Services/Environment.php',
     'public/assets/branding.css','public/assets/install.css','public/assets/patrimoine.css','public/assets/meeting.css',
     'public/assets/compare.css','public/assets/review.css','public/assets/assembly.css',
     'public/assets/task-labels.css','public/assets/task-dashboard.css','public/assets/task-carry.css','public/assets/task-share.css',
@@ -59,7 +61,7 @@ foreach (['migrations/[0-9][0-9][0-9].sql','migrations/mariadb/[0-9][0-9][0-9].s
     'public/assets/fonts/LICENSE-*.txt'] as $pattern) {
     foreach (glob($root.'/'.$pattern) as $path) $files[]=str_replace('\\','/',substr($path,strlen($root)+1));
 }
-foreach (Origine\ConnectPlugin::FILES as $name) $files[]=Origine\ConnectPlugin::DIR.$name;
+foreach (CoproFinance\ConnectPlugin::FILES as $name) $files[]=CoproFinance\ConnectPlugin::DIR.$name;
 sort($files);
 if (($argv[1]??null)==='--manifest') {
     echo json_encode($files,JSON_UNESCAPED_SLASHES|JSON_THROW_ON_ERROR),"\n";
@@ -81,7 +83,7 @@ foreach ($files as $rel) {
             }
             $text=preg_replace('~AGFzbQEAAAA[A-Za-z0-9+/=]+~','',$text);
         }
-        if (preg_match('/-----BEGIN (?:[A-Z0-9 ]+ )?PRIVATE KEY-----|(?:AKIA|ASIA)[A-Z0-9]{16}|gh[pousr]_[A-Za-z0-9]{36,}|github_pat_[A-Za-z0-9_]{40,}|ofr_[a-f0-9]{64}|sk-[A-Za-z0-9_-]{40}|TEST_ORIGINE_ROOT|TEMOIN_PRIVE_SYNTHETIQUE|DB_PASSWORD\s*[,=]/',$text)) {
+        if (preg_match('/-----BEGIN (?:[A-Z0-9 ]+ )?PRIVATE KEY-----|(?:AKIA|ASIA)[A-Z0-9]{16}|gh[pousr]_[A-Za-z0-9]{36,}|github_pat_[A-Za-z0-9_]{40,}|ofr_[a-f0-9]{64}|sk-[A-Za-z0-9_-]{40}|TEST_(?:COPRO_FINANCE|ORIGINE)_ROOT|TEMOIN_PRIVE_SYNTHETIQUE|DB_PASSWORD\s*[,=]/',$text)) {
             throw new RuntimeException("Contrôle manuel requis dans $rel");
         }
     }
@@ -89,7 +91,7 @@ foreach ($files as $rel) {
 }
 if (!$zip->close()) throw new RuntimeException('Erreur ZIP');
 $plugin=$dist.'/copro-finance-connect.zip';
-if (file_put_contents($plugin,Origine\ConnectPlugin::archive())===false) throw new RuntimeException('Erreur ZIP du connecteur');
+if (file_put_contents($plugin,CoproFinance\ConnectPlugin::archive())===false) throw new RuntimeException('Erreur ZIP du connecteur');
 foreach ([$target,$plugin] as $package) {
     $sum=hash_file('sha256',$package);
     $line=$sum.'  '.basename($package)."\n";

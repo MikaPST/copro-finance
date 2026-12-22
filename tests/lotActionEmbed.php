@@ -1,6 +1,6 @@
 <?php
 declare(strict_types=1);
-namespace Origine;
+namespace CoproFinance;
 
 // Deux liens simultanés sur une base fictive pour vérifier l’association identifiant, secret et origine.
 (static function (string $root): void {
@@ -10,7 +10,7 @@ namespace Origine;
     $s->tx(fn()=>$s->schema());
     $admin=new Portal($s,new Identity(1,['administrator']));
     $other=new Portal($s,new Identity(2,['administrator']));
-    $cs=new Portal($s,new Identity(3,['origine_conseil_syndical']));
+    $cs=new Portal($s,new Identity(3,['copro_finance_conseil_syndical']));
     $first='2040-2041';
     $second='2041-2042';
     foreach ([$first,$second] as $year) {

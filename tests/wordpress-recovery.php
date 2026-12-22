@@ -1,12 +1,12 @@
 <?php
 declare(strict_types=1);
-namespace Origine;
+namespace CoproFinance;
 if(PHP_SAPI!=='cli') exit(1);
 require dirname(__DIR__).'/app/bootstrap.php';
 $dir=sys_get_temp_dir().'/cf-relink-'.identifier();
 if (!mkdir($dir,0700)) exit(2);
 $path=$dir.'/local.php';
-putenv('ORIGINE_CONFIG='.$path);
+putenv('COPRO_FINANCE_CONFIG='.$path);
 function must(bool $ok,string $label): void {
     if (!$ok) throw new \RuntimeException($label);
     echo 'OK · '.$label.PHP_EOL;

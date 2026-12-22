@@ -1,6 +1,7 @@
 <?php
 declare(strict_types=1);
-namespace Origine;
+namespace CoproFinance;
+use CoproFinance\Connect\ProfileIds;
 
 /** Les identités sont exclues des sauvegardes d'exercices. Les trois tables de comptes
  * participent à la transaction de l'audit et des révocations, via ATTACH sur SQLite. */
@@ -46,6 +47,7 @@ final class LocalAccounts {
         $name=trim(plain($input['name']??null,400));
         $email=strtolower(trim(plain($input['email']??null,254)));
         $role=$input['role']??null;
+        if (is_string($role)) $role=ProfileIds::current($role);
         ensure(mb_strlen($name)<=100 && !preg_match('/[\r\n\t]/',$name),'Nom invalide ou trop long.');
         ensure((bool)filter_var($email,FILTER_VALIDATE_EMAIL),'Vérifiez l’adresse e-mail.');
         ensure(is_string($role) && isset(Identity::ROLE_LABELS[$role]),'Profil inconnu.');
@@ -90,7 +92,9 @@ final class LocalAccounts {
     }
 
     public function user(int $id): ?array {
-        return $this->s->one('SELECT id,name,email,role,enabled,rev,temporary_until FROM accounts.users WHERE id=?',[$id]);
+        $user=$this->s->one('SELECT id,name,email,role,enabled,rev,temporary_until FROM accounts.users WHERE id=?',[$id]);
+        if ($user) $user['role']=ProfileIds::current($user['role']);
+        return $user;
     }
 
     public static function identity(array $row): Identity {
@@ -101,6 +105,7 @@ final class LocalAccounts {
     private function users(): array {
         $users=$this->s->all('SELECT id,name,email,role,enabled,rev,temporary_until FROM accounts.users ORDER BY name COLLATE NOCASE,email');
         foreach ($users as &$user) {
+            $user['role']=ProfileIds::current($user['role']);
             $user['enabled']=(bool)$user['enabled'];
             $user['mustChange']=$user['temporary_until']!==0;
             unset($user['temporary_until']);
@@ -110,7 +115,7 @@ final class LocalAccounts {
 
     public function recipients(): array {
         return $this->s->all("SELECT id,email FROM accounts.users WHERE enabled=1 AND temporary_until=0
-            AND role IN ('administrator','origine_conseil_syndical')");
+            AND role IN ('administrator',?,?)",[ProfileIds::COUNCIL,ProfileIds::previous(ProfileIds::COUNCIL)]);
     }
 
     /** Un quota partagé par adresse IP et un autre par identifiant, même si ce dernier est inconnu. */

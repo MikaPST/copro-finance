@@ -1,3 +1,4 @@
+import {preferenceKey} from './preferences.js'
 import {$,$$,state as S,rows,api,esc,button,field,modal,notify,choices,date,empty,canEdit,enabled,icon} from './ui.js'
 import {meetingPage,mountMeeting} from './meeting.js'
 import {reviewWorkspace,mountReview,reviewDraft} from './review-workspace.js'
@@ -112,7 +113,7 @@ function review(){
   topics.map((q,i)=>analysisCard(q,i,documents)).join(''))
  const scope=S.data.user.id+'-'+S.id
  if(filters.scope!==scope){
-  Object.assign(filters,{scope,q:'',category:'',status:sessionStorage.getItem('origine-status-'+scope)||''})
+  Object.assign(filters,{scope,q:'',category:'',status:sessionStorage.getItem(preferenceKey(sessionStorage,'status-'+scope))||''})
  }
  if(S.page==='question'){
   const categories=[...new Set(topics.map(q=>q.category).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'fr'))
@@ -155,7 +156,7 @@ function meetingSupport(initial){
 function filter(){
  if(!$('#search'))return
  Object.assign(filters,{q:$('#search').value.toLowerCase(),category:$('#category').value,status:$('#status').value})
- sessionStorage.setItem('origine-status-'+filters.scope,filters.status)
+ sessionStorage.setItem(preferenceKey(sessionStorage,'status-'+filters.scope),filters.status)
  const topics=questions()
  let n=0,done=0
  for(const el of $$('.topic')){

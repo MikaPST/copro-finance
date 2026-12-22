@@ -1,15 +1,15 @@
 import {$,api,button,choices,esc,icon,modal,notify,state as S} from './ui.js'
 
 const mcpConsequence=role=>role==='administrator'?' Ses éventuels accès MCP et les autorisations accordées aux membres du conseil seront révoqués.':
- role==='origine_conseil_syndical'?' Son éventuelle autorisation MCP sera révoquée.':''
+ role==='copro_finance_conseil_syndical'?' Son éventuelle autorisation MCP sera révoquée.':''
 const modes={
  local:['Comptes locaux','Créez les comptes et attribuez les profils directement dans cette application.','Les membres se connectent au portail avec leur adresse e-mail et leur mot de passe.'],
  wordpress_oidc:['Copro Finance Connect','Associez vos rôles WordPress aux profils du portail et gérez les exceptions compte par compte.','Copro Finance et WordPress peuvent utiliser deux hébergements distincts.'],
 }
 const roles=[
- ['origine_coproprietaire','Copropriétaire','Consulte les exercices publiés et les documents partagés.'],
- ['origine_conseil_syndical','Conseil syndical','Prépare les exercices, gère les pièces et suit les échanges du Conseil.'],
- ['origine_syndic','Syndic','Consulte les questions qui lui sont transmises et y répond dans un espace dédié.'],
+ ['copro_finance_coproprietaire','Copropriétaire','Consulte les exercices publiés et les documents partagés.'],
+ ['copro_finance_conseil_syndical','Conseil syndical','Prépare les exercices, gère les pièces et suit les échanges du Conseil.'],
+ ['copro_finance_syndic','Syndic','Consulte les questions qui lui sont transmises et y répond dans un espace dédié.'],
  ['administrator','Administrateur','Gère tous les exercices, les publications, les réglages et les comptes de la résidence.']
 ]
 const profile=key=>roles.find(([value])=>key===value)
@@ -489,7 +489,7 @@ async function wordpressAccess(initial='roles'){
     <button class="wp-count" type="button" data-subscribers aria-label="Voir les comptes du rôle subscriber">Voir ${counts(r.count)}</button>
     <div data-gate>${subscriberControl(r)}</div></li>`
    const locked=r.lock==='admin'?'Sur la fiche WordPress':r.lock==='default'?'Rôle par défaut protégé':''
-   const available=roles.filter(([key])=>key!=='administrator'&&(!r.dedicated||r.slug===key))
+   const available=roles.filter(([key])=>key!=='administrator'&&(!r.dedicated||(r.dedicatedProfile||r.slug)===key))
    const next=pending.get(r.slug)??r.profile
    return `<li class="wp-grid">${roleLabel(r)}<span class="wp-count">${counts(r.count)}</span>
     ${locked&&!r.profile?`<small class="wp-lock">${icon('lock')}${locked}</small>`:
@@ -513,7 +513,7 @@ async function wordpressAccess(initial='roles'){
    find('[data-gate]').onclick=e=>{
     if(!e.target.closest('[data-subscriber]'))return
     if(pending.has('subscriber'))pending.delete('subscriber')
-    else pending.set('subscriber',subscriber.profile?'':'origine_coproprietaire')
+    else pending.set('subscriber',subscriber.profile?'':'copro_finance_coproprietaire')
     find('[data-gate]').innerHTML=subscriberControl(subscriber)
     find('[data-subscriber]').focus()
     message('')
@@ -587,7 +587,7 @@ async function wordpressAccess(initial='roles'){
   message('')
   const {changes,member,exclude,review}=result
   form.onsubmit=e=>e.preventDefault()
-  const unlocking=changes?.some(r=>r.slug==='subscriber'&&r.next==='origine_coproprietaire')
+  const unlocking=changes?.some(r=>r.slug==='subscriber'&&r.next==='copro_finance_coproprietaire')
   const confirmUnlock=changes?.length>1?`Confirmer les ${changes.length} changements`:'Confirmer le déblocage'
   const action=unlocking?confirmUnlock:changes?'Appliquer les règles':exclude?'Confirmer l’exclusion':'Lever l’exclusion'
   body.innerHTML=`${changes?`<h3>Vérifiez les correspondances</h3>

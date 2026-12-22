@@ -1,6 +1,6 @@
 <?php
 declare(strict_types=1);
-namespace Origine;
+namespace CoproFinance;
 
 (static function(string $root): void {
     $base=$root.'/mcp-entries';
@@ -8,7 +8,7 @@ namespace Origine;
     $s=new Store($base,true); $s->installSchema();
     $accounts=new LocalAccounts($s,true);
     $ids=[Identity::LOCAL_MIN+1,Identity::LOCAL_MIN+2,Identity::LOCAL_MIN+3,Identity::LOCAL_MIN+4,Identity::LOCAL_MIN+5];
-    $roles=['administrator',Identity::COUNCIL_ROLE,Identity::COUNCIL_ROLE,'origine_coproprietaire','origine_syndic'];
+    $roles=['administrator',Identity::COUNCIL_ROLE,Identity::COUNCIL_ROLE,'copro_finance_coproprietaire','copro_finance_syndic'];
     foreach($ids as $i=>$id){
         $s->run('INSERT INTO accounts.users(id,name,email,role,password_hash,temporary_until) VALUES(?,?,?,?,?,0)',[$id,'Fictif'.$i,'m'.$i.'@example.invalid',$roles[$i],'inutilisé']);
         $portals[$i]=new Portal($s,LocalAccounts::identity($accounts->user($id)));

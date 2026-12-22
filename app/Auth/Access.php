@@ -1,6 +1,6 @@
 <?php
 declare(strict_types=1);
-namespace Origine;
+namespace CoproFinance;
 
 /** Un seul fournisseur choisi dans la configuration privée, jamais par un paramètre HTTP. */
 final class Access {
@@ -18,7 +18,7 @@ final class Access {
         $loopback=PHP_SAPI==='cli-server' && ($_SERVER['REMOTE_ADDR']??'')==='127.0.0.1'
             && ($_SERVER['SERVER_NAME']??'')==='127.0.0.1'
             && $origin==='http://127.0.0.1:'.($_SERVER['SERVER_PORT']??'');
-        if (Installer::dockerLoopback()) $loopback=$origin===getenv('ORIGINE_PORTAL');
+        if (Installer::dockerLoopback()) $loopback=$origin===Environment::get('PORTAL');
         ensure($loopback || (is_string($origin) && preg_match('~^https://[a-z0-9.-]+$~iD',$origin)===1
             && in_array(strtolower($_SERVER['HTTPS']??''),['on','1'],true)),'Portail HTTPS requis',403);
         ensure(strtolower($_SERVER['HTTP_HOST']??'')===strtolower(explode('://',$origin,2)[1]),'Hôte du portail incorrect',403);

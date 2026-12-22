@@ -1,5 +1,5 @@
 <?php
-namespace Origine;
+namespace CoproFinance;
 $dates=[
     ['id'=>'2041-2042','start'=>'2041-10-01','end'=>'2042-09-30'],
     ['id'=>'2040-2041','start'=>'2040-10-01','end'=>'2041-09-30']

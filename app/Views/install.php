@@ -199,7 +199,7 @@ $secret = static function(string $name, string $label, string $autocomplete = 'o
          </button>
         </div>
         <p id="oidc-address-help">Utilisez l’adresse publique de WordPress, sans <code>/wp-admin</code>.</p>
-        <p id="oidc-zip-info">Version <?= $escape(\Origine\ConnectPlugin::VERSION) ?> · Les deux adresses sont préremplies dans le ZIP, sans aucun secret.</p>
+        <p id="oidc-zip-info">Version <?= $escape(\CoproFinance\ConnectPlugin::VERSION) ?> · Les deux adresses sont préremplies dans le ZIP, sans aucun secret.</p>
         <p id="oidc-download-status" role="status"></p>
         <details>
          <summary>Vous avez déjà le ZIP standard ?</summary>
@@ -338,10 +338,10 @@ $secret = static function(string $name, string $label, string $autocomplete = 'o
     <p>Ouvrez le fichier de votre installation et copiez la ligne qu’il contient.</p>
     <?php if ($fixed!=='mariadb'): ?><code>var/docker-sqlite/installation</code><?php endif ?>
     <?php if ($fixed!=='sqlite'): ?><code>var/docker-mariadb/installation</code><?php endif ?>
-    <p>Si vous avez défini <code>ORIGINE_SECRETS_DIR</code>, remplacez <code>var</code> par ce dossier.</p>
+    <p>Si vous avez défini <code>COPRO_FINANCE_SECRETS_DIR</code>, remplacez <code>var</code> par ce dossier.</p>
    <?php elseif ($setup['externalKey']): ?>
     <h3>Code fourni par l’hébergement</h3>
-    <p>Demandez à la personne qui gère le serveur de consulter le fichier privé défini par <code>ORIGINE_INSTALL_TOKEN_FILE</code>.</p>
+    <p>Demandez à la personne qui gère le serveur de consulter le fichier privé défini par <code>COPRO_FINANCE_INSTALL_TOKEN_FILE</code>.</p>
    <?php elseif ($setup['desktop']): ?>
     <h3>Sur ce PC</h3>
     <p>Dans le dossier de l’application, ouvrez ce fichier avec le Bloc-notes.</p>

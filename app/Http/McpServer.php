@@ -1,6 +1,6 @@
 <?php
 declare(strict_types=1);
-namespace Origine;
+namespace CoproFinance;
 
 /** Transport Streamable HTTP sans état. Aucun aiguillage vers les actions de l'interface web. */
 final class McpServer {

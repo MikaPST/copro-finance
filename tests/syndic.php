@@ -1,6 +1,6 @@
 <?php
 declare(strict_types=1);
-namespace Origine;
+namespace CoproFinance;
 
 if (PHP_SAPI!=='cli') exit(1);
 ini_set('zend.exception_ignore_args','1');
@@ -25,14 +25,14 @@ function runSyndicChecks(string $root): void {
     $store=new Store($root,true);
     $store->tx(fn()=>$store->schema());
     $admin=new Portal($store,new Identity(Identity::LOCAL_MIN+1,['administrator'],'Admin de test',local:true));
-    $editor=new Portal($store,new Identity(Identity::LOCAL_MIN+2,['origine_conseil_syndical'],'Conseil de test',local:true));
-    $reader=new Portal($store,new Identity(Identity::LOCAL_MIN+3,['origine_coproprietaire'],local:true));
-    $syndic=new Portal($store,new Identity(Identity::LOCAL_MIN+4,['origine_syndic'],'Syndic de test',local:true));
+    $editor=new Portal($store,new Identity(Identity::LOCAL_MIN+2,['copro_finance_conseil_syndical'],'Conseil de test',local:true));
+    $reader=new Portal($store,new Identity(Identity::LOCAL_MIN+3,['copro_finance_coproprietaire'],local:true));
+    $syndic=new Portal($store,new Identity(Identity::LOCAL_MIN+4,['copro_finance_syndic'],'Syndic de test',local:true));
     syndicCheck($syndic->user->syndic && !$syndic->user->edit && !$syndic->user->admin,'rôle réservé au syndic');
-    foreach (['administrator','contributor','origine_conseil_syndical','subscriber','origine_coproprietaire','autre_rôle'] as $role) {
-        syndicRejects(403,fn()=>new Identity(4,['origine_syndic',$role]),'rôle mixte refusé · '.$role);
+    foreach (['administrator','contributor','copro_finance_conseil_syndical','subscriber','copro_finance_coproprietaire','autre_rôle'] as $role) {
+        syndicRejects(403,fn()=>new Identity(4,['copro_finance_syndic',$role]),'rôle mixte refusé · '.$role);
     }
-    $_COOKIE['__Host-OrigineFinance']=bin2hex(random_bytes(32));
+    $_COOKIE['__Host-CoproFinance']=bin2hex(random_bytes(32));
     $config=['auth_mode'=>'local','portal'=>'https://finance.example.test'];
     $api=new Api($syndic,$config);
     $boardApi=new Api($editor,$config);

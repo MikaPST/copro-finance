@@ -1,13 +1,13 @@
 <?php
 declare(strict_types=1);
-namespace Origine;
+namespace CoproFinance;
 
 /** Uniquement le connecteur livré avec cette version et deux adresses publiques. */
 final class ConnectPlugin {
-    public const VERSION='1.3.0';
+    public const VERSION='1.4.0';
     public const DIR='wordpress-integration/copro-finance-connect/';
     public const FILES=[
-        'copro-finance-connect.php','LICENSE.txt','admin.css','admin.js','includes/Access.php',
+        'copro-finance-connect.php','LICENSE.txt','admin.css','admin.js','includes/Access.php','includes/ProfileIds.php',
         'includes/Admin.php','includes/Grants.php','includes/Link.php',
         'includes/Provider.php','includes/RoleDirectory.php','includes/settings.php',
         'includes/GitHubRelease.php','includes/Updates.php',

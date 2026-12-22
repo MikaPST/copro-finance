@@ -1,6 +1,6 @@
 <?php
 declare(strict_types=1);
-namespace Origine;
+namespace CoproFinance;
 
 // Brouillons personnels avec des octets fictifs. L'état comptable doit rester stable.
 (static function (string $dir): void {
@@ -9,7 +9,7 @@ namespace Origine;
     $s->installSchema();
     $s->db->exec("DROP TABLE review_drafts; DELETE FROM schema_migrations WHERE version='017.sql'");
     $admin=new Portal($s,new Identity(1,['administrator']));
-    $cs=new Portal($s,new Identity(2,['origine_conseil_syndical']));
+    $cs=new Portal($s,new Identity(2,['copro_finance_conseil_syndical']));
     $year='2040-2041';
     $next='2041-2042';
     foreach ([$year,$next] as $id) {
@@ -33,7 +33,7 @@ namespace Origine;
     ok(!$probe($cs)&&$run($load)===$empty&&!$s->hasTable('review_drafts'),'une lecture avant migration 017 ne crée rien');
     ok($list()===$noList&&!$s->hasTable('review_drafts')&&!file_exists($dir.'/.review-index.key'),
         'liste vide avant migration sans création de table ou de clé');
-    foreach (['origine_coproprietaire','origine_syndic'] as $role) {
+    foreach (['copro_finance_coproprietaire','copro_finance_syndic'] as $role) {
         $public=new Portal($s,new Identity(3,[$role]));
         foreach ([$load,$save,$withSummary] as $payload) rejects(403,fn()=>$run($payload,$public),'relecture privée interdite au profil '.$role);
         rejects(403,fn()=>$list($public),'liste privée interdite au profil '.$role);
@@ -53,7 +53,7 @@ namespace Origine;
     ok($initial===($empty+['summaryKey'=>$key,'hasSummary'=>false])&&strlen(base64_decode($key,true))===32&&
        base64_decode($key,true)!==file_get_contents($dir.'/.review-index.key')&&!$s->hasTable('review_drafts'),
         'avant la première sauvegarde, clé dédiée de 32 octets distincte du secret privé');
-    ok($key===$run($withSummary,new Portal($s,new Identity(2,['origine_conseil_syndical'])))['summaryKey']
+    ok($key===$run($withSummary,new Portal($s,new Identity(2,['copro_finance_conseil_syndical'])))['summaryKey']
        &&$key!==$run($withSummary,$admin)['summaryKey']&&$key!==$run($withSummary,null,$next)['summaryKey'],
         'clé stable après reconnexion et différente pour un autre compte ou exercice');
     $first=$run($save);

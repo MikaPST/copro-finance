@@ -1,6 +1,6 @@
 <?php
 declare(strict_types=1);
-namespace Origine;
+namespace CoproFinance;
 
 if (PHP_SAPI!=='cli') exit(1);
 require dirname(__DIR__).'/app/bootstrap.php';
@@ -143,8 +143,8 @@ foreach ([[0,$sub,'mcp'],[Identity::LOCAL_MIN,$sub,'mcp'],[21,'?','reminder'],[2
     denied(403,fn()=>$client->membership(...$params),'Demande d’habilitation incorrecte');
 }
 $directoryChange=fn(array $entry)=>$client->directory($token,['op'=>'rules','revision'=>$state,'changes'=>[$entry+['slug'=>'subscriber']]]);
-foreach ([['profile'=>'origine_coproprietaire'],['profile'=>'origine_coproprietaire','unlock'=>'true'],
-    ['profile'=>'origine_syndic','unlock'=>true],['profile'=>'origine_conseil_syndical','unlock'=>true],
+foreach ([['profile'=>'copro_finance_coproprietaire'],['profile'=>'copro_finance_coproprietaire','unlock'=>'true'],
+    ['profile'=>'copro_finance_syndic','unlock'=>true],['profile'=>'copro_finance_conseil_syndical','unlock'=>true],
     ['profile'=>'administrator','unlock'=>true]] as $attempt) {
     denied(422,fn()=>$directoryChange($attempt),'Abonné protégé dès le portail');
 }
@@ -181,10 +181,11 @@ foreach ($calls as $i=>$call) {
     };
     if ($form===null) {
         check(!isset($opts[CURLOPT_POSTFIELDS]) && $headers===($i===4?['Authorization: Bearer '.$token,
-            'Accept: application/json']:['Accept: application/json']),'GET et restriction du Bearer à UserInfo');
+            'Accept: application/json','X-Copro-Finance-Profiles: 2']:['Accept: application/json']),'GET et restriction du Bearer à UserInfo');
     } else {
         parse_str($opts[CURLOPT_POSTFIELDS],$sent);
         check($sent===$form && $opts[CURLOPT_POST]===true && $headers===[$basic,'Accept: application/json',
+            ...($i===5 || $i===6?['X-Copro-Finance-Profiles: 2']:[]),
             'Content-Type: application/x-www-form-urlencoded'],'Formulaire exact et authentification Basic');
     }
 }
@@ -266,6 +267,10 @@ foreach ([['wp_id'=>0],['wp_id'=>Identity::LOCAL_MIN],['wp_id'=>'21'],['name'=>'
 foreach (array_keys(Identity::ROLE_LABELS) as $role) {
     $answers['userinfo']=array_replace($profile,['copro_role'=>$role]);
     check($refresh()===$answers['userinfo'],'Rôle · '.$role);
+    $current=$answers['userinfo'];
+    $answers['userinfo']['copro_role']=\CoproFinance\Connect\ProfileIds::previous($role);
+    check($refresh()===$current,'Ancienne extension · profil normalisé sans modifier les droits');
+    $answers['userinfo']=$current;
     $answers['membership']=['copro_role'=>$role,'email'=>$email,'version'=>$version]+$admin;
     if ($role!=='administrator') denied(403,$mcp,'MCP historique réservé aux administrateurs');
     if ($role!==Identity::COUNCIL_ROLE) denied(403,$councilMcp,'Délégation réservée aux conseillers');

@@ -1,3 +1,4 @@
+import {preferenceKey} from './preferences.js'
 import {$,$$,state as S,api,esc,icon,button,modal,notify,choices,empty,canEdit,enabled,accountLinks} from './ui.js'
 import {dashboard} from './dashboard.js'
 import {openNewExercise,exercises,filterYears,transition,deleteExercise,reopenAccess} from './exercise.js'
@@ -17,7 +18,7 @@ const preferences=[
  ['density','Densité',[['auto','Confortable'],['compact','Compacte']]]
 ]
 for(const [name,,options] of preferences){
- const current=localStorage.getItem('origine-'+name)
+ const current=localStorage.getItem(preferenceKey(localStorage,name))
  document.documentElement.dataset[name]=options.some(([value])=>value===current)?current:options[0][0]
 }
 function appearance(){
@@ -30,7 +31,7 @@ function appearance(){
  </fieldset>`).join('')
  modal('Apparence',`<div class="appearance-settings">${groups}</div>`,values=>{
   for(const [name] of preferences){
-   localStorage.setItem('origine-'+name,values[name])
+   localStorage.setItem(preferenceKey(localStorage,name),values[name])
    document.documentElement.dataset[name]=values[name]
   }
  })
@@ -93,13 +94,13 @@ async function load(id=S.id){
  try{
   S.data=await api('state')
   if(!id){
-   const last=sessionStorage.getItem('origine-year-'+S.data.user.id)
+   const last=sessionStorage.getItem(preferenceKey(sessionStorage,'year-'+S.data.user.id))
    if(last&&last!==S.data.view?.exercise.id&&S.data.years.some(e=>e.id===last)){
     S.id=last;S.data=await api('state')
    }
   }
   S.id=S.data.view?.exercise.id||''
-  sessionStorage.setItem('origine-year-'+S.data.user.id,S.id)
+  sessionStorage.setItem(preferenceKey(sessionStorage,'year-'+S.data.user.id),S.id)
   history.replaceState(null,'',location.pathname+(S.id?'?exercise='+encodeURIComponent(S.id):'')+location.hash)
   $('#sync').textContent=S.data.user.edit?'Enregistré':'Lecture seule'
   render()

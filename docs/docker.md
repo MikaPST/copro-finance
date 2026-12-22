@@ -4,25 +4,41 @@ Le registre public [GitHub Container Registry](https://github.com/MikaPST/copro-
 
 ## Utiliser une image déjà construite
 
-L’étiquette `1.2.0` fixe la version exacte, `1.2` suit les correctifs de cette série et `latest` suit les versions stables. Pour la production, préférez une version précise ou une empreinte vérifiée. Le téléchargement est public.
+L’étiquette `1.3.0` fixe la version exacte, `1.3` suit les correctifs de cette série et `latest` suit les versions stables. Pour la production, préférez une version précise ou une empreinte vérifiée. Le téléchargement est public.
 
 ```sh
-docker pull ghcr.io/mikapst/copro-finance:1.2.0
+docker pull ghcr.io/mikapst/copro-finance:1.3.0
 ```
 
-Sur une machine isolée, récupérez `Copro-Finance-Image-Linux-amd64-1.2.0.tar.gz`, son fichier `.sha256` et le ou les fichiers Compose depuis la [livraison](https://github.com/MikaPST/copro-finance/releases/tag/v1.2.0). Vérifiez aussi l’empreinte des fichiers Compose. Sur la machine cible, chargez l’image puis utilisez son nom local à chaque commande.
+Sur une machine isolée, récupérez `Copro-Finance-Image-Linux-amd64-1.3.0.tar.gz`, son fichier `.sha256` et le ou les fichiers Compose depuis la [livraison](https://github.com/MikaPST/copro-finance/releases/tag/v1.3.0). Vérifiez aussi l’empreinte des fichiers Compose. Sur la machine cible, chargez l’image puis utilisez son nom local à chaque commande.
 
 ```sh
-sha256sum --check Copro-Finance-Image-Linux-amd64-1.2.0.tar.gz.sha256 &&
-docker image load -i Copro-Finance-Image-Linux-amd64-1.2.0.tar.gz
-export COPRO_FINANCE_IMAGE=copro-finance:1.2.0
+sha256sum --check Copro-Finance-Image-Linux-amd64-1.3.0.tar.gz.sha256 &&
+docker image load -i Copro-Finance-Image-Linux-amd64-1.3.0.tar.gz
+export COPRO_FINANCE_IMAGE=copro-finance:1.3.0
 ```
 
-Pour cette variante, sautez les téléchargements et remplacez le nom complet du registre par `copro-finance:1.2.0` dans la commande de préparation. MariaDB nécessite également la présence de l’image `mariadb:11.4`.
+Pour cette variante, sautez les téléchargements et remplacez le nom complet du registre par `copro-finance:1.3.0` dans la commande de préparation. MariaDB nécessite également la présence de l’image `mariadb:11.4`.
 
 ## Choisir le mode de stockage
 
 **SQLite** convient à un usage courant avec un seul service web et un volume sur disque local. **MariaDB** est conseillé pour les saisies simultanées fréquentes. Le fichier complémentaire ajoute un service de base de données sur un réseau interne. La configuration Compose sélectionne le moteur dans l’assistant. Changer de moteur requiert le transfert des données.
+
+## Choisir un modèle pour le fichier .env
+
+Le [démarrage rapide](../README.md#docker) télécharge les fichiers Compose et le modèle correspondant. Dans le dépôt, copiez simplement `.env.example` pour SQLite ou `.env.mariadb.example` pour MariaDB dans un nouveau fichier `.env` à la racine. Le champ `COMPOSE_FILE` sélectionne les services. Vérifiez votre choix avec `docker compose config --services`. Vous devez voir `web` pour SQLite, et `web` ainsi que `db` pour MariaDB.
+
+| Réglage | Utilisation |
+|---|---|
+| `COPRO_FINANCE_IMAGE` | Image et version du portail |
+| `COPRO_FINANCE_PORT` | Port local, par défaut 8080 |
+| `COPRO_FINANCE_PORTAL` et `COPRO_FINANCE_PROXY_CIDR` | Adresse HTTPS et mandataire autorisé |
+| `COPRO_FINANCE_DB_NAME` et `COPRO_FINANCE_DB_USER` | Base et compte applicatif de MariaDB, définis avant l’initialisation |
+| `COPRO_FINANCE_SECRETS_DIR` | Dossier privé de l’hôte, par défaut `./var`. En cas de changement, adaptez également le chemin à gauche de `:/secrets` dans la commande de préparation. |
+
+Le dossier `docker-mariadb` contient le fichier `application`, monté en lecture seule sur les deux services, et `root`, réservé à la base. Le serveur de base de données écoute sur le réseau interne à l’adresse `db:3306`. Ne collez jamais de mot de passe dans les modèles et n’envoyez ni `.env` ni le contenu de `var/` sur GitHub.
+
+Les deux parcours ci-dessous emploient directement les fichiers de la livraison. Ils fonctionnent également sans modèle `.env`.
 
 ## Préparer les secrets sans PHP local
 
@@ -31,11 +47,11 @@ Les deux parcours ci-dessous partent d’un **dossier neuf** sur Linux. L’imag
 ## SQLite avec Compose
 
 ```sh
-docker pull ghcr.io/mikapst/copro-finance:1.2.0
-curl -fLO https://github.com/MikaPST/copro-finance/releases/download/v1.2.0/compose.yaml
+docker pull ghcr.io/mikapst/copro-finance:1.3.0
+curl -fLO https://github.com/MikaPST/copro-finance/releases/download/v1.3.0/compose.yaml
 mkdir -m 700 var
-docker run --rm --user "$(id -u):$(id -g)" -v "$PWD/var:/secrets" -e ORIGINE_SECRETS_DIR=/secrets \
-  ghcr.io/mikapst/copro-finance:1.2.0 php docker/prepare.php sqlite
+docker run --rm --user "$(id -u):$(id -g)" -v "$PWD/var:/secrets" -e COPRO_FINANCE_SECRETS_DIR=/secrets \
+  ghcr.io/mikapst/copro-finance:1.3.0 php docker/prepare.php sqlite
 docker compose up -d --wait
 docker compose exec -T web php docker/smoke.php
 ```
@@ -43,12 +59,12 @@ docker compose exec -T web php docker/smoke.php
 ## MariaDB avec Compose
 
 ```sh
-docker pull ghcr.io/mikapst/copro-finance:1.2.0
-curl -fLO https://github.com/MikaPST/copro-finance/releases/download/v1.2.0/compose.yaml
-curl -fLO https://github.com/MikaPST/copro-finance/releases/download/v1.2.0/compose.mariadb.yaml
+docker pull ghcr.io/mikapst/copro-finance:1.3.0
+curl -fLO https://github.com/MikaPST/copro-finance/releases/download/v1.3.0/compose.yaml
+curl -fLO https://github.com/MikaPST/copro-finance/releases/download/v1.3.0/compose.mariadb.yaml
 mkdir -m 700 var
-docker run --rm --user "$(id -u):$(id -g)" -v "$PWD/var:/secrets" -e ORIGINE_SECRETS_DIR=/secrets \
-  ghcr.io/mikapst/copro-finance:1.2.0 php docker/prepare.php mariadb
+docker run --rm --user "$(id -u):$(id -g)" -v "$PWD/var:/secrets" -e COPRO_FINANCE_SECRETS_DIR=/secrets \
+  ghcr.io/mikapst/copro-finance:1.3.0 php docker/prepare.php mariadb
 docker compose -f compose.yaml -f compose.mariadb.yaml up -d --wait
 docker compose -f compose.yaml -f compose.mariadb.yaml exec -T web php docker/smoke.php
 ```
@@ -62,9 +78,11 @@ docker compose -f compose.yaml -f compose.mariadb.yaml exec -T web php docker/sm
 
 ## Mise à jour de l’image
 
-Gardez le répertoire, le nom du projet, les volumes, les secrets et les paramètres HTTPS. Avant une première migration depuis 1.1.0, sauvegardez vos fichiers Compose et remplacez-les par ceux de la livraison 1.2.0. Vérifiez `docker compose config` en privé. Conservez les personnalisations nécessaires et choisissez une seule référence d’image. Ne relancez jamais la création des secrets sur un portail existant.
+Sauvegardez la configuration, les volumes et les secrets. Gardez le même dossier de projet, le même nom Compose et les mêmes volumes. Pour passer de 1.2 à 1.3, récupérez les fichiers Compose de la nouvelle livraison et comparez-les à vos fichiers avant de les remplacer. Conservez votre `.env` privé. Reprenez vos réglages sous le préfixe `COPRO_FINANCE_` et conservez l’URL, le port, le mandataire et le dossier de secrets. Pour MariaDB, reportez le **nom et le compte SQL réellement utilisés** dans `COPRO_FINANCE_DB_NAME` et `COPRO_FINANCE_DB_USER`. La recréation du conteneur ne renomme ni la base ni le compte existant. Ne relancez pas la génération des secrets.
 
-Pour suivre les correctifs, indiquez `COPRO_FINANCE_IMAGE=ghcr.io/mikapst/copro-finance:1.2` dans le fichier privé `.env`. Sur l’hôte, pendant une période sans saisie, exécutez les commandes suivantes. Pour MariaDB, ajoutez `-f compose.yaml -f compose.mariadb.yaml` après chaque `docker compose`.
+Les noms des volumes restent stables. Le portail reconnaît le chemin standard enregistré avant 1.3 et utilise le répertoire de stockage du même volume sur le nouveau montage. Vérifiez `docker compose config --quiet` et l’existence des volumes avant de recréer les services. Pour revenir en arrière, restaurez aussi les anciens fichiers Compose et la sauvegarde correspondante.
+
+Pour suivre les correctifs, indiquez `COPRO_FINANCE_IMAGE=ghcr.io/mikapst/copro-finance:1.3` dans le fichier privé `.env`. Sur l’hôte, pendant une période sans saisie, exécutez les commandes suivantes. Pour MariaDB, ajoutez `-f compose.yaml -f compose.mariadb.yaml` après chaque `docker compose`.
 
 ```sh
 set -eu
@@ -78,12 +96,12 @@ Si vous souhaitez automatiser cette séquence, planifiez le script sur **l’hô
 
 ## Ouvrir le portail en HTTPS
 
-Le serveur web écoute en HTTP derrière un mandataire inverse local. Pour changer le port réservé à l’hôte, indiquez `ORIGINE_PORT` dans le fichier `.env` à la racine. Pour le domaine, précisez aussi l’adresse HTTPS du portail sans barre finale et l’adresse réseau exacte du mandataire **telle que la voit Apache**. Avec le pont Docker, il peut s’agir de l’adresse de passerelle. Vérifiez-la dans le journal d’accès du service web. Exemple à adapter avant de recréer le service avec `up -d --wait`.
+Le serveur web écoute en HTTP derrière un mandataire inverse local. Pour changer le port réservé à l’hôte, indiquez `COPRO_FINANCE_PORT` dans le fichier `.env` à la racine. Pour le domaine, précisez aussi l’adresse HTTPS du portail sans barre finale et l’adresse réseau exacte du mandataire **telle que la voit Apache**. Avec le pont Docker, il peut s’agir de l’adresse de passerelle. Vérifiez-la dans le journal d’accès du service web. Exemple à adapter avant de recréer le service avec `up -d --wait`.
 
 ```dotenv
-ORIGINE_PORT=8080
-ORIGINE_PORTAL=https://finance.example.org
-ORIGINE_PROXY_CIDR=192.0.2.10/32
+COPRO_FINANCE_PORT=8080
+COPRO_FINANCE_PORTAL=https://finance.example.org
+COPRO_FINANCE_PROXY_CIDR=192.0.2.10/32
 ```
 
 Le mandataire doit présenter un certificat valide, vérifier le domaine, conserver `Host` et `Authorization`, et **remplacer** `X-Forwarded-Proto` par `https`. Désactivez la mise en cache des réponses dynamiques. Autorisez un corps de requête de 132 Mio pour les sauvegardes. Le [contrôle Apache de la provenance](https://httpd.apache.org/docs/2.4/mod/mod_setenvif.html) reste limité au mandataire indiqué. Ne déclarez jamais un réseau arbitrairement large comme approuvé. La configuration de l’assistant conserve l’origine choisie. Un changement de domaine après installation exige aussi l’adaptation de la configuration privée et des cookies.
@@ -110,7 +128,7 @@ Pour MariaDB avec le fichier complémentaire, lancez la commande suivante.
 docker compose -f compose.yaml -f compose.mariadb.yaml exec -T web php bin/wordpress.php prepare
 ```
 
-La commande crée `/var/lib/origine/wordpress-repair.key` dans le volume privé du service et affiche le code pendant l’exécution. Cliquez sur **J’ai le code**, puis utilisez-le dans les 15 minutes avec les nouveaux identifiants de Copro Finance Connect. Ne modifiez pas le secret de première installation.
+La commande crée `/var/lib/copro-finance/wordpress-repair.key` dans le volume privé du service et affiche le code pendant l’exécution. Cliquez sur **J’ai le code**, puis utilisez-le dans les 15 minutes avec les nouveaux identifiants de Copro Finance Connect. Ne modifiez pas le secret de première installation.
 
 ## Conservation et maintenance
 

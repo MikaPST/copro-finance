@@ -1,6 +1,6 @@
 <?php
 declare(strict_types=1);
-namespace Origine;
+namespace CoproFinance;
 
 final class McpDestinations {
     private static function hasTable(Store $store): bool {

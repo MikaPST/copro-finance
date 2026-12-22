@@ -1,6 +1,6 @@
 <?php
 declare(strict_types=1);
-namespace Origine;
+namespace CoproFinance;
 
 final class Portal {
     public function __construct(public Store $s,public Identity $user) {}

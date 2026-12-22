@@ -79,7 +79,7 @@ $copyIcon='<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="
     <?php if ($method==='ssh'): ?>
      <details>
       <summary>Configuration personnalisée</summary>
-      <p>Si votre hébergeur utilise <code>ORIGINE_CONFIG</code>, reprenez le même chemin privé que le portail pour lancer la commande.</p>
+      <p>Si votre hébergeur utilise <code>COPRO_FINANCE_CONFIG</code>, reprenez le même chemin privé que le portail pour lancer la commande.</p>
      </details>
     <?php endif ?>
    </div>

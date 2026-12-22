@@ -1,6 +1,6 @@
 <?php
 declare(strict_types=1);
-namespace Origine;
+namespace CoproFinance;
 
 /** Un seul réglage pour la résidence. Les droits restent ceux du profil connecté. */
 final class Modules {
