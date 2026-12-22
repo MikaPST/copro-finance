@@ -37,9 +37,11 @@ def verify(archive, php, compose):
                 args.extend(["-f", "compose.mariadb.yaml"])
             cfg = json.loads(run(*compose, *args, "config", "--format", "json"))
             image_args = [*args, "-f", "compose.image.yaml", "config", "--format", "json"]
-            env["COPRO_FINANCE_VERSION"] = version
+            missing = subprocess.run([*compose, *image_args], cwd=root, env=env, timeout=60, capture_output=True)
+            require(missing.returncode != 0 and b"COPRO_FINANCE_IMAGE" in missing.stderr,
+                    "Une image explicite est requise")
+            env["COPRO_FINANCE_IMAGE"] = "copro-finance:" + version
             loaded = json.loads(run(*compose, *image_args))
-            del env["COPRO_FINANCE_VERSION"]
             loaded_web = loaded["services"]["web"]
             require(loaded_web["image"] == "copro-finance:" + version
                     and loaded_web["pull_policy"] == "never", "Image locale de la livraison")

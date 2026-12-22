@@ -1,5 +1,5 @@
 # Charger l’archive locale ou télécharger l’image GHCR avant de démarrer Compose.
 services:
   web:
-    image: "${COPRO_FINANCE_IMAGE:-copro-finance:${COPRO_FINANCE_VERSION:?Indiquez le numéro de l’image chargée}}"
+    image: "${COPRO_FINANCE_IMAGE:?Indiquez le nom et la version de l’image chargée}"
     pull_policy: never

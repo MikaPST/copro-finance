@@ -147,6 +147,7 @@ jobs:
                 args+=(-f compose.image.yaml)
                 mode=--no-build
                 # Vérifier les deux noms de l’image sans aucun accès au registre cible.
+                export COPRO_FINANCE_IMAGE="copro-finance:$COPRO_FINANCE_VERSION"
                 if [[ "$db" == mariadb ]]; then
                   export COPRO_FINANCE_IMAGE="ghcr.io/mikapst/copro-finance:$COPRO_FINANCE_VERSION"
                 fi

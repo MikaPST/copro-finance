@@ -24,9 +24,8 @@ docker pull "$COPRO_FINANCE_IMAGE"
 Téléchargez l’archive `.tar.gz` et son fichier `.sha256` depuis les [livraisons GitHub](https://github.com/MikaPST/copro-finance/releases). Placez-les ensemble dans un dossier privé. Dans ce dossier, vérifiez l’empreinte et chargez l’image.
 
 ```sh
-unset COPRO_FINANCE_IMAGE
-export COPRO_FINANCE_VERSION=1.1.0
-archive="Copro-Finance-Image-Linux-amd64-$COPRO_FINANCE_VERSION.tar.gz"
+export COPRO_FINANCE_IMAGE=copro-finance:1.1.0
+archive="Copro-Finance-Image-Linux-amd64-1.1.0.tar.gz"
 sha256sum --check "$archive.sha256" && docker image load -i "$archive"
 ```
 
@@ -45,7 +44,7 @@ docker compose -f compose.yaml -f compose.image.yaml exec -T web php docker/smok
 
 Pour MariaDB, utilisez `php docker/prepare.php mariadb` et intercalez `-f compose.mariadb.yaml` **avant** `-f compose.image.yaml` dans chaque commande Compose. L’image MariaDB est fournie séparément par son éditeur et doit être disponible sur l’hôte ou téléchargeable.
 
-Le service web utilise uniquement l’image déjà présente sur l’hôte. Conservez les mêmes options `-f` et la variable choisie à chaque opération. Vous pouvez inscrire la variable dans le fichier privé `.env` du projet Compose. `COPRO_FINANCE_IMAGE` a priorité sur `COPRO_FINANCE_VERSION`. Pour revenir à l’archive locale, retirez aussi `COPRO_FINANCE_IMAGE` de ce fichier.
+Le service web utilise uniquement l’image déjà présente sur l’hôte. Conservez les mêmes options `-f` et le nom complet de l’image à chaque opération. Vous pouvez inscrire `COPRO_FINANCE_IMAGE=copro-finance:1.1.0` dans le fichier privé `.env` du projet Compose pour l’archive locale. Pour le registre GitHub, remplacez cette valeur par `ghcr.io/mikapst/copro-finance:1.1.0`. Compose demande la variable si elle manque.
 
 Pour [terminer l’installation](#terminer-linstallation), ouvrez le portail et utilisez le code privé de `var/docker-sqlite/installation` ou de `var/docker-mariadb/installation`.
 
