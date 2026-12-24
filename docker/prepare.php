@@ -50,6 +50,12 @@ foreach ($names as $name) {
     }
 }
 echo "Secrets créés dans $directory".PHP_EOL;
+if ($driver==='sqlite' && $base==='/var/lib/copro-finance') {
+    echo "Démarrez le portail avec le même volume en suivant la commande docker run du README.".PHP_EOL;
+    echo "Pour lire le code privé après le démarrage, utilisez la commande suivante.".PHP_EOL;
+    echo "docker exec copro-finance cat $directory/installation".PHP_EOL;
+    exit(0);
+}
 echo 'Ouvrez uniquement le fichier installation pour saisir le code dans l’assistant.'.PHP_EOL;
 echo 'Commande de démarrage depuis la racine du projet'.PHP_EOL;
 echo ($driver==='sqlite'?'docker compose':'docker compose -f compose.yaml -f compose.mariadb.yaml')." up -d --wait\n";

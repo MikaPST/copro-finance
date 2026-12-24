@@ -165,7 +165,17 @@ jobs:
             -e COPRO_FINANCE_DB_DRIVER=sqlite \
             -e COPRO_FINANCE_INSTALL_TOKEN_FILE=/var/lib/copro-finance/docker-sqlite/installation \
             "$image"
-          curl --retry 10 --retry-connrefused --retry-delay 2 -fsS http://127.0.0.1:8080/ | grep 'id="install-form"' >/dev/null
+          for attempt in {1..45}; do
+            status=$(docker inspect --format '{{.State.Health.Status}}' copro-finance)
+            [[ "$status" == starting ]] || break
+            sleep 2
+          done
+          if [[ "$status" != healthy ]]; then
+            echo "::error::Le portail Docker est resté dans l’état $status"
+            docker exec copro-finance php docker/health.php
+            exit 1
+          fi
+          curl --max-time 15 -fsS http://127.0.0.1:8080/ | grep 'id="install-form"' >/dev/null
           docker exec copro-finance cat /var/lib/copro-finance/docker-sqlite/installation | grep -Ex '[0-9a-f]{64}' >/dev/null
           docker exec copro-finance php docker/smoke.php
 
