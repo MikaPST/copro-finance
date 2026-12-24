@@ -3,6 +3,11 @@ import {hasGrid,landscape,readAnnex,sheetFrame} from './syndic-annex.js'
 import {collectionKind} from './syndic-review.js'
 import {textMaskHints,scanMaskHints} from './pdf-mask-hints.js'
 import {signatureHints} from './pdf-signature.js'
+import {copyPageKey} from './collective-pdf.js'
+// Uniquement pour les images produites dans la fenêtre de relecture en cours.
+// Ni l'original, ni une autre copie du disque, ni les décisions de l'utilisateur
+// ne peuvent alimenter ce cache. Les contrôles du document sont toujours rejoués.
+const scanResults=new WeakMap()
 // PDF.js et le modèle français sont fournis avec le portail. Aucune URL de service externe.
 const local=name=>new URL('./recognition/'+name,import.meta.url).href
 export async function fingerprint(file){
@@ -172,40 +177,57 @@ export async function readPdf(file,progress,signal,selection=null){
        catch{signal.throwIfAborted();incomplete.add(n)}
       }
       signal.throwIfAborted()
-      notify('Préparation du scan pour la lecture')
       scans++
-      const canvas=document.createElement('canvas')
-      try{
-       await render(doc,n,canvas,2200)
-       signal.throwIfAborted()
-       inspectInk(canvas,n)
-       if(!worker)notify('Chargement du modèle de français')
-       await start()
-       reportScan=f=>notify(masked.has(n)?'Vérification de la page masquée':'Reconnaissance du scan en français',f)
-       reportScan(0)
-       // Le résultat d'un vote peut être isolé au début de la page suivante.
-       const previous=pages[n-2]?.replace(/\s+/g,' ')||''
-       const continuation=(imageCopy||extract||reproduction)&&/arrêtée? à la somme de [\d ,]+€/i.test(previous)
-       if(continuation)await interruptible(worker.setParameters({tessedit_pageseg_mode:'11'}),signal)
-       const result=await interruptible(worker.recognize(canvas,{},{text:true,tsv:true}),signal)
-       if(continuation)await interruptible(worker.setParameters({tessedit_pageseg_mode:'6'}),signal)
-       if(result.data.text.trim().length>text.trim().length){
-        text=result.data.text
-        positions[n-1]=[]
-        const scanTargets=[]
-        const hints=scanMaskHints(result.data.tsv,canvas.width,canvas.height,scanTargets)
-        if(hints.length){
-         maskHints.set(n,hints)
-         if(scanTargets.length)privateTargets.set(n,scanTargets)
-         else privateTargets.delete(n)
+      // Une résolution peut continuer sur la page suivante. Une modification
+      // de la page précédente peut donc changer le mode de lecture de celle-ci.
+      const previous=pages[n-2]?.replace(/\s+/g,' ')||''
+      const continuation=(imageCopy||extract||reproduction)&&/arrêtée? à la somme de [\d ,]+€/i.test(previous)
+      const key=!selection&&imageCopy&&copyPageKey(file,n)
+      const saved=key&&scanResults.get(key)
+      if(saved&&saved.continuation===continuation){
+       text=saved.text
+       if(saved.partial)incomplete.add(n)
+       if(saved.hints)maskHints.set(n,structuredClone(saved.hints))
+       if(saved.targets)privateTargets.set(n,structuredClone(saved.targets))
+       if(saved.ink)signatures.set(n,structuredClone(saved.ink))
+       notify('Page inchangée · lecture conservée',1)
+      }else{
+       notify('Préparation du scan pour la lecture')
+       const canvas=document.createElement('canvas')
+       try{
+        await render(doc,n,canvas,2200)
+        signal.throwIfAborted()
+        inspectInk(canvas,n)
+        if(!worker)notify('Chargement du modèle de français')
+        await start()
+        reportScan=f=>notify(masked.has(n)?'Vérification de la page masquée':'Reconnaissance du scan en français',f)
+        reportScan(0)
+        if(continuation)await interruptible(worker.setParameters({tessedit_pageseg_mode:'11'}),signal)
+        const result=await interruptible(worker.recognize(canvas,{},{text:true,tsv:true}),signal)
+        if(continuation)await interruptible(worker.setParameters({tessedit_pageseg_mode:'6'}),signal)
+        if(result.data.text.trim().length>text.trim().length){
+         text=result.data.text
+         positions[n-1]=[]
+         const scanTargets=[]
+         const hints=scanMaskHints(result.data.tsv,canvas.width,canvas.height,scanTargets)
+         if(hints.length){
+          maskHints.set(n,hints)
+          if(scanTargets.length)privateTargets.set(n,scanTargets)
+          else privateTargets.delete(n)
+         }
         }
-       }
-       if(result.data.confidence<55||!text.trim())incomplete.add(n)
-      }catch{
-       signal.throwIfAborted()
-       incomplete.add(n)
-       await release()
-      }finally{canvas.width=canvas.height=0;reportScan=()=>{}}
+        const partial=result.data.confidence<55||!text.trim()
+        if(key&&!incomplete.has(n)&&!signal.aborted){
+         scanResults.set(key,structuredClone({continuation,text,partial,hints:maskHints.get(n),
+          targets:privateTargets.get(n),ink:signatures.get(n)}))
+        }
+        if(partial)incomplete.add(n)
+       }catch{
+        signal.throwIfAborted()
+        incomplete.add(n)
+        await release()
+       }finally{canvas.width=canvas.height=0;reportScan=()=>{}}
+      }
      }else{
       // Une page avec texte sélectionnable peut aussi contenir un paraphe
       // collé en image ou dessiné. Ne pas lancer l'OCR pour cette recherche.

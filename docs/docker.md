@@ -4,21 +4,21 @@ Le registre public [GitHub Container Registry](https://github.com/MikaPST/copro-
 
 ## Utiliser une image déjà construite
 
-L’étiquette `1.3.0` fixe la version exacte, `1.3` suit les correctifs de cette série et `latest` suit les versions stables. Pour la production, préférez une version précise ou une empreinte vérifiée. Le téléchargement est public.
+L’étiquette `1.3.1` fixe la version exacte, `1.3` suit les correctifs de cette série et `latest` suit les versions stables. Pour la production, préférez une version précise ou une empreinte vérifiée. Le téléchargement est public.
 
 ```sh
-docker pull ghcr.io/mikapst/copro-finance:1.3.0
+docker pull ghcr.io/mikapst/copro-finance:1.3.1
 ```
 
-Sur une machine isolée, récupérez `Copro-Finance-Image-Linux-amd64-1.3.0.tar.gz`, son fichier `.sha256` et le ou les fichiers Compose depuis la [livraison](https://github.com/MikaPST/copro-finance/releases/tag/v1.3.0). Vérifiez aussi l’empreinte des fichiers Compose. Sur la machine cible, chargez l’image puis utilisez son nom local à chaque commande.
+Sur une machine isolée, récupérez `Copro-Finance-Image-Linux-amd64-1.3.1.tar.gz`, son fichier `.sha256` et le ou les fichiers Compose depuis la [livraison](https://github.com/MikaPST/copro-finance/releases/tag/v1.3.1). Vérifiez aussi l’empreinte des fichiers Compose. Sur la machine cible, chargez l’image puis utilisez son nom local à chaque commande.
 
 ```sh
-sha256sum --check Copro-Finance-Image-Linux-amd64-1.3.0.tar.gz.sha256 &&
-docker image load -i Copro-Finance-Image-Linux-amd64-1.3.0.tar.gz
-export COPRO_FINANCE_IMAGE=copro-finance:1.3.0
+sha256sum --check Copro-Finance-Image-Linux-amd64-1.3.1.tar.gz.sha256 &&
+docker image load -i Copro-Finance-Image-Linux-amd64-1.3.1.tar.gz
+export COPRO_FINANCE_IMAGE=copro-finance:1.3.1
 ```
 
-Pour cette variante, sautez les téléchargements et remplacez le nom complet du registre par `copro-finance:1.3.0` dans la commande de préparation. MariaDB nécessite également la présence de l’image `mariadb:11.4`.
+Pour cette variante, sautez les téléchargements et remplacez le nom complet du registre par `copro-finance:1.3.1` dans la commande de préparation. MariaDB nécessite également la présence de l’image `mariadb:11.4`.
 
 ## Choisir le mode de stockage
 
@@ -47,11 +47,11 @@ Les deux parcours ci-dessous partent d’un **dossier neuf** sur Linux. L’imag
 ## SQLite avec Compose
 
 ```sh
-docker pull ghcr.io/mikapst/copro-finance:1.3.0
-curl -fLO https://github.com/MikaPST/copro-finance/releases/download/v1.3.0/compose.yaml
+docker pull ghcr.io/mikapst/copro-finance:1.3.1
+curl -fLO https://github.com/MikaPST/copro-finance/releases/download/v1.3.1/compose.yaml
 mkdir -m 700 var
 docker run --rm --user "$(id -u):$(id -g)" -v "$PWD/var:/secrets" -e COPRO_FINANCE_SECRETS_DIR=/secrets \
-  ghcr.io/mikapst/copro-finance:1.3.0 php docker/prepare.php sqlite
+  ghcr.io/mikapst/copro-finance:1.3.1 php docker/prepare.php sqlite
 docker compose up -d --wait
 docker compose exec -T web php docker/smoke.php
 ```
@@ -59,12 +59,12 @@ docker compose exec -T web php docker/smoke.php
 ## MariaDB avec Compose
 
 ```sh
-docker pull ghcr.io/mikapst/copro-finance:1.3.0
-curl -fLO https://github.com/MikaPST/copro-finance/releases/download/v1.3.0/compose.yaml
-curl -fLO https://github.com/MikaPST/copro-finance/releases/download/v1.3.0/compose.mariadb.yaml
+docker pull ghcr.io/mikapst/copro-finance:1.3.1
+curl -fLO https://github.com/MikaPST/copro-finance/releases/download/v1.3.1/compose.yaml
+curl -fLO https://github.com/MikaPST/copro-finance/releases/download/v1.3.1/compose.mariadb.yaml
 mkdir -m 700 var
 docker run --rm --user "$(id -u):$(id -g)" -v "$PWD/var:/secrets" -e COPRO_FINANCE_SECRETS_DIR=/secrets \
-  ghcr.io/mikapst/copro-finance:1.3.0 php docker/prepare.php mariadb
+  ghcr.io/mikapst/copro-finance:1.3.1 php docker/prepare.php mariadb
 docker compose -f compose.yaml -f compose.mariadb.yaml up -d --wait
 docker compose -f compose.yaml -f compose.mariadb.yaml exec -T web php docker/smoke.php
 ```

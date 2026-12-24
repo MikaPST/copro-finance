@@ -30,6 +30,12 @@ Lisez la page entière. Si l’alerte permet une exception et que vous avez vér
 
 Certaines corrections peuvent être retenues pour la résidence avec votre accord. Une page reconnue reste à relire. Les signatures demandent une nouvelle vérification. [Comprendre les limites de la détection](../utilisation.md#si-le-pdf-contient-des-informations-personnelles).
 
+## Si le document est volumineux
+
+Laissez l’onglet ouvert pendant l’optimisation. Un seul clic lance les réglages successifs. Le navigateur conserve les pages sélectionnées et vérifie le poids du PDF terminé, limité à **20 Mio**. S’il reste trop lourd au dernier réglage, préparez plusieurs copies avec des sélections plus courtes. L’application vous indique quand modifier la sélection.
+
+La première lecture de la copie contrôle toutes ses images. Elle peut révéler une signature ou une adresse que le texte initial ne contenait pas. Les masques noirs restent en place pendant la vérification des nouveaux cadres orange. Après vos corrections, redonnez la confirmation finale et choisissez **Poursuivre la vérification**. Dans cette fenêtre, la lecture des images inchangées est réutilisée quand le contexte de lecture le permet. Vérifiez la lisibilité des chiffres et des zones masquées avant le dépôt.
+
 ## Reprendre une relecture
 
 - **Avant la pause**, attendez **Relecture enregistrée**. Conservez le PDF d’origine sur votre appareil. La sauvegarde des masques ne transmet aucune page de ce fichier local.

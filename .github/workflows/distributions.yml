@@ -105,6 +105,13 @@ jobs:
             ':!public/assets/recognition/*' | xargs -0 -r -n 1 node --check
           for test in tests/*.mjs; do node "$test"; done
 
+      - name: Vérifier les masques et la compression de 139 pages fictives dans Chrome
+        run: |
+          npm install --prefix "$RUNNER_TEMP/pdf-tests" --no-save --ignore-scripts --no-fund --no-audit playwright@1.56.1 pdf-lib@1.17.1
+          export NODE_PATH="$RUNNER_TEMP/pdf-tests/node_modules"
+          node tests/collective-pdf.cjs
+          node tests/collective-optimisation.cjs
+
       - name: Construire les ZIP du portail et du connecteur et vérifier leur contenu
         env:
           VERSION: ${{ steps.version.outputs.version }}
@@ -139,6 +146,28 @@ jobs:
           docker image load -i "$archive"
           [[ "$(docker image inspect --format '{{.Os}}/{{.Architecture}}' "$image")" == linux/amd64 ]]
           docker tag "$image" "ghcr.io/mikapst/copro-finance:$VERSION"
+
+      - name: Démarrer SQLite sans Compose et vérifier le code dans le volume privé
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          image="ghcr.io/mikapst/copro-finance:$VERSION"
+          volume="copro-finance-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+          docker volume create "$volume"
+          trap 'docker rm -f copro-finance >/dev/null 2>&1 || true; docker volume rm "$volume"' EXIT
+          docker run --rm -v "$volume:/var/lib/copro-finance" \
+            -e COPRO_FINANCE_SECRETS_DIR=/var/lib/copro-finance \
+            "$image" php docker/prepare.php sqlite
+          docker run -d --name copro-finance --restart unless-stopped --init \
+            --read-only --cap-drop ALL --security-opt no-new-privileges:true \
+            --tmpfs /tmp:rw,noexec,nosuid,nodev,size=256m,mode=1777 \
+            -p 127.0.0.1:8080:8080 -v "$volume:/var/lib/copro-finance" \
+            -e COPRO_FINANCE_DB_DRIVER=sqlite \
+            -e COPRO_FINANCE_INSTALL_TOKEN_FILE=/var/lib/copro-finance/docker-sqlite/installation \
+            "$image"
+          curl --retry 10 --retry-connrefused --retry-delay 2 -fsS http://127.0.0.1:8080/ | grep 'id="install-form"' >/dev/null
+          docker exec copro-finance cat /var/lib/copro-finance/docker-sqlite/installation | grep -Ex '[0-9a-f]{64}' >/dev/null
+          docker exec copro-finance php docker/smoke.php
 
       - name: Installer SQLite et MariaDB depuis l’image directe et l’archive hors ligne
         working-directory: ${{ runner.temp }}/compose

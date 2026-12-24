@@ -2,7 +2,12 @@
 // les pixels visibles des pages retenues sont incorporés à un nouveau fichier.
 const limit=20*1024*1024
 const encoded=new TextEncoder()
-class CopyTooLarge extends Error {}
+export class CopyTooLarge extends Error {}
+// Une clé par image effectivement incorporée, valable dans cette relecture
+// seulement. Un PDF choisi sur le disque ne possède jamais ces clés.
+const copyPages=new WeakMap()
+export const copyPageKey=(file,n)=>copyPages.get(file)?.[n-1]
+const compactProfiles=[[1400,.73],[1400,.64],[1400,.54],[1250,.52],[1100,.46],[1000,.33]]
 const cancelled=()=>new DOMException('Création de la copie annulée.','AbortError')
 export const reviewEdge=2400
 
@@ -89,10 +94,13 @@ async function session(file,signal,retry){
   wasmUrl:new URL('./recognition/',import.meta.url).href,
   disableFontFace:true,enableXfa:false,maxImageSize:24000000,verbosity:0})
  const tasks=new Set()
- let doc,closed=false
+ let doc,closed=false,lastCopy,previous=new Map()
  function close(){
   if(closed)return
   closed=true
+  copyPages.delete(lastCopy)
+  lastCopy=null
+  previous.clear()
   signal?.removeEventListener('abort',close)
   for(const task of tasks)task.cancel()
   job.destroy().catch(()=>{})
@@ -171,52 +179,136 @@ async function session(file,signal,retry){
   if(!Array.isArray(keptPages)||!keptPages.length||keptPages.length>count)throw Error('Conservez au moins une page du PDF.')
   const pages=[...keptPages]
   if(pages.some((n,i)=>!valid(n)||i&&n<=pages[i-1]))throw Error('Sélection de pages invalide.')
-  // Figer la sélection pendant les deux essais, dans les numéros de l'original.
+  // Figer la sélection et les masques dans les numéros de l'original.
   const masks=structuredClone(redactions)
   if(!(masks instanceof Map)||[...masks].some(([n,zones])=>!valid(n)||!Array.isArray(zones)||!zones.length))
    throw Error('Vérifiez les zones à masquer.')
-  try{return await encode(pages,progress,false,masks)}
+  const keys=pages.map(n=>JSON.stringify(masks.get(n)||[]))
+  // Seule la dernière copie réussie détermine le réglage de départ.
+  // Une sélection trop lourde ne doit pas dégrader la tentative suivante.
+  let compact=previous.values().next().value?.compact??false
+  const unchanged=i=>previous.get(pages[i])?.mask===keys[i]
+  if(lastCopy&&previous.size===pages.length&&pages.every((_,i)=>unchanged(i))){
+   progress(pages.length,pages.length,compact,{reused:pages.length})
+   check()
+   return lastCopy
+  }
+  // Ne pas remonter en qualité après une correction. Cela changerait les
+  // pixels et les résultats de lecture des autres pages sans raison.
+  const trim=(images,bytes)=>{
+   if(bytes<=limit)return bytes
+   if(!compact)throw new CopyTooLarge()
+   // Limiter la mémoire même pour 200 scans très denses. La mesure suffit
+   // tant que l'image devra être réencodée au palier suivant.
+   const largest=images.reduce((a,b)=>b.jpeg&&(!a||b.bytes>a.bytes)?b:a,null)
+   images[images.indexOf(largest)]={...largest,jpeg:null}
+   return bytes-largest.bytes
+  }
+  const prepare=async()=>{
+   const images=[]
+   let bytes=0,reused=0
+   for(const [i,n] of pages.entries()){
+    check()
+    const old=previous.get(n)
+    const reuse=unchanged(i)&&old.compact===compact
+    const level=compact&&old?.compact?old.level:0
+    const image=reuse?old:await encodePage(n,masks.get(n),keys[i],pages.length,compact,level)
+    if(reuse)reused++
+    images.push(image)
+    bytes=trim(images,bytes+image.bytes)
+    progress(i+1,pages.length,compact,{reused})
+    check()
+   }
+   return images
+  }
+  function assemble(images){
+   const pdf=imagePdf(images.length)
+   for(const image of images){
+    if(!image.jpeg)throw new CopyTooLarge()
+    pdf.page(image.size,image,image.jpeg)
+   }
+   // Le générateur contrôle aussi les octets du catalogue et de la table xref.
+   const result=pdf.file()
+   result.maskedPages=pages.flatMap((n,i)=>masks.has(n)?[i+1]:[])
+   copyPages.delete(lastCopy)
+   copyPages.set(result,images.map(image=>image.key))
+   previous=new Map(images.map((image,i)=>[pages[i],image]))
+   lastCopy=result
+   return result
+  }
+  if(!compact)try{return assemble(await prepare())}
   catch(error){
    if(!(error instanceof CopyTooLarge))throw error
-   // Repartir des pages de l’original, jamais d’un JPEG déjà recompressé.
    check()
-   progress(0,pages.length,true)
-   return encode(pages,progress,true,masks)
+   compact=true
   }
- }
- async function encode(pages,progress,compact,masks){
-  const pdf=imagePdf(pages.length)
-  // Une page haute résolution à la fois. Ne jamais ignorer une page pour gagner de la place.
-  const edge=compact?1400:pages.length>80?1600:pages.length>40?1900:2200
-  const quality=compact ? .73 : pages.length>40 ? .80 : .89
-  for(const [i,n] of pages.entries()){
-   const zones=masks.get(n)
-   const {canvas:source,size}=await paint(n,zones?reviewEdge:edge)
-   let canvas=source
-   try{
-    if(zones){
-     // Même grille de pixels que l'aperçu. Effacer AVANT toute réduction ou
-     // compression pour ne jamais échantillonner le texte sous le rectangle.
-     maskPixels(source,zones)
-     canvas=document.createElement('canvas')
-     canvas.width=Math.max(1,Math.round(source.width*edge/reviewEdge))
-     canvas.height=Math.max(1,Math.round(source.height*edge/reviewEdge))
-     canvas.getContext('2d').drawImage(source,0,0,canvas.width,canvas.height)
-     if(source.getContext('2d').isContextLost?.())throw Error('La page masquée doit être relue.')
-     maskPixels(canvas,zones)
-    }
-    const jpeg=await new Promise(resolve=>canvas.toBlob(resolve,'image/jpeg',quality))
+  progress(0,pages.length,true)
+  const images=await prepare()
+  try{return assemble(images)}
+  catch(error){if(!(error instanceof CopyTooLarge))throw error}
+
+  // Seules les images les plus lourdes changent. Réserver la place des
+  // objets PDF, puis vérifier le poids exact, y compris au dernier palier.
+  const budget=limit-640*images.length-512
+  let total=images.reduce((s,image)=>s+image.bytes,0)
+  let retained=images.reduce((s,image)=>s+(image.jpeg?image.bytes:0),0)
+  // Sauter les petits ajustements si les mesures montrent qu'il faudrait
+  // diviser la taille par deux ou davantage.
+  const ratio=total/budget
+  const first=ratio>2.5?5:ratio>2?4:ratio>1.5?3:ratio>1.22?2:1
+  for(let level=first;level<compactProfiles.length;level++){
+   const order=images.map((_,i)=>i).filter(i=>!images[i].jpeg||images[i].level<level)
+   order.sort((a,b)=>Number(!!images[a].jpeg)-Number(!!images[b].jpeg)||images[b].bytes-images[a].bytes)
+   for(const [j,i] of order.entries()){
     check()
-    if(!jpeg?.size||jpeg.type!=='image/jpeg'||canvas.getContext('2d').isContextLost?.())throw Error(`Encodage impossible pour la page ${n}.`)
-    pdf.page(size,canvas,jpeg)
-   }finally{source.width=source.height=0;if(canvas!==source)canvas.width=canvas.height=0}
-   progress(i+1,pages.length,compact)
-   check()
+    const old=images[i],n=pages[i]
+    const next=await encodePage(n,masks.get(n),keys[i],pages.length,true,Math.max(old.level,level))
+    if(next.bytes<old.bytes||!old.jpeg){
+     total+=next.bytes-old.bytes
+     images[i]=next
+     retained=trim(images,retained-(old.jpeg?old.bytes:0)+next.bytes)
+    }
+    progress(j+1,order.length,true,{level:level-first+1,levels:compactProfiles.length-first,bytes:total,page:n})
+    check()
+    if(total<=budget&&retained===total)return assemble(images)
+   }
+   if(total<=limit){
+    // Récupérer une image libérée pour tenir le budget mémoire, au même
+    // réglage et depuis l'original, avant de calculer la taille PDF exacte.
+    for(const [i,image] of images.entries())if(!image.jpeg){
+     const n=pages[i]
+     images[i]=await encodePage(n,masks.get(n),keys[i],pages.length,true,image.level)
+     total+=images[i].bytes-image.bytes
+     retained+=images[i].bytes
+    }
+    try{return assemble(images)}
+    catch(error){if(!(error instanceof CopyTooLarge))throw error}
+   }
   }
-  const result=pdf.file()
-  // Seulement en mémoire, pour la relecture OCR de la nouvelle pagination.
-  result.maskedPages=pages.flatMap((n,i)=>masks.has(n)?[i+1]:[])
-  return result
+  throw new CopyTooLarge('La copie dépasse encore 20 Mio au seuil de lisibilité. Réduisez la sélection pour préparer plusieurs copies. Les pages vérifiées et les masques sont conservés.')
+ }
+ // Toujours repartir de la source, jamais d'un JPEG déjà compressé.
+ async function encodePage(n,zones,mask,count,compact,level){
+  const [edge,quality]=compact?compactProfiles[level]:[count>80?1600:count>40?1900:2200,count>40 ? .80 : .89]
+  const {canvas:source,size}=await paint(n,zones?reviewEdge:edge)
+  let canvas=source
+  try{
+   if(zones){
+    // Même grille de pixels que l'aperçu. Effacer AVANT toute réduction ou
+    // compression pour ne jamais échantillonner le texte sous le rectangle.
+    maskPixels(source,zones)
+    canvas=document.createElement('canvas')
+    canvas.width=Math.max(1,Math.round(source.width*edge/reviewEdge))
+    canvas.height=Math.max(1,Math.round(source.height*edge/reviewEdge))
+    canvas.getContext('2d').drawImage(source,0,0,canvas.width,canvas.height)
+    if(source.getContext('2d').isContextLost?.())throw Error('La page masquée doit être relue.')
+    maskPixels(canvas,zones)
+   }
+   const jpeg=await new Promise(resolve=>canvas.toBlob(resolve,'image/jpeg',quality))
+   check()
+   if(!jpeg?.size||jpeg.type!=='image/jpeg'||canvas.getContext('2d').isContextLost?.())throw Error(`Encodage impossible pour la page ${n}.`)
+   return {size,width:canvas.width,height:canvas.height,jpeg,bytes:jpeg.size,key:{},mask,compact,level}
+  }finally{source.width=source.height=0;if(canvas!==source)canvas.width=canvas.height=0}
  }
  return {count,render,build,close,signed}
 }

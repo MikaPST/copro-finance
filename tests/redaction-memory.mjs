@@ -39,6 +39,14 @@ assert(recheck({...sample,zones:[area,[.1,.8,.4,.82]]}).has(84))
 assert(recheck({...sample,zones:[[.1,.8,.4,.82]]}).has(84))
 assert(recheck({...sample,signal:undefined}).has(84))
 assert(recheck({...sample,fixed:true}).has(84))
+// Une exception ponctuelle reste limitée aux zones effectivement relues.
+const manual=(before,next)=>checkCopyAlerts({alerts:new Map([[1,next]])},{kept:[84]},
+ new Map([[84,before.code]]),[],new Map([[84,before]]))
+const additional={...sample,zones:[area,[.1,.8,.4,.82]]}
+assert(manual(sample,additional).has(84))
+assert(manual(sample,{...sample,zones:[[.1,.8,.4,.82]]}).has(84))
+assert.equal(manual(sample,{...sample,zones:[[.051,.1,.399,.15]]}).size,0)
+assert.equal(manual(additional,additional).size,0)
 const models=redactionModels([record,{...record,scope:'type'}])
 const signal=new AbortController().signal
 const compare=(w,render)=>compareRedactions({alerts:new Map([[123,w]]),models,pdf:{render},signal,progress:()=>{}})

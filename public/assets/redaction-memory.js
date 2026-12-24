@@ -36,7 +36,12 @@ export async function prepareRedactions(pdf,alerts){
 // jamais une zone supplémentaire ou un indice devenu non mémorisable.
 export function coversRedaction(before,after){
  if(!before?.signal||!after?.signal||before.code!==after.code||after.fixed)return false
- const initial=before.zones||[],zones=after.zones||[]
+ return coversZones(before,after)
+}
+
+// Une validation ponctuelle ne couvre pas non plus une nouvelle zone.
+export function coversZones(before,after){
+ const initial=before?.zones||[],zones=after.zones||[]
  return zones.length<=initial.length&&zones.every(([x,y,u,v])=>
   initial.some(([a,b,c,d])=>x>=a-.015&&y>=b-.015&&u<=c+.015&&v<=d+.015))
 }

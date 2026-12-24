@@ -1,11 +1,11 @@
 import {state as S,esc,icon,modal} from './ui.js'
 import {normalize} from './finance-ui.js'
 import {individualCall,postalReceipt} from './document-analysis.js'
-import {openCollectivePdf,maskPixels,reviewEdge} from './collective-pdf.js'
+import {openCollectivePdf,maskPixels,reviewEdge,CopyTooLarge} from './collective-pdf.js'
 import {maskTool} from './pdf-redaction.js'
 import {voterLines,postalCode,recipientLines,namedLot,privateDetails,uncoveredDetails} from './pdf-mask-hints.js'
 import {pdfViewer,mountPdfViewer} from './pdf-viewer.js'
-import {redactionKey,copyRules,redactionModels,compareRedactions,recognized,coversRedaction} from './redaction-memory.js'
+import {redactionKey,copyRules,redactionModels,compareRedactions,recognized,coversRedaction,coversZones} from './redaction-memory.js'
 import {reviewJournal} from './review-draft.js'
 
 // Les alertes ne conservent ni texte extrait ni identité. Un numéro de page
@@ -142,8 +142,9 @@ export function checkCopyAlerts(result,copy,exceptions,rules=[],originalAlerts){
  }
  for(const [n,warning] of result.alerts||[]){
   const original=copy.kept[n-1]
-  if(!warning.fixed&&!warning.requiresMask&&warning.code===reviewed.get(n)&&sameInk(originalAlerts?.get(original),warning)&&
-    (!remembered.has(n)||coversRedaction(originalAlerts?.get(original),warning)))continue
+  const before=originalAlerts?.get(original)
+  if(!warning.fixed&&!warning.requiresMask&&warning.code===reviewed.get(n)&&sameInk(before,warning)&&
+    (remembered.has(n)?coversRedaction(before,warning):coversZones(before,warning)))continue
   pending.set(original,warning)
  }
  if(!pending.size){
@@ -181,6 +182,8 @@ export async function reviewCopy(options){
  const {file,hash,source,year,alerts=new Map(),draft={},required=[],existing=false,onBack,onSkip,onReady}=options
  const lifetime=new AbortController(),{signal}=lifetime
  let pdf,viewer,active=1,busy=false,ready=0,restoreFrames,tracking=false
+ let tooLarge=false,refusedSelection='',prepared=false
+ const sizeLabel=bytes=>(bytes/1048576).toLocaleString('fr-FR',{maximumFractionDigits:2})+' Mio'
  const locked=new Set(required)
  const flagged=draft.flagged??=new Map(alerts)
  // Pour un destinataire ou un lot, demander une décision avant la création
@@ -245,6 +248,7 @@ export async function reviewCopy(options){
  </div>`,async()=>{
   if(busy||!valid())return false
   busy=true
+  submit.textContent='Préparation en cours…'
   root.inert=true
   finalCheck.hidden=confirm.disabled=true
   bottom.classList.remove('copy-complete')
@@ -270,18 +274,29 @@ export async function reviewCopy(options){
   }
   try{
    const pages=kept()
-   report('Création de la copie',0)
+   report(prepared?'Mise à jour de la copie':'Création de la copie',0)
    let start=.28
-   const copy=await pdf.build(pages,(n,total,compact)=>{
-    if(compact)start=.42
-    const step=compact?'Optimisation des images pour tenir dans 20 Mio':'Création de la copie'
-    report(step,compact ? .28+.14*n/total : .28*n/total,n,n?total:0)
+   const copy=await pdf.build(pages,(n,total,compact,detail={})=>{
+    if(detail.level){
+     start=.52
+     report('Optimisation · '+sizeLabel(detail.bytes)+' d’images · objectif 20 Mio · page d’origine '+detail.page,
+      .40+.12*(detail.level-1+n/total)/detail.levels)
+     return
+    }
+    if(compact)start=.40
+    const step=detail.reused===total?'Copie déjà prête':prepared&&detail.reused?
+     'Mise à jour · '+detail.reused+' image'+(detail.reused>1?'s conservées':' conservée'):
+     compact?'Optimisation des images pour tenir dans 20 Mio':'Création de la copie'
+    report(step,compact ? .25+.15*n/total : .25*n/total,n,n?total:0)
    },masks)
    signal.throwIfAborted()
-   report('Nouvelle analyse de la copie…',start)
+   prepared=true
+   submit.textContent='Vérification en cours…'
+   const size=sizeLabel(copy.size)
+   report('Copie prête · '+size,start)
    const rules=copyRules(pages,decisions,exceptions,masks)
    const pending=await onReady(copy,{count:pdf.count,kept:pages,reviewed:true},signal,
-    (msg,f,n,count)=>report(msg,start+(1-start)*f,n,count),exceptions,rules)
+    (msg,f,n,count)=>report(size+' · '+msg,start+(1-start)*f,n,count),exceptions,rules)
    signal.throwIfAborted()
    if(!pending?.size){dispose();return false}
    // L’OCR de la copie peut révéler des noms absents de la couche texte.
@@ -300,7 +315,7 @@ export async function reviewCopy(options){
    }
    await compare(pending,(n,f)=>report('Comparaison avec les corrections du Conseil',.99+.01*f,n,pdf.count))
    signal.throwIfAborted()
-   draft.notice='Nouvelle analyse · alerte sur '+pending.size+' page'+(pending.size>1?'s':'')+'.'
+   draft.notice='Nouvelle analyse · '+size+' · '+pending.size+' page'+(pending.size>1?'s':'')+' à revoir. Les autres vérifications sont conservées.'
    report(draft.notice,1)
    resume()
    confirm.checked=false
@@ -311,9 +326,15 @@ export async function reviewCopy(options){
    requestAnimationFrame(()=>{if(!signal.aborted)refresh()})
   }catch(error){
    if(!signal.aborted){
+    if(error instanceof CopyTooLarge){
+     refusedSelection=selection()
+     confirm.checked=false
+    }
     resume()
-    get('[data-copy-status]').textContent='Copie non enregistrée.'
-    throw error
+    get('p.warn').textContent=error.message||'La création de la copie a été interrompue.'
+    if(!tooLarge)get('[data-copy-status]').textContent=prepared?
+     'Analyse interrompue. La copie reste disponible dans cette fenêtre.':'Création interrompue. Vos choix restent disponibles.'
+    requestAnimationFrame(()=>{if(!signal.aborted)submit.disabled=!valid()||busy})
    }
   }
   return false
@@ -395,6 +416,7 @@ export async function reviewCopy(options){
  submit.disabled=confirm.disabled=true
  root.querySelector('.copy-focus').inert=true
  const kept=()=>Array.from({length:pdf.count},(_,i)=>i+1).filter(n=>!rejected.has(n))
+ const selection=()=>JSON.stringify(kept().map(n=>[n,masks.get(n)]))
  const needsMask=n=>flagged.get(n)?.requiresMask&&(!masks.has(n)||remaining.has(n)||uncoveredDetails(flagged.get(n),masks.get(n)).length>0)
  const pendingAlert=n=>rejected.has(n)||privateDetails(flagged.get(n))&&needsMask(n)
  const reviewingMask=()=>ready===active&&!tool.editing&&box.hidden&&masks.has(active)&&!remaining.has(active)&&!needsMask(active)&&
@@ -402,7 +424,7 @@ export async function reviewCopy(options){
  const canConfirm=()=>pdf&&!tool.editing&&box.hidden&&checked.size>0&&checked.size<=200&&
   checked.size===pdf.count-rejected.size&&required.every(n=>checked.has(n))&&
   kept().every(n=>checked.has(n)&&!flagged.get(n)?.fixed&&!needsMask(n))
- const valid=()=>confirm.checked&&canConfirm()
+ const valid=()=>!tooLarge&&confirm.checked&&canConfirm()
  function nextReview(){
   const pending=kept().filter(n=>!checked.has(n))
   return pending.find(n=>n>active)||pending[0]
@@ -422,7 +444,7 @@ export async function reviewCopy(options){
  }
  function note(){
   const pages=[...flagged.keys()].filter(n=>rejected.has(n)).sort((a,b)=>a-b)
-  get('[data-copy-note]').textContent=(draft.notice&&pages.length?draft.notice+' ':'')+
+  get('[data-copy-note]').textContent=(draft.notice?draft.notice+' ':'')+
    (pages.length?'Retrait par précaution · p. '+pages.join(', ')+'. ':'')+
    'La copie ne contient que les images des pages gardées. Les métadonnées et les signatures électroniques sont retirées.'+
    (pdf.signed?' Conservez le PDF signé en lieu sûr.':'')
@@ -529,7 +551,7 @@ export async function reviewCopy(options){
   status.hidden=maskedPage
   status.classList.toggle('private-details',!!personal)
   status.classList.toggle('warn',!!removing||!!review||tool.adjusting)
-  status.textContent=tool.adjusting?
+  status.textContent=tool.adding?'Les masques noirs restent en place. Vérifiez les nouveaux cadres orange. '+warning.message:tool.adjusting?
    ((masked&&!remaining.has(active)?'Ajustez les masques.':warning?.message||'Masquage proposé.')+' Déplacez les cadres orange ou ajustez leurs coins.'):
    warning?.fixed&&locked.has(active)?warning.message+' Cette page justifie une fiche. Remplacement impossible. Gardez cette version en interne et demandez un extrait collectif au syndic.':
    warning?.fixed?warning.message+' Cette page individuelle est exclue de la copie. Vous pouvez poursuivre la vérification des autres pages.':
@@ -543,9 +565,18 @@ export async function reviewCopy(options){
    removing?'Cette page sera retirée de la copie.':verified?(exceptions.has(active)?'Alerte vérifiée. Cette page sera conservée.':'Cette page sera conservée.'):
    locked.has(active)?'Cette page justifie une fiche. Vérifiez-la avant de la conserver.':
    'Vérifiez les noms, adresses, signatures et données de lot.'
-  const complete=!busy&&canConfirm()
+  if(refusedSelection){
+   // Retirer puis réintégrer une page redonne exactement la copie refusée.
+   const refused=selection()===refusedSelection
+   if(refused!==tooLarge){
+    tooLarge=refused
+    get('p.warn').textContent=refused?'Cette sélection dépasse 20 Mio. Préparez plusieurs copies en gardant moins de pages.':''
+   }
+  }
+  const complete=!busy&&!tooLarge&&canConfirm()
   finalCheck.hidden=confirm.disabled=!complete
   bottom.classList.toggle('copy-complete',complete)
+  if(!busy)submit.textContent=tooLarge?'Sélection trop volumineuse':prepared?'Poursuivre la vérification':'Créer et analyser la copie'
   submit.disabled=!valid()||busy
   const next=left&&(verified||removing)&&!tool.editing&&box.hidden?nextReview():null
   resumeReview.hidden=!next||busy
@@ -564,6 +595,7 @@ export async function reviewCopy(options){
   if(complete){
    summary.innerHTML=`<b>${icon('document')} Validation de la copie entière</b>${checked.size} page${checked.size>1?'s':''} à conserver sur ${pdf.count} · ${removed}`
   }
+  if(tooLarge)summary.textContent='Choisissez les pages à retirer pour cette copie. L’original reste intact.'
   // Une modification de masque peut modifier plusieurs ensembles dans le même geste.
   if(tracking)queueMicrotask(checkpoint)
  }

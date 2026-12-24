@@ -58,6 +58,13 @@ for(const file of documents){
  }
 }
 const readme=read('README.md')
+const docker=readme.split('### Docker\n')[1]?.split('## Une place pour chaque membre')[0]
+assert(docker,'Section Docker absente')
+const image='ghcr.io/mikapst/copro-finance:'+version
+assert(docker.includes('docker pull '+image+' &&')&&docker.includes('docker run -d'))
+assert(docker.includes(image+' php docker/prepare.php sqlite'))
+assert(docker.includes('COPRO_FINANCE_INSTALL_TOKEN_FILE=/var/lib/copro-finance/docker-sqlite/installation'))
+assert.equal(docker.split('```yaml\n')[1]?.split('```')[0].trim(),read('compose.yaml').trim(),'Exemple Compose différent du fichier livré')
 const shots=['installation','vue-ensemble','depenses','mobile','documents','actions','budgets','comparatifs','revue','travaux','mcp']
 for(const shot of shots){
  const path='docs/captures/portail/'+shot+'.png'

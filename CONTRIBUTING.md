@@ -27,4 +27,6 @@ Examinez les captures avant de les inclure dans une contribution. Ajoutez un ré
 
 Lors d’un changement de version, régénérez les badges du README avec `node tests/docs.mjs --badges`. Vérifiez le résultat avec `node tests/docs.mjs` et les règles de migration avec `php tests/compatibility.php`.
 
+Pour le lecteur PDF, exécutez aussi `node tests/document-batches.mjs` et `node tests/redaction-memory.mjs`. Avec Google Chrome, Playwright et pdf-lib disponibles, `node tests/collective-pdf.cjs` vérifie le masquage et `node tests/collective-optimisation.cjs` simule un document dense de 139 pages. Ces tests créent leurs PDF fictifs en mémoire.
+
 Consultez la [recette détaillée](docs/recette.md), les [licences](NOTICE.md) et les [notes de version](CHANGELOG.md).

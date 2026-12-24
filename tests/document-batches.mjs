@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict'
 import {registerHooks} from 'node:module'
 import {readPdf} from '../public/assets/document-reader.js'
-import {imagePdf} from '../public/assets/collective-pdf.js'
+import {imagePdf,openCollectivePdf} from '../public/assets/collective-pdf.js'
 import {analyzePdf} from '../public/assets/syndic-review.js'
 import {pageAlerts} from '../public/assets/collective-review.js'
 import {prepareRedactions} from '../public/assets/redaction-memory.js'
@@ -11,7 +11,7 @@ import {prepareRedactions} from '../public/assets/redaction-memory.js'
 // à la demande. Ses traitements métier et son découpage restent ceux du portail.
 const engine=name=>new URL('../public/assets/recognition/'+name,import.meta.url).href
 const doubles=new Map([
- [engine('pdf.js'),'export const GlobalWorkerOptions={},fixture={}; export const getDocument=()=>fixture.open()'],
+ [engine('pdf.js'),'export const GlobalWorkerOptions={},AnnotationMode={},fixture={}; export const getDocument=()=>fixture.open()'],
  [engine('tesseract.esm.min.js'),'export default {}']
 ])
 const hooks=registerHooks({
@@ -24,7 +24,11 @@ const {fixture}=await import('../public/assets/recognition/pdf.js')
 const {default:tesseract}=await import('../public/assets/recognition/tesseract.esm.min.js')
 hooks.deregister()
 globalThis.document={
- createElement(){return {getContext(){return {canvas:this,drawImage(){},getImageData(){return {data:new Uint8Array(0)}}}}}}
+ createElement(){return {
+  getContext(){return {canvas:this,drawImage(){},save(){},restore(){},fillRect(){},resetTransform(){},
+   getImageData(){return {data:new Uint8Array(0)}}}},
+  toBlob(cb){cb(new Blob(['image fictive'],{type:'image/jpeg'}))}
+ }}
 }
 const exercise={id:'2040-2041',start:'2040-10-01',end:'2041-09-30'}
 const texts={
@@ -50,10 +54,12 @@ function scenario({count=139,native=false,copy=true,fail,low,cancel,unreadable,l
  fixture.open=()=>({
   promise:Promise.resolve({
    numPages:count,
+   async getMetadata(){return {info:{}}},
    async cleanup(){stats.cleaned++},
    async getPage(n){
     assert(n>=1&&n<=count)
     return {
+     objs:[],commonObjs:[],async getAnnotations(){return []},
      view:[0,0,500,700],
      getViewport(){return {width:500,height:700,convertToViewportPoint:(x,y)=>[x,y]}},
      async getTextContent(){
@@ -92,9 +98,10 @@ function scenario({count=139,native=false,copy=true,fail,low,cancel,unreadable,l
    }
   }
  }
- async function read(selection=null){
+ async function read(selection=null,input=file){
+  events.length=0
   const report=(label,fraction,n,total)=>events.push({label,fraction,n,total})
-  const pdf=await readPdf(file,report,controller.signal,selection)
+  const pdf=await readPdf(input,report,controller.signal,selection)
   try{
    assert(events.every(({fraction,total},i)=>total===count&&fraction>=0&&fraction<=1&&
     (!i||fraction>=events[i-1].fraction)))
@@ -171,4 +178,46 @@ const interrupted=scenario({cancel:28})
 await assert.rejects(interrupted.read(),{name:'AbortError'})
 assert.equal(interrupted.scans.at(-1),28)
 assert.deepEqual(interrupted.stats,{opened:2,ended:2,peak:1,cleaned:1,closed:1})
+
+// Le lecteur doit conserver les résultats, y compris les alertes et les
+// incertitudes, seulement pour l'image exacte dans la même relecture.
+const again=scenario({count:139,low:12})
+const source=await openCollectivePdf(new Blob(['source fictive']))
+const numbers=range(139)
+const original=await source.build(numbers)
+const before=await again.read(null,original)
+assert.equal(again.scans.length,139)
+again.scans.length=0
+const same=await again.read(null,await source.build(numbers))
+assert.deepEqual(again.scans,[])
+assert.deepEqual(same.incomplete,[12])
+assert.deepEqual(pageAlerts(same),pageAlerts(before))
+const masks=new Map([[67,[[.1,.1,.4,.5]]]])
+const corrected=await source.build(numbers,undefined,masks)
+await again.read(null,corrected)
+assert.deepEqual(again.scans,[67])
+// Modifier le montant de la résolution change la segmentation de la page 26,
+// même si son image est inchangée et si elle ouvre le lot suivant.
+again.scans.length=0
+texts[25]='Page masquée'
+masks.set(25,[[.2,.3,.9,.9]])
+const revised=await source.build(numbers,undefined,masks)
+const reviewed=await again.read(null,revised)
+assert.deepEqual(again.scans,[25,26])
+assert.equal(again.modes.get(26),'6')
+assert.deepEqual(votes(reviewed),[])
+again.scans.length=0
+await again.read([51],revised)
+assert.deepEqual(again.scans,[51])
+source.close()
+again.scans.length=0
+await again.read(null,revised)
+assert.deepEqual(again.scans,numbers)
+const failed=scenario({count:3,fail:2})
+const fresh=await openCollectivePdf(new Blob(['autre source']))
+const retry=await fresh.build([1,2,3])
+await failed.read(null,retry)
+await failed.read(null,retry)
+assert.deepEqual(failed.scans,[1,2,3,2])
+fresh.close()
 console.log('Lecture par lots · 139 scans fictifs, progression, votes, alertes, sélection et annulation vérifiés.')

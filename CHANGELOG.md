@@ -1,5 +1,11 @@
 # Historique des livraisons
 
+## Copro Finance 1.3.1
+
+- Le lecteur optimise les images les plus lourdes pour que la copie collective tienne dans 20 Mio. Si la limite reste dépassée, il invite à répartir les pages en plusieurs copies et conserve la relecture.
+- Les masques appliqués restent visibles pendant la vérification des nouvelles alertes. Dans la même fenêtre, le lecteur réutilise les images inchangées et leur lecture quand le contexte le permet.
+- Le schéma des bases et Copro Finance Connect 1.4.0 restent inchangés. [Reprendre un PDF et mettre à jour le portail](docs/releases/1.3.1.md).
+
 ## Copro Finance 1.3.0 et Copro Finance Connect 1.4.0
 
 - L’application, les réglages, les nouveaux profils et les clients MCP utilisent les noms de Copro Finance. Les anciens formats de sauvegarde et les profils existants restent lisibles.

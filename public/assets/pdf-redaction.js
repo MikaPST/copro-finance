@@ -30,6 +30,7 @@ export function maskTool(root,{signal,masks,pending,remaining,onChange,onMode,on
  const get=key=>bar.querySelector('[data-mask-'+key+']')
  const adjust=get('adjust'),controls=bar.querySelector('.mask-adjustments')
  let editor,working,hints,selected=0,requiresMask=false,cited=false,allowRemove=false
+ let applied=[]
  let page,canvas,backup,outline,editing=false,origin,point,pointer,pressed,drawClick=false
  const zones=()=>masks.get(page)||[]
  function update(){
@@ -71,6 +72,7 @@ export function maskTool(root,{signal,masks,pending,remaining,onChange,onMode,on
  function clear(){
   editor?.dispose()
   editor=working=hints=null
+  applied=[]
   if(editing)mode(false)
   bar.hidden=true
   if(backup)backup.width=backup.height=0
@@ -101,27 +103,37 @@ export function maskTool(root,{signal,masks,pending,remaining,onChange,onMode,on
   sheet.append(canvas,outline)
   paint(zones())
   bar.hidden=false
+  // Après lecture de la copie, les masques validés restent noirs. Seules
+  // les nouvelles propositions sont orange. Les anciens brouillons ont
+  // déjà les masques appliqués en tête de la liste de cadres.
+  if(remaining.has(n))hints=hints.filter(([x,y,u,v])=>
+   !zones().some(([l,t,r,b])=>l<=x&&t<=y&&r>=u&&b>=v))
   if(!pending.has(n)&&hints.length)pending.set(n,[...zones(),...hints])
   if(pending.get(n)?.length)openEditor(pending.get(n))
   else update()
  }
  function openEditor(list){
   if(!list.length||editing||working)return
-  working=list.map(box=>box.slice())
-  pending.set(page,working)
-  paint([])
+  const prefix=zones()
+  applied=remaining.has(page)&&list.length>prefix.length&&
+   prefix.every((zone,i)=>zone.every((v,k)=>list[i][k]===v))?prefix:[]
+  working=list.slice(applied.length).map(box=>box.slice())
+  const remember=()=>{if(working)pending.set(page,[...applied,...working])}
+  paint(applied)
   editor=maskEditor(outline.parentElement,working,i=>{
-   if(i<0){closeEditor(zones().length>0);return}
+   if(i<0){closeEditor(!applied.length&&zones().length>0);return}
+   remember()
    selected=i
    update()
-  },onFrames)
+  },()=>{remember();onFrames?.()})
   mode(false)
   const active=editor
   requestAnimationFrame(()=>{if(active===editor&&!signal.aborted)active.focus()})
  }
  function closeEditor(apply=false){
   if(!working)return
-  const list=working
+  const list=[...applied,...working]
+  applied=[]
   editor.dispose()
   editor=working=null
   pending.set(page,[])
@@ -143,7 +155,7 @@ export function maskTool(root,{signal,masks,pending,remaining,onChange,onMode,on
  }
  get('false').onclick=()=>{
   if(!working||editing||get('false').hidden)return
-  const previous=working,n=page
+  const previous=[...applied,...working],n=page
   if(viewer.classList.contains('pdf-expanded'))viewer.querySelector('[data-pdf=expand]').click()
   closeEditor()
   onFalsePositive(()=>{
@@ -251,5 +263,5 @@ export function maskTool(root,{signal,masks,pending,remaining,onChange,onMode,on
   else if(working&&!viewer.classList.contains('pdf-expanded')){e.preventDefault();e.stopImmediatePropagation();closeEditor()}
  },{capture:true,signal})
  signal.addEventListener('abort',clear,{once:true})
- return {ready,clear,get editing(){return editing||!!working},get adjusting(){return !!working}}
+ return {ready,clear,get editing(){return editing||!!working},get adjusting(){return !!working},get adding(){return !!applied.length}}
 }
