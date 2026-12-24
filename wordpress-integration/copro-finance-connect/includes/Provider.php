@@ -265,6 +265,26 @@ final class Provider {
 
     /** Vérification ciblée de comptes déjà liés par le portail. Aucune recherche par nom ou adresse. */
     private static function membership(array $params, array $settings): Reply {
+        if (($params['purpose'] ?? '') === 'contacts') {
+            // Le client authentifié doit déjà connaître chaque couple identifiant / sujet.
+            // Ni annuaire, ni coordonnées, ni création de droit à la consultation du carnet.
+            if (count($params) !== 2 || !isset($params['accounts'])) throw new ProtocolError();
+            $pairs = explode(',', $params['accounts']);
+            if (count($pairs) > 64) throw new ProtocolError();
+            $subjects = [];
+            foreach ($pairs as $pair) {
+                if (!preg_match('/\A([1-9][0-9]{0,11}):([a-f0-9]{32})\z/', $pair, $m)
+                    || isset($subjects[$m[1]])) throw new ProtocolError();
+                $subjects[(int)$m[1]] = $m[2];
+            }
+            $bindings = [];
+            foreach ($subjects as $id => $subject) {
+                $profile = Access::profile($id, $settings['client_id']);
+                if (!$profile || !hash_equals($profile['sub'], $subject)) continue;
+                $bindings[] = ['sub' => $subject, 'version' => $profile['version'], 'role' => $profile['copro_role']];
+            }
+            return new Reply(body: ['bindings' => $bindings]);
+        }
         if (!in_array($params['purpose'] ?? '', ['mcp', 'mcp_council', 'reminder'], true)) throw new ProtocolError();
         $denied = new ProtocolError('access_denied', 403);
         $reminder = $params['purpose'] === 'reminder';

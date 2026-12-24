@@ -1,4 +1,5 @@
 import {preferenceKey} from './preferences.js'
+import {contactsPage,mountContacts} from './contacts.js'
 import {$,state as S,api,esc,icon,modal,notify,accountLinks} from './ui.js'
 import {mount,control,block,answerInput,checked,pdfTags} from './exchange-ui.js'
 
@@ -98,3 +99,17 @@ refresh.onclick=()=>load()
 setInterval(()=>{if(!locked())load(true)},30000)
 document.addEventListener('visibilitychange',()=>{if(!locked())load(true)})
 await load()
+function showSection(){
+ const contacts=location.hash==='#contacts'
+ const block=$('#syndic-contacts')
+ $('#syndic-questions').hidden=contacts
+ block.hidden=!contacts
+ document.querySelectorAll('.ct-navigation a').forEach(a=>{
+  if(a.hash===(contacts?'#contacts':'#questions'))a.setAttribute('aria-current','page')
+  else a.removeAttribute('aria-current')
+ })
+ block.innerHTML=contacts?contactsPage(true):''
+ if(contacts)mountContacts(block.querySelector('[data-contacts]'))
+}
+window.addEventListener('hashchange',showSection)
+showSection()

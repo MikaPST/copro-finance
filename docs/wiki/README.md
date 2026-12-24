@@ -25,6 +25,8 @@
 
 ## Pour une tâche précise
 
+- [Créer ma fiche de contact et choisir qui peut la voir](acces.md#partager-ses-coordonnées) · [Ajouter une agence ou un artisan](acces.md#ajouter-une-agence-ou-un-artisan) · [Gérer un changement de mandat](acces.md#changement-de-mandat)
+
 - **J’ai interrompu la lecture d’un PDF.** [Reprendre les masques et les pages vérifiées](masques.md#reprendre-une-relecture).
 - **Les chiffres divergent.** [Vérifier une différence avant de conclure](comptes.md#expliquer-un-écart).
 - **Je souhaite utiliser un assistant IA.** [Choisir ce qu’il peut lire, proposer ou ajouter](assistants.md).

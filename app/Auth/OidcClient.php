@@ -163,6 +163,29 @@ class OidcClient {
         return $profile;
     }
 
+    /** Aucune coordonnée ne transite par le connecteur. La version change à chaque réattribution. */
+    public function contactBindings(#[\SensitiveParameter] array $subjects): array {
+        $bindings=[];
+        foreach (array_chunk($subjects,64,true) as $batch) {
+            $pairs=[];
+            foreach ($batch as $id=>$sub) {
+                ensure(is_int($id) && $id>0 && $id<Identity::LOCAL_MIN && self::hex($sub,32),self::DENIED,403);
+                $pairs[]=$id.':'.$sub;
+            }
+            $data=$this->request('membership',$this->basic(),['purpose'=>'contacts','accounts'=>implode(',',$pairs)]);
+            $rows=$data['bindings']??null;
+            ensure(is_array($rows) && array_is_list($rows) && count($rows)<=count($batch) && !isset($data['error']),self::UNAVAILABLE,502);
+            foreach ($rows as $item) {
+                $sub=$item['sub']??null;
+                ensure(self::hex($sub,32) && in_array($sub,$batch,true) && !isset($bindings[$sub])
+                    && self::hex($item['version']??null,32) && is_string($item['role']??null)
+                    && isset(Identity::ROLE_LABELS[$item['role']]),self::UNAVAILABLE,502);
+                $bindings[$sub]=['version'=>$item['version'],'role'=>$item['role']];
+            }
+        }
+        return $bindings;
+    }
+
     public function membership(int $wpId,#[\SensitiveParameter] string $sub,string $purpose): array {
         ensure($wpId>0 && $wpId<Identity::LOCAL_MIN && self::hex($sub,32)
             && in_array($purpose,['mcp','mcp_council','reminder'],true),self::DENIED,403);

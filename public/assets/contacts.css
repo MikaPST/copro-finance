@@ -1,0 +1,92 @@
+/* Le carnet est rattaché à la résidence, y compris sans exercice. */
+body:has([data-contacts]) :is(#year,#sync){display:none}
+.ct-navigation,.ct-filters,.ct-tools,.ct-cap,.ct-identity,.ct-bottom,.ct-bottom>span,.ct-tag,.ct-kind,.ct-alert p,.ct-consent h3{
+ display:flex;align-items:center;gap:8px
+}
+.ct-navigation{margin:0 0 24px;flex-wrap:wrap;border-bottom:1px solid var(--edge)}
+.ct-navigation a{color:var(--muted);padding:10px 12px;text-decoration:none;font-weight:650;border-bottom:3px solid transparent}
+.ct-navigation a[aria-current]{color:var(--control-pine);border-color:currentColor}
+[data-contacts]{container:contacts / inline-size;min-width:0}
+[data-contacts] .guide-band{margin-block:0}
+.ct-alert:empty{display:none}
+.ct-alert p{padding:12px 16px;border-radius:12px;color:var(--control-warm-text);background:var(--control-warm)}
+.ct-toolbar:not([hidden]){display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;margin:20px 0;gap:12px}
+.ct-filters{flex-wrap:wrap;gap:3px;background:var(--card);border:1px solid var(--edge);border-radius:13px;padding:4px}
+.ct-filters button,.ct-bottom button{
+ --button-fill:transparent;--button-text:var(--muted);--button-edge:transparent;
+ font-size:13px;padding:7px 10px;gap:7px;min-height:36px
+}
+.ct-filters span{background:var(--soft);border-radius:20px;font-size:12px;padding:0 6px}
+.ct-filters button[aria-pressed=true]{--button-fill:var(--control-pine);--button-text:var(--control-pine-text)}
+.ct-filters button[aria-pressed=true] span{background:var(--nav-mint);color:var(--nav-bg)}
+.ct-filters button:hover,.ct-bottom button:hover{--button-fill:var(--control-mint);--button-text:var(--control-pine)}
+.ct-tools{flex:1;min-width:min(100%,290px);max-width:440px}
+.ct-tools button{padding:0;flex:none;width:42px;height:42px}
+.ct-search{display:block;position:relative;min-width:0;flex:1;margin:0}
+.ct-search svg{position:absolute;inset:50% auto auto 13px;transform:translateY(-50%);color:var(--muted);pointer-events:none}
+.ct-search input{margin:0;width:100%;height:42px;padding-left:40px}
+.ct-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,312px),1fr));gap:16px}
+.ct-card,.ct-empty{border:1px solid var(--edge);border-radius:var(--radius-lg);background:var(--card);box-shadow:0 2px 6px #17372b04;min-width:0}
+.ct-card{display:flex;flex-direction:column;padding:20px;gap:17px}
+.ct-council{--ct-fill:var(--control-mint);--ct-ink:var(--control-pine)}
+.ct-admin{--ct-fill:var(--soft);--ct-ink:var(--ink)}
+.ct-inactive{--ct-fill:var(--control-danger);--ct-ink:var(--control-danger-text)}
+.ct-owner{--ct-fill:light-dark(#eaf2fe,#213f5b);--ct-ink:light-dark(#255a91,#bbdafa)}
+.ct-professional{--ct-fill:light-dark(#f2edfc,#3c3454);--ct-ink:light-dark(#6848a1,#decafa)}
+.ct-syndic{--ct-fill:var(--control-warm);--ct-ink:var(--control-warm-text)}
+.ct-cap,.ct-bottom{justify-content:space-between}
+.ct-tag,.ct-avatar{background:var(--ct-fill);color:var(--ct-ink);font-weight:700}
+.ct-tag{display:inline-flex;font-size:12px;border-radius:30px;padding:5px 10px;gap:6px}
+.ct-tag svg,.ct-alert svg,.ct-bottom svg{flex:none;width:16px;height:16px}
+.ct-cap b,.ct-kind small{font-size:12px;font-weight:550;color:var(--muted)}
+.ct-avatar{display:grid;place-items:center;flex:none;width:52px;height:52px;border-radius:50%;font:750 19px var(--font-heading)}
+.ct-identity{gap:13px}
+.ct-identity h2{font-size:19px;letter-spacing:-.02em;color:var(--ink)}
+.ct-identity p{font-size:13px;color:var(--muted);margin:4px 0 0}
+.ct-channels{border-top:1px solid var(--edge);padding-top:14px;display:grid;gap:12px}
+.ct-channels a{display:flex;align-items:center;gap:11px;width:fit-content;max-width:100%;color:var(--ink);font-size:14px;font-weight:550;text-decoration:none}
+.ct-channels small{display:block;font-size:12px;font-weight:450;color:var(--muted)}
+.ct-channels svg{width:32px;height:32px;padding:7px;flex:none;color:var(--action);background:var(--soft);border-radius:9px}
+.ct-channels a:hover span{text-decoration:underline;text-underline-offset:3px}
+.ct-bottom{color:var(--muted);font-size:12px;border-top:1px solid var(--edge);padding-top:11px;margin:auto 0 -7px}
+.ct-bottom button{--button-text:var(--control-pine);flex:none;padding-inline:5px}
+.ct-empty{grid-column:1/-1;text-align:center;padding:clamp(22px,6cqi,64px) 20px}
+.ct-empty>svg{display:block;color:var(--action);margin:0 auto 15px;width:52px;height:52px;padding:13px;border-radius:16px;background:var(--control-mint)}
+.ct-empty h2{font-size:20px}
+.ct-empty p{max-width:55ch;margin:8px auto 0;color:var(--muted)}
+.ct-empty button{margin-top:16px}
+.ct-form{margin-top:12px}
+.ct-form h3{margin:16px 0 4px;font-size:16px}
+.ct-form p{margin:0 0 8px;color:var(--muted);font-size:13px}
+.ct-kind{flex-wrap:wrap;margin-bottom:12px}
+.ct-fields{display:grid;gap:10px 14px;grid-template-columns:repeat(2,minmax(0,1fr))}
+.ct-fields .ct-email{grid-column:1/-1}
+.ct-fields label{margin:0;display:grid;gap:5px;align-content:end}
+.ct-fields input{margin:0}
+.ct-choice{display:flex;flex-wrap:wrap;gap:8px;padding:0;border:0;margin:0 0 14px;min-width:0}
+.ct-choice legend{font-weight:600;margin-bottom:5px;font-size:13px}
+.ct-consent{background:var(--control-mint);border-radius:12px;padding:13px 15px;margin-top:16px}
+.ct-consent h3{color:var(--control-pine);margin-top:0;font-size:15px}
+.ct-consent p{margin:5px 0}
+.ct-consent label,.ct-choice label{display:flex;flex-direction:row;justify-content:flex-start;align-items:center;gap:10px;margin:0;font-size:14px;cursor:pointer;min-height:32px}
+.ct-consent input,.ct-choice input{width:18px;height:18px;margin:0;accent-color:var(--control-pine)}
+.ct-choice label{flex:1;min-width:min(200px,100%);border-radius:9px;border:1px solid var(--edge);padding:11px}
+.ct-choice label:has(:checked){background:var(--control-mint);border-color:var(--control-mint-edge)}
+.ct-remove{margin-top:12px;--button-fill:transparent;--button-text:var(--control-danger-text);--button-edge:transparent;padding-inline:4px;font-size:13px}
+.ct-remove:hover{--button-fill:var(--control-danger)}
+@container contacts (max-width:820px){
+ .ct-tools{max-width:none}
+ .ct-filters{width:100%}
+ .ct-filters button{flex:auto}
+ .ct-toolbar:not([hidden]){margin:14px 0;gap:10px}
+ .ct-card{padding:16px}
+}
+@media(max-width:500px){
+ .ct-fields{grid-template-columns:1fr}
+ .ct-form{margin-top:8px}
+ .ct-navigation{gap:3px}
+ .ct-navigation a{padding:8px 5px;font-size:12px}
+}
+@media print{
+ [data-contacts],.ct-navigation,#dialog:has(.ct-form){display:none!important}
+}

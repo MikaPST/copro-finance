@@ -141,7 +141,7 @@ final class Backups {
         if ($db->query("SELECT 1 FROM sqlite_master WHERE type='table' AND name='portal_modules'")->fetchColumn()) {
             $db->exec('DELETE FROM portal_modules');
         }
-        foreach (['document_models','document_redactions','portal_session_policy'] as $table) {
+        foreach (['document_models','document_redactions','portal_session_policy','portal_contacts'] as $table) {
             if ($db->query("SELECT 1 FROM sqlite_master WHERE type='table' AND name='$table'")->fetchColumn()) {
                 $db->exec("DELETE FROM $table");
             }
@@ -160,6 +160,9 @@ final class Backups {
     }
 
     private static function clearExternalAccess(\PDO $db): bool {
+        // Les comptes sont exclus des sauvegardes applicatives, ainsi que leurs coordonnées et consentements.
+        $contacts=$db->query("SELECT 1 FROM sqlite_master WHERE type='table' AND name='portal_contacts'")->fetchColumn();
+        if ($contacts) $db->exec('DELETE FROM portal_contacts WHERE account_id IS NOT NULL');
         $reopen=$db->query("SELECT 1 FROM sqlite_master WHERE type='table' AND name='exercise_reopen_access'")->fetchColumn();
         if ($reopen) $db->exec('DELETE FROM exercise_reopen_access');
         $reviews=$db->query("SELECT 1 FROM sqlite_master WHERE type='table' AND name='review_drafts'")->fetchColumn();
@@ -175,7 +178,7 @@ final class Backups {
             }
             $db->exec('DELETE FROM mcp_read_scope; DELETE FROM mcp_read_access');
         }
-        if (!$db->query("SELECT 1 FROM sqlite_master WHERE type='table' AND name='mcp_settings'")->fetchColumn()) return $shares || $access || $oidc || $reviews || $reopen;
+        if (!$db->query("SELECT 1 FROM sqlite_master WHERE type='table' AND name='mcp_settings'")->fetchColumn()) return $shares || $access || $oidc || $reviews || $reopen || $contacts;
         $db->exec('DELETE FROM mcp_previews; DELETE FROM mcp_settings');
         if ($db->query("SELECT 1 FROM sqlite_master WHERE type='table' AND name='mcp_destinations'")->fetchColumn()) {
             $db->exec('DELETE FROM mcp_destinations');

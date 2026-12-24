@@ -8,6 +8,21 @@ const check=`<circle cx="229" cy="145" r="34" class="art-mint" stroke="var(--nav
 const clip='M-21 -23V30a21 21 0 0 0 42 0v-60a14 14 0 0 0-28 0v60a7 7 0 0 0 14 0v-47'
 const drawings={
  ...patrimoineDrawings,
+ contacts:`<g transform="rotate(-7 151 105)">
+   <rect x="81" y="34" width="132" height="143" rx="14" class="art-gold"/>
+   <rect x="193" y="49" width="29" height="32" rx="6" class="art-mint"/>
+   <rect x="193" y="86" width="29" height="32" rx="6" class="art-gold"/>
+   <rect x="85" y="36" width="125" height="136" rx="12" class="art-paper"/>
+   <path d="M104 36v136" stroke="var(--nav-mint)" stroke-width="4"/>
+   <path d="M76 59h18m-18 29h18m-18 29h18m-18 29h18" stroke="var(--nav-bg)" stroke-width="8"/>
+   <circle cx="156" cy="87" r="34" class="art-mint"/>
+   <circle cx="156" cy="78" r="12" class="art-teal"/>
+   <path d="M134 109a22 18 0 0 1 44 0q-22 19-44 0Z" class="art-teal"/>
+   <path d="M130 135h51m-44 12h38" stroke="var(--nav-hover)" opacity=".68" stroke-width="5"/>
+  </g><g transform="translate(222 139) rotate(9)">
+   <rect x="-37" y="-25" width="74" height="52" rx="8" class="art-gold" stroke="var(--nav-bg)" stroke-width="6"/>
+   <path d="M-32-20 0 5l32-25" stroke="var(--nav-bg)" stroke-width="5" class="art-paper"/>
+  </g>`,
  home:`<circle cx="93" cy="66" r="23" class="art-gold"/>
   <path d="M75 164V97l38-25 39 25v67Z" class="art-paper"/>
   <path d="m67 101 46-31 45 31" stroke="var(--nav-bg)" stroke-width="12"/>

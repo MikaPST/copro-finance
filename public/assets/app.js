@@ -8,9 +8,11 @@ import {mountExpenseDrop} from './expense-import.js'
 import {initPortfolio} from './portfolio.js'
 import {initReview} from './review.js'
 import {initExchanges} from './exchanges.js'
-const sections={'':['home'],'Finances':['year','budget','expense','question','compare'],'Conseil syndical':['review','syndic','meeting','action','assembly'],'Patrimoine':['contract','work','saving'],'Ressources':['document','history','admin']}
+import {contactsPage,mountContacts} from './contacts.js'
+const sections={'':['home'],'Finances':['year','budget','expense','question','compare'],'Conseil syndical':['review','syndic','meeting','action','assembly'],'Patrimoine':['contract','work','saving'],'Ressources':['document','contacts','history','admin']}
 const labels={home:'Vue d’ensemble',year:'Exercices',budget:'Budgets',expense:'Dépenses',question:'Analyses',compare:'Comparatifs',review:'Revue des comptes',syndic:'Échanges syndic',meeting:'Mode réunion',action:'Actions',assembly:'Préparation AG',contract:'Contrats',work:'Travaux',saving:'Économies',document:'Documents',history:'Historique',admin:'Administration'}
-const screens={home:dashboard,year:exercises}
+labels.contacts='Contacts'
+const screens={home:dashboard,year:exercises,contacts:contactsPage}
 const handlers={}
 const permitted=k=>enabled(k)&&(['admin','history'].includes(k)?S.data.user.admin:['meeting','action','contract','syndic'].includes(k)?S.data.user.edit:true)
 const preferences=[
@@ -45,12 +47,15 @@ $('#menu').onclick=()=>{
 document.addEventListener('keydown',e=>{if(e.key==='Escape')document.body.classList.remove('open')})
 function render(){
  const {user,view,years}=S.data
+ // Une navigation juste après la connexion peut précéder la première réponse de state.
+ // load() relira alors le fragment courant une fois le profil disponible.
+ if(!user)return
  const key=location.hash.slice(1)
  S.page=key in labels && Object.hasOwn(labels,key)&&permitted(key)?key:'home'
  if(key&&Object.hasOwn(labels,key)&&!enabled(key))history.replaceState(null,'',location.pathname+location.search+'#home')
- if(!view&&S.page!=='admin')S.page='year'
+ if(!view&&!['admin','contacts'].includes(S.page))S.page='year'
  $('#nav').innerHTML=Object.entries(sections).map(([group,items])=>{
-  const list=items.filter(k=>permitted(k)&&(view||['year','admin'].includes(k)))
+  const list=items.filter(k=>permitted(k)&&(view||['year','admin','contacts'].includes(k)))
   return list.length?`${group?`<small>${group}</small>`:''}${list.map(k=>`<a href="#${k}" title="${labels[k]}" ${k===S.page?'aria-current="page"':''}>${icon(k)}<span>${labels[k]}</span></a>`).join('')}`:''
  }).join('')
  $('#account').innerHTML=`<b>${esc(user.name||'Compte n° '+user.id)}</b><small>${esc(user.role)}</small>${accountLinks(S.data)}`
@@ -59,17 +64,18 @@ function render(){
  $('#menu').setAttribute('aria-expanded',String(matchMedia('(max-width:860px)').matches?document.body.classList.contains('open'):!document.body.classList.contains('fold')))
  $('#crumb').textContent=document.documentElement.dataset.appName+'   /   '+labels[S.page]
  $('#tools').innerHTML=`${user.edit&&enabled('notifications')?`<button data-act="notifications" aria-label="Notifications">${icon('bell')}</button>`:''}<button data-act="settings" aria-label="Apparence">${icon('theme')}</button>`
- const e=view?.exercise
+ const e=S.page==='contacts'?null:view?.exercise
  const today=new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Paris',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date())
  const inProgress=e?.start&&e.start<=today&&today<=e.end
  const period=S.page==='home'&&e?.state==='Publié'?
   (e.actual_status==='Approuvé'?'Comptes approuvés':!e.start||!e.end?'Dates à vérifier':
    inProgress?'Exercice en cours':e.end<today?'Exercice clos':'Budget prévisionnel'):e?.state
  const help=['home','budget','expense','compare'].includes(S.page)?button('reading','Comprendre les chiffres'):''
- const heading=S.page==='admin'?'':`<div class="heading"><div><div class="eyebrow">${e?esc(e.id)+' · '+esc(period):esc(document.documentElement.dataset.residence)}</div><h1>${labels[S.page]}</h1></div><div class="actions">${help}${view&&!['syndic','action'].includes(S.page)?button('export','Exporter','export'):''}</div></div>`
+ const heading=S.page==='admin'?'':`<div class="heading"><div><div class="eyebrow">${e?esc(e.id)+' · '+esc(period):esc(document.documentElement.dataset.residence)}</div><h1>${labels[S.page]}</h1></div><div class="actions">${help}${view&&!['syndic','action','contacts'].includes(S.page)?button('export','Exporter','export'):''}</div></div>`
  const access=e?.state==='Publié'&&user.edit&&!user.admin&&!['year','compare','home'].includes(S.page)?
   `<div class="year-readonly">${icon('lock')}<span>${user.canReopen?'Pour corriger cet exercice publié, choisissez « Repasser en brouillon ».':'Pour corriger cet exercice publié, demandez sa réouverture à un administrateur.'}</span><a href="#year">Exercices ${icon('arrow')}</a></div>`:''
  $('#main').innerHTML=heading+access+(screens[S.page]||(()=>empty('Aucune donnée disponible.')))()
+ if(S.page==='contacts')mountContacts($('[data-contacts]'))
  if(S.page==='year'){
   filterYears()
   if(years.length&&user.admin)$('#main .heading .actions').insertAdjacentHTML('beforeend',button('create','Créer un exercice','add','button-confirm'))

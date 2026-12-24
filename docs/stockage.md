@@ -1,5 +1,11 @@
 # Stockage et première installation
 
+## Coordonnées et sauvegardes
+
+La migration `021.sql` crée `portal_contacts` pour la résidence. L’identifiant du compte est unique pour les fiches personnelles. Le portail vérifie les partages WordPress avec la révision de l’autorisation. Un nouveau mandat demande un nouveau choix de partage.
+
+Une sauvegarde applicative complète conserve les fiches des cabinets et des prestataires. Elle exclut les comptes, les fiches personnelles et les consentements associés. Une restauration de cette sauvegarde nécessitera donc de ressaisir sa fiche personnelle. Le transfert d’un exercice exclut tout le carnet. Une copie brute de la base par l’hébergeur contient les données personnelles et doit rester protégée.
+
 L’assistant prépare une nouvelle installation en SQLite ou MariaDB. Une installation existante conserve ses données et son mode de connexion. Il n’y a aucune conversion automatique de la base.
 
 ## Choix retenus

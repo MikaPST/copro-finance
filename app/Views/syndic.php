@@ -8,6 +8,8 @@
 <link rel="stylesheet" href="/assets/style.css">
 <link rel="stylesheet" href="/assets/syndic.css">
 <link rel="stylesheet" href="/assets/branding.css">
+<link rel="stylesheet" href="/assets/patrimoine.css">
+<link rel="stylesheet" href="/assets/contacts.css">
 <script type="module" src="/assets/syndic.js"></script>
 </head>
 <body class="syndic-portal">
@@ -24,6 +26,11 @@
  </div>
 </div>
 <main id="main" class="syndic-width" tabindex="-1">
+ <nav class="ct-navigation" aria-label="Espace syndic">
+  <a href="#questions">Questions du conseil</a>
+  <a href="#contacts">Contacts partagés</a>
+ </nav>
+ <div id="syndic-questions">
  <div class="row sx-intro">
   <div><div class="eyebrow">Espace syndic</div>
    <h1>Questions du conseil syndical</h1>
@@ -32,6 +39,8 @@
   <button type="button" id="syndic-refresh">Actualiser</button>
  </div>
  <div id="syndic-inbox" aria-busy="true">Chargement des questions…</div>
+ </div>
+ <div id="syndic-contacts" hidden></div>
 </main>
 <dialog id="dialog" aria-labelledby="modalTitle"></dialog>
 <div id="notice" role="status" hidden></div>

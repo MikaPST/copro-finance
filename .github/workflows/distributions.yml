@@ -92,6 +92,7 @@ jobs:
           php tests/compatibility.php
           php tests/lifecycle.php
           php tests/syndic.php
+          php tests/contacts.php
           php tests/task-report.php
           php tests/installation-recovery.php
           php tests/wordpress-recovery.php
@@ -105,12 +106,13 @@ jobs:
             ':!public/assets/recognition/*' | xargs -0 -r -n 1 node --check
           for test in tests/*.mjs; do node "$test"; done
 
-      - name: Vérifier les masques et la compression de 139 pages fictives dans Chrome
+      - name: Vérifier le carnet et les copies PDF de 139 pages fictives dans Chrome
         run: |
           npm install --prefix "$RUNNER_TEMP/pdf-tests" --no-save --ignore-scripts --no-fund --no-audit playwright@1.56.1 pdf-lib@1.17.1
           export NODE_PATH="$RUNNER_TEMP/pdf-tests/node_modules"
           node tests/collective-pdf.cjs
           node tests/collective-optimisation.cjs
+          TEST_PHP=php node tests/contacts.cjs
 
       - name: Construire les ZIP du portail et du connecteur et vérifier leur contenu
         env:
@@ -231,6 +233,8 @@ jobs:
                   if json.load(response).get('ok') is not True:
                       raise SystemExit(f'Échec de {action} pour {db}')
           PY
+              compose exec -T web php bin/finance.php init
+              compose exec -T -e TEST_COPRO_CONTACTS="$db" web php < "$GITHUB_WORKSPACE/tests/contacts-docker.php"
               compose exec -T web php docker/smoke.php
               compose exec -T web php bin/finance.php check \
                 | jq -e --arg db "$db" 'has($db) and .integrity == "ok" and .foreignKeys == 0'

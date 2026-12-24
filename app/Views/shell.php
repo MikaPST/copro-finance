@@ -29,6 +29,7 @@
 <link rel="stylesheet" href="/assets/accounts.css">
 <link rel="stylesheet" href="/assets/admin.css">
 <link rel="stylesheet" href="/assets/branding.css">
+<link rel="stylesheet" href="/assets/contacts.css">
 <script type="module" src="/assets/app.js"></script>
 </head>
 <body>

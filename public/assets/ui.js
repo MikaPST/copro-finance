@@ -5,6 +5,11 @@ export const money=n=>n==null?'—':(n/100).toLocaleString('fr-FR',{style:'curre
 export const date=s=>s?new Date(s.length===10?s+'T12:00:00Z':s).toLocaleDateString('fr-FR',{timeZone:'Europe/Paris'}):'—'
 export const choices=(values,current)=>values.map(x=>{const [key,label]=Array.isArray(x)?x:[x,x];return `<option value="${esc(key)}" ${String(key)===String(current)?'selected':''}>${esc(label)}</option>`}).join('')
 const paths={
+ contacts:'M6 3h13a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2M2 7h4m-4 5h4m-4 5h4M15 9a2.5 2.5 0 1 1-5 0 2.5 2.5 0 1 1 5 0M8.5 17a4 4 0 1 1 8 0',
+ person:'M16 8a4 4 0 1 1-8 0 4 4 0 1 1 8 0M4 21a8 7 0 0 1 16 0',
+ mobile:'M7 2h10a1 1 0 0 1 1 1v18a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1V3a1 1 0 0 1 1-1M11 18h2',
+ phone:'M6 3H4a2 2 0 0 0-2 2c1 9 8 16 17 17a2 2 0 0 0 2-2v-3l-5-2-2 2a15 15 0 0 1-7-7l2-2-2-5z',
+ briefcase:'M3 7h18v13H3zM9 7V4h6v3M3 12q9 3 18 0M12 12v3',
  refresh:'M20 5v6h-6M4 19v-6h6M5 8a8 8 0 0 1 14-1l1 4M4 13l1 4a8 8 0 0 0 14-1',
  mask:'M3 5h18v14H3zM6 9h6M6 13h12v2H6z',
  undo:'M9 5l-6 6 6 6M3 11h11a6 6 0 0 1 6 6v2',

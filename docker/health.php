@@ -30,6 +30,7 @@ foreach (['pdo_mysql','pdo_sqlite','mysqli','gd','curl','openssl','fileinfo','mb
 healthCheck(function_exists('imagepng') && function_exists('imagejpeg'),'GD PNG et JPEG');
 foreach (['app/bootstrap.php','app/Http/Installer.php','app/Views/install.php','app/Views/landscape.php',
     'app/Auth/OidcAuth.php','app/Services/ConnectPlugin.php','wordpress-integration/copro-finance-connect/copro-finance-connect.php',
+    'app/Services/Contacts.php','public/assets/contacts.css','public/assets/contacts.js','migrations/021.sql','migrations/mariadb/021.sql',
     'public/index.php','public/.htaccess','public/assets/app.js','public/assets/install.js','public/assets/install.css',
     'public/assets/recognition/fra.traineddata','migrations/001.sql','bin/finance.php','bin/install.php'] as $path) {
     healthCheck(is_readable($root.'/'.$path),$path);

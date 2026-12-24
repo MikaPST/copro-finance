@@ -8,12 +8,51 @@ La page de connexion indique le mode choisi pour la résidence. Si vous voyez **
 
 | Profil | Espace accessible | Décisions réservées |
 |---|---|---|
-| Copropriétaire | Dernière publication accessible, bilan et pièces autorisées | Consultation en lecture seule |
-| Conseil syndical | Dossiers internes, justificatifs et archives en consultation | Préparation, revue, suivi et envoi de questions au syndic |
-| Syndic | Boîte commune des échanges transmis et pièces associées | Réponse aux échanges ouverts |
+| Copropriétaire | Dernière publication accessible, bilan, pièces autorisées et fiches partagées | Comptes en lecture seule, modification de sa propre fiche |
+| Conseil syndical | Dossiers internes, justificatifs, archives en consultation et carnet | Préparation, revue, suivi, envoi de questions au syndic et gestion des contacts professionnels |
+| Syndic | Boîte commune des échanges transmis, pièces associées, fiches des cabinets et prestataires, fiches personnelles partagées avec le syndic | Réponse aux échanges ouverts |
 | Administrateur | Dossiers du conseil, réglages, historique et comptes | Gestion des accès, création des exercices, publication et archivage |
 
 Le profil Syndic est exclusif. L’accès aux comptes de la résidence et la boîte du syndic sont séparés. Une autorisation de [réouverture](publier.md#corriger-un-exercice-publié) ou d’[assistant IA](assistants.md) s’accorde à part. [Consulter la matrice détaillée](../securite.md#matrice-effective).
+
+## Partager ses coordonnées
+
+1. Dans **Ressources → Contacts**, cliquez sur **Créer ma fiche**. Le carnet reste disponible même sans exercice publié.
+2. Saisissez votre prénom, votre nom et au moins un moyen de contact. L’adresse de connexion de votre compte reste indépendante de cette fiche.
+3. Choisissez vos destinataires puis enregistrez. Sans sélection, seuls vous et les administrateurs pouvez consulter la fiche.
+4. Pour retirer votre accord, ouvrez **Ma fiche**, décochez le groupe concerné puis enregistrez. Vous pouvez aussi supprimer la fiche.
+
+| Votre profil | Groupes que vous pouvez sélectionner séparément |
+|---|---|
+| Copropriétaire | Conseil syndical, syndic |
+| Conseil syndical ou administrateur | Conseil syndical, copropriétaires, syndic |
+
+**Gestion par les administrateurs.** Un administrateur peut consulter, corriger ou supprimer toutes les fiches du carnet, y compris les fiches personnelles sans partage. Lorsqu’il corrige vos coordonnées, les partages précédents sont retirés. Vérifiez la correction dans **Ma fiche** puis choisissez de nouveau vos destinataires. Seul le titulaire peut autoriser le partage de sa fiche personnelle. La suppression de la fiche laisse le compte et ses droits intacts.
+
+Chaque groupe sélectionné reçoit l’ensemble des coordonnées saisies. Les membres qui rejoignent un groupe peuvent consulter les fiches qui lui sont destinées. Tous les comptes du syndic ont le même accès à **Contacts partagés**, en lecture seule. Le retrait d’un partage empêche les consultations suivantes. Les destinataires ont pu conserver une copie des informations déjà lues.
+
+![Carnet de contacts avec cinq fiches fictives](../captures/portail/contacts.png)
+
+## Ajouter une agence ou un artisan
+
+Dans **Contacts → Ajouter un contact**, le conseil et les administrateurs choisissent **Syndic** ou **Artisan / Professionnel**. Renseignez le cabinet ou l’entreprise, la fonction ou le métier et les coordonnées professionnelles. Créer une fiche ne crée aucun compte de connexion.
+
+| Type de fiche | Qui peut la consulter ? | Qui peut la modifier ou la supprimer ? |
+|---|---|---|
+| Syndic | Tous les profils connectés de la résidence, y compris le syndic, dès l’enregistrement | Conseil et administrateurs |
+| Artisan ou professionnel | Conseil, syndic et administrateurs | Conseil et administrateurs |
+
+Dans l’espace du syndic, ouvrez **Contacts partagés → Artisan / Professionnel** pour retrouver un prestataire par nom, entreprise ou métier. Les fiches existantes et nouvelles sont accessibles en lecture seule. Les copropriétaires n’y ont pas accès.
+
+Une fiche **Syndic** indique comment joindre le cabinet. Les coordonnées qu’un habitant partage avec le syndic restent sur sa fiche personnelle et suivent ses propres choix de partage.
+
+## Changement de mandat
+
+Le carnet suit le compte de la personne d’un exercice à l’autre. Avec WordPress, vérifiez une fois les correspondances entre les deux rôles et les profils du portail dans **Administration → Résidence → Gérer les accès WordPress**. Les exclusions et les restrictions du rôle par défaut restent prioritaires.
+
+Quand un membre entre au conseil ou en sort, changez son rôle dans WordPress en conservant le même compte. Connect invalide son ancienne autorisation. À la prochaine consultation, la fiche disparaît des groupes de partage. Elle reste accessible aux administrateurs avec la mention **Profil à confirmer**. La prochaine connexion applique la règle du nouveau rôle, conserve les coordonnées et remet le partage à zéro. La personne peut ouvrir **Ma fiche** pour choisir ses nouveaux destinataires. Un rôle sans règle ou des profils incompatibles demandent une intervention de l’administrateur.
+
+Le partage des fiches personnelles avec WordPress demande **Copro Finance Connect 1.5.0** ou ultérieur. Dans WordPress, utilisez **Extensions → Ajouter une extension → Téléverser une extension**, choisissez le nouveau ZIP puis confirmez **Remplacer l’extension actuelle**. Conservez la liaison existante.
 
 ## Créer un accès local
 

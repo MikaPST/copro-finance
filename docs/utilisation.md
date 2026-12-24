@@ -1,5 +1,15 @@
 # Guide d’utilisation
 
+## Carnet de contacts
+
+Dans **Ressources → Contacts**, ouvrez **Créer ma fiche** puis renseignez votre nom, votre prénom et au moins un téléphone ou une adresse e-mail. Sans sélection, seuls le titulaire et les administrateurs ont accès à la fiche. Vous pouvez modifier votre choix à tout moment dans **Ma fiche**. Les coordonnées restent attachées au compte au changement d’exercice. Un changement de profil remet les partages à zéro.
+
+Les copropriétaires peuvent partager leur fiche avec le conseil, le syndic, ou les deux. Les conseillers peuvent aussi choisir les copropriétaires. Chaque destinataire voit tous les champs remplis. Le conseil et les administrateurs gèrent les fiches des cabinets et prestataires.
+
+**Toutes les fiches du syndic sont visibles par tous les profils connectés** dès leur enregistrement. Saisissez uniquement ses coordonnées professionnelles. Le syndic consulte les artisans et professionnels en lecture seule dans **Contacts partagés**. Les copropriétaires n’ont pas accès à ces prestataires.
+
+Les administrateurs peuvent consulter, corriger et supprimer toutes les fiches. Pour corriger celle d’un membre, cliquez sur **Modifier**. Après correction, le titulaire choisit à nouveau ses destinataires. [Consulter les exemples du carnet et le parcours WordPress](wiki/acces.md#partager-ses-coordonnées).
+
 ## Première visite
 
 À la première ouverture, le portail privilégie l’exercice dont les dates couvrent la date du jour en France. Si aucun exercice visible ne couvre cette date, il ouvre le plus récent disponible. Un lien vers un exercice précis ou une sélection de l’onglet reste prioritaire. Quand les dépenses manquent pour la période choisie, **Voir les comptes approuvés** ouvre le dernier exercice approuvé disponible.

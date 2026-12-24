@@ -15,14 +15,14 @@ final class Api {
         ensure((Access::mode($this->cfg)==='local')===$u->local,'Mode de connexion incohérent',403);
         ensure((Access::mode($this->cfg)==='wordpress_oidc')===$u->oidc,'Mode de connexion incohérent',403);
         $syndicAction=in_array($action,['syndicInbox','syndicReply','syndicPdf'],true);
-        ensure($action==='sessionActivity' || $syndicAction===$u->syndic,'Accès refusé',403);
+        ensure(in_array($action,['sessionActivity','contacts'],true) || $syndicAction===$u->syndic,'Accès refusé',403);
         $transferUpload=in_array($action,['transferPreview','transferImport'],true);
         if (in_array($action,['branding','brandingSave'],true)) $u->administrator();
         if ($transferUpload || in_array($action,['transferCatalog','transferExport','smtpSettings','smtpSave'],true)) $u->administrator();
         if ($transferUpload || in_array($action,['transferCatalog','transferExport','smtpSave'],true)) {
             ensure(extension_loaded('sodium'),'Le chiffrement Sodium est indisponible sur ce serveur',503);
         }
-        $post=$transferUpload || in_array($action,['sessionActivity','save','create','transition','deleteExercise','record','upload','preview','import','undo','restore','export','preferences','seen','metadata','syndicReply','syndicManage','transferExport','smtpSave'],true);
+        $post=$transferUpload || in_array($action,['sessionActivity','contactSave','save','create','transition','deleteExercise','record','upload','preview','import','undo','restore','export','preferences','seen','metadata','syndicReply','syndicManage','transferExport','smtpSave'],true);
         $manageLocal=in_array($action,['localUsers','localUserCreate','localUserUpdate','localUserReset'],true);
         if (in_array($action,['updates','updatesCheck','updatesMode'],true)) {
             $u->administrator();
@@ -83,6 +83,11 @@ final class Api {
                 ensure(is_string($raw),'Lecture de la requête impossible',400);
                 $p=self::payload($raw,$payloadLimit);
             }
+        }
+        if (in_array($action,['contacts','contactSave'],true)) {
+            $contacts=new Contacts($portal,$u->oidc?new OidcClient($this->cfg['oidc'],$this->cfg['portal']):null,
+                $this->cfg['oidc']['issuer']??'');
+            return $post?$contacts->save($p):$contacts->listing();
         }
         if ($action==='updates') return Updates::info($s);
         if ($action==='updatesCheck') return Updates::check($s);

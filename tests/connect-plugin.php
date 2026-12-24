@@ -210,6 +210,15 @@ $connectUsers[1]->display_name = 'Nouveau nom';
 check(userinfo($token)->body['name'] === 'Nouveau nom', 'Nom relu');
 $selector = ['wp_id' => 1, 'sub' => $account['sub']];
 $lookup = $selector + ['purpose' => 'mcp', 'binding' => 'version'];
+$contactQuery = ['purpose'=>'contacts','accounts'=>'1:'.$account['sub']];
+check(callProvider('membership',$contactQuery)->status===401,'Contacts réservés au client authentifié');
+check(membership($contactQuery)->body===['bindings'=>[['sub'=>$account['sub'],'version'=>$account['version'],'role'=>'administrator']]],
+    'Contacts sans nom, courriel ni annuaire');
+check(membership(['accounts'=>'1:'.str_repeat('f',32)]+$contactQuery)->body===['bindings'=>[]],'Aucune recherche par identifiant seul');
+foreach (['1','', $contactQuery['accounts'].','.$contactQuery['accounts']] as $invalid) {
+    check(membership(['accounts'=>$invalid]+$contactQuery)->status===400,'Paire invalide ou dupliquée');
+}
+check(membership(['extra'=>'x']+$contactQuery)->status===400,'Refus des paramètres de contact supplémentaires');
 check(callProvider('membership', $lookup)->status === 401, 'Authentification du service');
 check(membership($selector + ['purpose' => 'mcp'])->status === 403, 'Ancien portail sans contrôle de version refusé');
 check(membership(['binding' => 'other'] + $lookup)->status === 403, 'Contrat de version inconnu');
@@ -273,6 +282,7 @@ $connectSessions[1]['session-fictive-1'] = ['expiration' => time() + 7200];
 foreach (['spam', 'deleted', 'user_status'] as $flag) {
     $active = login()['access_token'];
     $connectUsers[1]->$flag = 1;
+    check(membership($contactQuery)->body===['bindings'=>[]],'Contact désactivé invisible');
     check(userinfo($active)->status === 401 && membership($lookup)->status === 403, 'Compte désactivé · '.$flag);
     unset($connectUsers[1]->$flag);
 }

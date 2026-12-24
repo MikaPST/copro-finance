@@ -40,6 +40,13 @@ Seuls `local` et `wordpress_oidc` sont admis. Le portail utilise ses propres ses
 
 | Capacité | Administrateur | Conseil | Copropriétaire | Syndic |
 |---|---|---|---|---|
+| Saisir, modifier et supprimer sa propre fiche personnelle | Oui | Oui | Oui | Non |
+| Consulter une fiche personnelle tierce | Toujours | Si partagée au conseil | Si partagée aux copropriétaires | Si partagée au syndic |
+| Corriger ou supprimer la fiche personnelle d’un autre membre | Oui, avec retrait des partages | Non | Non | Non |
+| Autoriser la diffusion de la fiche personnelle d’autrui | Non | Non | Non | Non |
+| Gérer les agences et prestataires | Oui | Oui | Non | Non |
+| Consulter les fiches du syndic | Oui | Oui | Oui | Oui |
+| Consulter les artisans et professionnels | Oui | Oui | Non | Oui |
 | Ouvrir brouillon, archive et pièces internes | Oui | Oui | Non | Non |
 | Consulter une publication active | Oui | Oui | Oui | Non |
 | Voir et éditer notes, réponses et objets non archivés | Oui | Oui | Non | Non |

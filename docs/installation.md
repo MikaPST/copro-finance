@@ -64,9 +64,11 @@ Le choix **WordPress** utilise exclusivement **Copro Finance Connect**. Il assur
 
 ### Mettre à jour Copro Finance Connect
 
+Le partage des fiches personnelles du carnet avec des comptes WordPress nécessite **Connect 1.5.0** ou ultérieur. Le portail vérifie les profils auprès du connecteur sans lui transmettre les coordonnées. Si la vérification est indisponible, la diffusion des fiches personnelles aux groupes est suspendue.
+
 **À partir de Connect 1.3.0**, ouvrez **Extensions → Extensions installées → Copro Finance Connect**. Cliquez sur **Activer les mises à jour auto** si cette option est disponible sur le site. WordPress utilise ses contrôles périodiques et le ZIP standard de la dernière livraison stable du projet. Le connecteur doit rester actif pour enregistrer son service de mise à jour. Pour vérifier manuellement, ouvrez **Tableau de bord → Mises à jour → Vérifier à nouveau**.
 
-**Avec une version plus ancienne**, remplacez l’extension une première fois par le [ZIP officiel](https://github.com/MikaPST/copro-finance/releases/download/v1.3.1/copro-finance-connect.zip) ou par le ZIP du portail à jour. Conservez une sauvegarde de WordPress. Le remplacement en place préserve les options de liaison déjà enregistrées. Les adresses préremplies d’un ZIP personnalisé ne sont pas redistribuées.
+**Avec une version plus ancienne**, remplacez l’extension une première fois par le [ZIP officiel](https://github.com/MikaPST/copro-finance/releases/download/v1.4.0/copro-finance-connect.zip) ou par le ZIP du portail à jour. Conservez une sauvegarde de WordPress. Le remplacement en place préserve les options de liaison déjà enregistrées. Les adresses préremplies d’un ZIP personnalisé ne sont pas redistribuées.
 
 1. Dans **Administration → Résidence → Utilisateurs et connexion**, comparez **Version active sur WordPress** et **ZIP du portail**. Si la version est **Non communiquée**, ouvrez **Voir les extensions dans WordPress** et lisez le numéro sur la ligne de Copro Finance Connect.
 2. Si la version de Connect sur WordPress est plus ancienne que le ZIP proposé, cliquez sur **Télécharger le ZIP**. La délégation d’un accès MCP à un membre du conseil nécessite Connect 1.2.2 ou ultérieur.
@@ -230,6 +232,8 @@ Attendre une intégrité ok et zéro défaut de clé étrangère. Ouvrir le port
 Pour mettre à jour une base existante, effectuer une sauvegarde privée, puis exécuter `php bin/finance.php init` et `php bin/finance.php check` avant de reprendre les modifications. La migration 004 ajoute le nom et le statut aux événements, à l’audit et à l’historique des champs. Les lignes déjà enregistrées conservent leurs données d’origine et leur identifiant d’auteur.
 
 La migration 016 crée la mémoire des faux positifs de masquage de la résidence. Sur MariaDB, terminer la mise à niveau avant le premier accord. Sur SQLite, une installation en 015 peut également créer la table lors du premier accord. La mise à jour des fichiers seule ne donne aucune autorisation de diffusion et ne préremplit aucune correction.
+
+La migration 021 ajoute le carnet de contacts à partir de la version 1.4.0. Depuis la série 1.3, suivez la [mise à niveau manuelle](wiki/maintenance.md#mettre-à-jour-une-installation) ou la [procédure Docker](docker.md#mise-à-jour-de-limage) et contrôlez l’accès aux fiches avant la reprise des saisies.
 
 ## Répétition depuis une copie du prototype
 

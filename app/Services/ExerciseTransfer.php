@@ -60,7 +60,7 @@ final class ExerciseTransfer {
     }
 
     private static function checkSchema(Store $target,Store $source): void {
-        $sql="SELECT version FROM schema_migrations WHERE version NOT IN ('007.sql','008.sql','009.sql','010.sql','011.sql','012.sql','013.sql','014.sql','015.sql','016.sql','017.sql','018.sql','019.sql','020.sql') ORDER BY version";
+        $sql="SELECT version FROM schema_migrations WHERE version NOT IN ('007.sql','008.sql','009.sql','010.sql','011.sql','012.sql','013.sql','014.sql','015.sql','016.sql','017.sql','018.sql','019.sql','020.sql','021.sql') ORDER BY version";
         ensure($target->all($sql)===$source->all($sql),'Version de sauvegarde incompatible avec cette installation',409);
         $reference=$target->isMaria()?MariaSnapshot::reference():$target->db;
         foreach (['exercises',...self::tables($source)] as $table) {

@@ -67,6 +67,7 @@ final class OidcAuth {
                 if (ProfileIds::current($row['last_role'])!==$role) {
                     McpAccess::invalidateAccount($this->s,$id);
                     ExerciseReopening::invalidateAccount($this->s,$id);
+                    Contacts::withdraw($this->s,$id,$role);
                 }
                 $this->s->run('UPDATE oidc_accounts SET last_role=? WHERE id=?',[$role,$id]);
             } else {

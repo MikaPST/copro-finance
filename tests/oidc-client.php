@@ -367,6 +367,16 @@ try {
     if (is_dir($dir.'/.connect')) rmdir($dir.'/.connect');
     rmdir($dir);
 }
+$contact=['sub'=>$sub,'version'=>$version,'role'=>'administrator'];
+$answers['membership']=['bindings'=>[$contact]];
+check($client->contactBindings([21=>$sub])===[$sub=>['version'=>$version,'role'=>'administrator']],'Liaison de la fiche du contact');
+foreach ([[$contact,$contact],[['sub'=>str_repeat('0',32)]+$contact],[['version'=>'']+$contact],[['role'=>'inconnu']+$contact]] as $bad) {
+    $answers['membership']=['bindings'=>$bad];
+    denied(502,fn()=>$client->contactBindings([21=>$sub]),'Refus de liaison de contact incorrecte');
+}
+$answers['membership']=['bindings'=>[]];
+$calls=[];
+check(!$client->contactBindings(array_fill(1,65,$sub)) && count($calls)===2,'Contrôle du carnet par lots de 64');
 $calls=[];
 foreach ([false,[],['127.0.0.1'],['11.22.33.44','192.168.0.9'],['10.1.1.1'],['100.64.0.1'],['169.254.169.254'],
     ['172.16.0.1'],['0.0.0.0'],['192.88.99.1'],['224.0.0.1'],['::1']] as $addresses) {

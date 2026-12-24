@@ -33,6 +33,8 @@ foreach ([...$templates,'docs/import-annuel.md','bin/annual-import.php','bin/imp
           'public/assets/compare.css','public/assets/review.css','public/assets/pdf-signature.js',
           'public/assets/compare.js','public/assets/review-workspace.js','public/assets/section-art.js',
           'public/assets/assembly.js','public/assets/assembly.css',
+          'public/assets/contacts.js','public/assets/contacts.css','app/Services/Contacts.php',
+          'migrations/021.sql','migrations/mariadb/021.sql',
           'LICENSE','NOTICE.md','SECURITY.md','CONTRIBUTING.md','wordpress-integration/copro-finance-connect/LICENSE.txt',
           'app/Services/TaskReport.php','app/Services/ActionCarry.php','app/Services/ActionShare.php','app/Services/ActionFiles.php',
           'app/Views/task-share.php','migrations/013.sql','migrations/mariadb/013.sql',

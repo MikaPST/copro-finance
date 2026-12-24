@@ -1,5 +1,19 @@
 # HTTP et données · version 1
 
+## Carnet de la résidence
+
+`GET /?action=contacts` renvoie `mine`, `cards`, `personalKind`, `manage` et `canShare`. Le serveur applique les choix de partage avant la réponse. L’administration voit toutes les fiches. Seules les fiches modifiables comportent un identifiant, une révision et les choix de partage. Les comptes du syndic disposent uniquement de cette lecture filtrée.
+
+Pour l’administration des fiches personnelles tierces, `member=true` indique une fiche que l’administrateur peut corriger ou supprimer. Le type d’écriture `kind=member` exige un identifiant existant. Toute correction exige `share=[]` et retire les partages. Le serveur conserve le titulaire et le profil. Le journal d’audit trace l’opération sans recopier les coordonnées.
+
+`POST /?action=contactSave` emploie la même protection de session et le même en-tête `X-Finance-Nonce` que les autres écritures du portail. L’exercice courant sert à vérifier le jeton du formulaire. Aucune révision comptable ne change. Envoyer `op` (`save` ou `delete`), `kind` (`personal`, `member`, `syndic` ou `professional`), `id` et `rev`. À la création, utiliser une chaîne vide et la révision zéro. Pour une écriture, ajouter `details` (`firstName`, `lastName`, `mobile`, `phone`, `email` et, pour les organisations, `company` et `position`) et `share`, une liste de groupes. La fiche personnelle accepte `council` et `syndic`, ainsi que `owners` pour les membres du conseil et les administrateurs. Les fiches des cabinets et prestataires exigent `share=[]`. Une révision dépassée produit HTTP 409.
+
+Le type `syndic` est visible par tous les profils connectés. Le type `professional` est visible par le conseil, les administrateurs et le syndic. Seuls le conseil et les administrateurs peuvent créer, modifier et supprimer ces deux types de fiches. Le syndic reçoit uniquement `kind` et `details` pour chaque fiche.
+
+Avec Connect 1.5.0, l’appel serveur authentifié `membership` accepte `purpose=contacts` et `accounts`, au plus 64 couples d’identifiant WordPress et de sujet déjà connus. Il renvoie uniquement le sujet, le profil et la révision d’autorisation des comptes encore valides. Une absence de réponse exploitable suspend le partage personnel. Les coordonnées restent dans le portail.
+
+## Accès au portail
+
 Point d’entrée `/?v=1&exercise=2040-2041&action=state`. Exercice fictif. La page racine charge une coque sans données métier. Pour les anciennes routes read, save et pdf, v reste facultatif. En pratique utiliser l’exercice explicite des années renvoyées. Une action inconnue est refusée. Le serveur choisit une seule source d’identité selon sa configuration privée.
 
 Avec `wordpress_oidc`, le portail lance le parcours sur `GET /?action=oidcLogin`. WordPress renvoie le navigateur sur `GET /?action=oidcCallback` avec le code et l’état. Le portail vérifie la réponse côté serveur. Les réponses `state` et `syndicInbox` incluent `authMode` et `logoutNonce`. Envoyer le champ de formulaire `nonce` à `POST /?action=logout` pour fermer la session du portail. Les opérations `installOidcPlugin`, `installOidcStart` et `installOidcStatus` sont réservées à la première installation. Elles exigent une requête JSON POST depuis le portail HTTPS avec le code d’installation et la protection du formulaire. Le ZIP personnalisé se télécharge avant de renseigner les identifiants du client.

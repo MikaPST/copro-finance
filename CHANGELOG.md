@@ -1,5 +1,11 @@
 # Historique des livraisons
 
+## Copro Finance 1.4.0
+
+- Le carnet de la résidence propose des fiches personnelles avec des destinataires au choix. Les administrateurs peuvent consulter, corriger ou supprimer toutes les fiches. Les fiches du syndic sont visibles par tous les profils connectés. Le syndic peut consulter les fiches des artisans et professionnels que gèrent le conseil et les administrateurs.
+- Copro Finance Connect 1.5.0 permet de vérifier les partages lors des changements de rôle WordPress. La personne conserve sa fiche et choisit à nouveau ses destinataires lors d’un changement de profil.
+- La migration 021 ajoute le carnet sur SQLite et MariaDB. Prévoir une mise à niveau du portail avec migration et le remplacement du ZIP WordPress.
+
 ## Copro Finance 1.3.1
 
 - Le lecteur optimise les images les plus lourdes pour que la copie collective tienne dans 20 Mio. Si la limite reste dépassée, il invite à répartir les pages en plusieurs copies et conserve la relecture.

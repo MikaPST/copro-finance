@@ -48,6 +48,15 @@ Planifiez l’arrêt des écritures. Lisez les [notes de version](../../CHANGELO
 
 ### Portail classique
 
+**Passage de la série 1.3 à la 1.4.0** · La migration 021 ajoute le carnet de contacts. Le programme de mise à jour automatique refuse les changements de schéma. Pendant la maintenance, conservez une copie privée de la base complète, des comptes, du stockage, de la configuration et des secrets. Extrayez le [ZIP 1.4.0](https://github.com/MikaPST/copro-finance/releases/download/v1.4.0/Copro-Finance-1.4.0.zip) dans un nouveau dossier. Rattachez la configuration et le stockage existants. Depuis le nouveau dossier, avec le compte du portail, lancez ces deux commandes.
+
+```sh
+php bin/finance.php init
+php bin/finance.php check
+```
+
+Sans terminal, utilisez une tâche ponctuelle PHP du panneau d’hébergement ou demandez à l’hébergeur d’exécuter ces commandes. Vérifiez que l’intégrité est `ok` et que `foreignKeys` vaut zéro. Faites pointer le domaine sur le nouveau `public/` et testez l’ouverture du carnet avant de rouvrir les accès. En cas d’échec, restaurez ensemble le code et la sauvegarde privée d’avant migration. Une sauvegarde des exercices seuls exclut les comptes et les fiches personnelles.
+
 Pour passer de 1.1.0 à 1.2.0, faites une première installation manuelle du [ZIP du portail](https://github.com/MikaPST/copro-finance/releases/tag/v1.2.0) pendant une interruption planifiée. Conservez le stockage privé et `config/local.php` ou sa variante externe. Faites pointer le domaine sur le nouveau `public/`. Contrôlez `php bin/finance.php check` puis la connexion. Le schéma reste inchangé.
 
 1. Ouvrez **Administration → Maintenance → Mises à jour**. **Vérifier maintenant** interroge la dernière livraison stable du dépôt public. Seule la version du projet est recherchée. Le serveur GitHub voit l’adresse IP du serveur appelant. Aucun identifiant de résidence, cookie du portail ou document n’est transmis.
@@ -73,6 +82,8 @@ Pour passer de 1.2 à 1.3, reprenez vos paramètres et identifiants de base dans
 Utilisez [la procédure sur l’hôte](../docker.md#mise-à-jour-de-limage) et gardez le même projet Compose, les volumes et les secrets.
 
 ### Extension WordPress
+
+Pour les partages personnels du carnet, utilisez **Connect 1.5.0 ou ultérieur**. Remplacez le ZIP en gardant la liaison active. Un changement de profil conserve la fiche de la personne et retire ses partages jusqu’à ce qu’elle les renouvelle.
 
 Dès Connect 1.3.0, activez les mises à jour automatiques depuis la liste des extensions WordPress. Pour une version antérieure, remplacez le ZIP une première fois en gardant l’extension active. Sa désactivation supprime la liaison. [Suivre le remplacement pas à pas](../installation.md#mettre-à-jour-copro-finance-connect).
 

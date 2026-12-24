@@ -239,6 +239,9 @@ final class LocalAccounts {
                     $this->s->run('UPDATE accounts.users SET name=?,email=?,role=?,enabled=?,rev=rev+1 WHERE id=?',
                         [$name,$email,$role,(int)$input['enabled'],$id]);
                     $this->invalidate($id);
+                    if ($row['role']!==$role || (bool)$row['enabled']!==$input['enabled'] || $row['email']!==$email) {
+                        Contacts::withdraw($this->s,$id,$input['enabled']?$role:null);
+                    }
                     $this->s->audit('',$actor,$input['enabled']?'modification du compte local':'désactivation du compte local',(string)$id,$row['rev']+1);
                 }
             }
