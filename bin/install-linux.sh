@@ -12,11 +12,18 @@ home=$(cd -- "${HOME:?Répertoire personnel introuvable}" && pwd -P)
 [[ $web != / && $home/ != "$web/"* && -w $web && -w $home ]] ||
     fail "Il faut un dossier web accessible en écriture et un répertoire personnel hors du site."
 
-# Préserver notamment les index, les fichiers de configuration et les liens existants.
-shopt -s dotglob nullglob
-for entry in ./*; do
-    [[ $entry == ./.well-known && -d $entry && ! -L $entry ]] ||
-        fail "Ce dossier contient déjà des fichiers. Utilisez la racine vide d’un nouveau site."
+# Un lien cassé occupe aussi son nom. Créer le point d’entrée en dernier.
+links=()
+for name in .htaccess robots.txt assets index.php; do
+    if [[ ! -e $name && ! -L $name ]]; then
+        links+=("$name")
+        continue
+    fi
+    case $name in
+        .htaccess) printf '%s\n' ".htaccess conservé. Vérifiez les règles du portail, notamment le cache, dans le fichier public/.htaccess du dossier privé." ;;
+        robots.txt) printf '%s\n' "robots.txt conservé." ;;
+        *) fail "Installation arrêtée. Le chemin « $name » existe déjà. Aucun fichier remplacé." ;;
+    esac
 done
 php -r '
     if (PHP_VERSION_ID < 80500 || PHP_INT_SIZE !== 8) {
@@ -45,12 +52,12 @@ private=$(mktemp -d -- "$home/.copro-finance-XXXXXXXX")
 cd -- "$private"
 printf 'Copro Finance %s · Dossier privé à conserver pour les mises à jour et sauvegardes\n%s\n' "$tag" "$private"
 
-links=(.htaccess robots.txt assets index.php)
+created=()
 cleanup() {
     local rc=$? name
     rm -f -- "$zip" "$zip.sha256"
     if (( rc != 0 )); then
-        for name in "${links[@]}"; do
+        for name in "${created[@]}"; do
             if [[ -L $web/$name && $(readlink -- "$web/$name") == "$private/public/$name" ]]; then
                 unlink -- "$web/$name"
             fi
@@ -85,6 +92,7 @@ chmod -R u=rwX,go=rX public
 chmod 711 "$private"
 for name in "${links[@]}"; do
     ln -sT -- "$private/public/$name" "$web/$name" ||
-        fail "Impossible de créer les liens publics. Vérifiez les droits de l’hébergement."
+        fail "Impossible de créer le lien « $name ». Vérifiez les droits et les chemins du site."
+    created+=("$name")
 done
 printf '%s\n' "$code"

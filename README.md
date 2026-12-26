@@ -87,20 +87,24 @@ Pour une **première installation**, les commandes ci-dessous choisissent la der
 
 #### Une commande depuis le dossier public du domaine
 
-**Première installation sous Linux** · Connectez-vous en SSH avec le compte du site et placez-vous dans la racine web vide du domaine HTTPS. Seul un dossier `.well-known` peut déjà être présent. Utilisez Bash, [PHP 8.5 en 64 bits et ses extensions](docs/installation.md), `curl`, `sha256sum` et `unzip`.
+**Première installation sous Linux** · Connectez-vous en SSH avec le compte du site et placez-vous dans la racine web du domaine HTTPS dédié au portail. Utilisez Bash, [PHP 8.5 en 64 bits et ses extensions](docs/installation.md), `curl`, `sha256sum` et `unzip`.
+
+**Le dossier peut déjà contenir des fichiers.** L’installateur laisse en place les réglages de l’hébergeur, y compris `.htaccess`, `.user.ini`, `.well-known/` et `robots.txt`. Seuls les chemins `index.php` et `assets` doivent être libres. S’ils existent, même sous forme de liens, l’installation s’arrête sans les remplacer.
 
 L’hébergeur doit autoriser les liens symboliques et l’accès de PHP au répertoire personnel `$HOME` hors des sites web. Si ce n’est pas le cas, utilisez [l’installation avec une racine web configurable](#avec-une-racine-web-configurable).
 
 ```bash
-(f=$(mktemp) && trap 'rm -f -- "$f"' EXIT && curl -qfsSLo "$f" https://raw.githubusercontent.com/MikaPST/copro-finance/main/bin/install-linux.sh && echo "57b7c76e6a115e6482e5646251b72f25457ea3830943b9ea0ab1c63507ff6c4d  $f" | sha256sum -c - && bash "$f")
+(f=$(mktemp) && trap 'rm -f -- "$f"' EXIT && curl -qfsSLo "$f" https://raw.githubusercontent.com/MikaPST/copro-finance/main/bin/install-linux.sh && echo "907dbf113ebb03226a739dd33faab5f2fecf9443bc11006d5cbafd956bc2fa80  $f" | sha256sum -c - && bash "$f")
 ```
 
 La commande vérifie l’empreinte du [script d’installation](https://github.com/MikaPST/copro-finance/blob/main/bin/install-linux.sh), télécharge le dernier ZIP stable et contrôle son empreinte avant extraction. Elle supprime ensuite le script temporaire, le ZIP et le fichier d’empreinte.
 
-1. **Conservez le chemin privé** affiché dans le terminal. Ce dossier sous `$HOME` contient l’application, sa configuration et son stockage. Quatre liens dans le dossier du domaine donnent accès uniquement à `index.php`, `assets/`, `robots.txt` et `.htaccess` du répertoire `public/`.
+1. **Conservez le chemin privé** affiché dans le terminal. Ce dossier sous `$HOME` contient l’application, sa configuration et son stockage. La commande crée des liens vers `public/index.php` et `public/assets/`. Elle ajoute aussi les liens vers `.htaccess` et `robots.txt` si ces fichiers sont absents.
 2. **Ouvrez directement votre domaine en HTTPS** et saisissez le code privé affiché dans le terminal. Choisissez SQLite ou MariaDB, puis des comptes locaux ou [WordPress](docs/installation.md#copro-finance-connect).
 
-> **Portail déjà installé ?** Conservez le dossier privé et suivez le [guide de mise à jour](docs/wiki/maintenance.md#mettre-à-jour-une-installation). La commande de première installation refuse de remplacer un site existant.
+Si l’hébergeur fournit un `.htaccess`, les [règles du portail](public/.htaccess) ne sont pas ajoutées automatiquement. Vérifiez en particulier que le cache de pages est désactivé sur ce domaine. Si la page d’accueil de l’hébergeur s’affiche encore, ouvrez `/index.php`.
+
+> **Portail déjà installé ?** Conservez le dossier privé et suivez le [guide de mise à jour](docs/wiki/maintenance.md#mettre-à-jour-une-installation).
 
 #### Avec une racine web configurable
 
