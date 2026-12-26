@@ -61,12 +61,7 @@ function reminders(Store $s,array $cfg): array {
     } else $emails=array_column((new LocalAccounts($s))->recipients(),'email','id');
     $configure=null;
     $cfg['mail']=Smtp::configure($s,false,static function(callable $setup) use (&$configure) {$configure=$setup;});
-    if ($cfg['mail']) {
-        $autoload=$cfg['mailer_autoload']??'';
-        ensure(is_string($autoload) && is_file($autoload),'Configurez PHPMailer pour les rappels SMTP.',503);
-        require_once $autoload;
-        ensure(class_exists(\PHPMailer\PHPMailer\PHPMailer::class),'PHPMailer indisponible',503);
-    }
+    if ($cfg['mail']) Smtp::loadMailer($cfg);
     return Collaboration::cron($s,$cfg,static fn()=>array_keys($emails),static function($id) use ($emails,$configure,$cfg,$s,$oidc) {
         try {$email=$oidc?OidcAuth::membership($s,$cfg,$id,'reminder')['email']:$emails[$id];}
         catch (Problem $e) {

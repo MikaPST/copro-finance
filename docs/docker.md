@@ -4,21 +4,21 @@ Le registre public [GitHub Container Registry](https://github.com/MikaPST/copro-
 
 ## Utiliser une image déjà construite
 
-L’étiquette `1.5.1` fixe la version exacte, `1.5` suit les correctifs de cette série et `latest` suit les versions stables. Pour la production, préférez une version précise ou une empreinte vérifiée. Le téléchargement est public.
+L’étiquette `1.5.2` fixe la version exacte, `1.5` suit les correctifs de cette série et `latest` suit les versions stables. Pour la production, préférez une version précise ou une empreinte vérifiée. Le téléchargement est public.
 
 ```sh
-docker pull ghcr.io/mikapst/copro-finance:1.5.1
+docker pull ghcr.io/mikapst/copro-finance:1.5.2
 ```
 
-Sur une machine isolée, récupérez `Copro-Finance-Image-Linux-amd64-1.5.1.tar.gz`, son fichier `.sha256` et le ou les fichiers Compose depuis la [livraison](https://github.com/MikaPST/copro-finance/releases/tag/v1.5.1). Vérifiez aussi l’empreinte des fichiers Compose. Sur la machine cible, chargez l’image puis utilisez son nom local à chaque commande.
+Sur une machine isolée, récupérez `Copro-Finance-Image-Linux-amd64-1.5.2.tar.gz`, son fichier `.sha256` et le ou les fichiers Compose depuis la [livraison](https://github.com/MikaPST/copro-finance/releases/tag/v1.5.2). Vérifiez aussi l’empreinte des fichiers Compose. Sur la machine cible, chargez l’image puis utilisez son nom local à chaque commande.
 
 ```sh
-sha256sum --check Copro-Finance-Image-Linux-amd64-1.5.1.tar.gz.sha256 &&
-docker image load -i Copro-Finance-Image-Linux-amd64-1.5.1.tar.gz
-export COPRO_FINANCE_IMAGE=copro-finance:1.5.1
+sha256sum --check Copro-Finance-Image-Linux-amd64-1.5.2.tar.gz.sha256 &&
+docker image load -i Copro-Finance-Image-Linux-amd64-1.5.2.tar.gz
+export COPRO_FINANCE_IMAGE=copro-finance:1.5.2
 ```
 
-Pour cette variante, sautez les téléchargements et remplacez le nom complet du registre par `copro-finance:1.5.1` dans la commande de préparation. MariaDB nécessite également la présence de l’image `mariadb:11.4`.
+Pour cette variante, sautez les téléchargements et remplacez le nom complet du registre par `copro-finance:1.5.2` dans la commande de préparation. MariaDB nécessite également la présence de l’image `mariadb:11.4`.
 
 ## Choisir le mode de stockage
 
@@ -47,11 +47,11 @@ Les deux parcours ci-dessous partent d’un **dossier neuf** sur Linux. L’imag
 ## SQLite avec Compose
 
 ```sh
-docker pull ghcr.io/mikapst/copro-finance:1.5.1
-curl -fLO https://github.com/MikaPST/copro-finance/releases/download/v1.5.1/compose.yaml
+docker pull ghcr.io/mikapst/copro-finance:1.5.2
+curl -fLO https://github.com/MikaPST/copro-finance/releases/download/v1.5.2/compose.yaml
 mkdir -m 700 var
 docker run --rm --user "$(id -u):$(id -g)" -v "$PWD/var:/secrets" -e COPRO_FINANCE_SECRETS_DIR=/secrets \
-  ghcr.io/mikapst/copro-finance:1.5.1 php docker/prepare.php sqlite
+  ghcr.io/mikapst/copro-finance:1.5.2 php docker/prepare.php sqlite
 docker compose up -d --wait
 docker compose exec -T web php docker/smoke.php
 ```
@@ -59,12 +59,12 @@ docker compose exec -T web php docker/smoke.php
 ## MariaDB avec Compose
 
 ```sh
-docker pull ghcr.io/mikapst/copro-finance:1.5.1
-curl -fLO https://github.com/MikaPST/copro-finance/releases/download/v1.5.1/compose.yaml
-curl -fLO https://github.com/MikaPST/copro-finance/releases/download/v1.5.1/compose.mariadb.yaml
+docker pull ghcr.io/mikapst/copro-finance:1.5.2
+curl -fLO https://github.com/MikaPST/copro-finance/releases/download/v1.5.2/compose.yaml
+curl -fLO https://github.com/MikaPST/copro-finance/releases/download/v1.5.2/compose.mariadb.yaml
 mkdir -m 700 var
 docker run --rm --user "$(id -u):$(id -g)" -v "$PWD/var:/secrets" -e COPRO_FINANCE_SECRETS_DIR=/secrets \
-  ghcr.io/mikapst/copro-finance:1.5.1 php docker/prepare.php mariadb
+  ghcr.io/mikapst/copro-finance:1.5.2 php docker/prepare.php mariadb
 docker compose -f compose.yaml -f compose.mariadb.yaml up -d --wait
 docker compose -f compose.yaml -f compose.mariadb.yaml exec -T web php docker/smoke.php
 ```
@@ -78,7 +78,7 @@ docker compose -f compose.yaml -f compose.mariadb.yaml exec -T web php docker/sm
 
 ## Mise à jour de l’image
 
-**Depuis 1.3.x vers 1.5.1**, passez en maintenance et conservez une sauvegarde privée complète de la base, des volumes, des comptes, de la configuration et des secrets. Définissez `COPRO_FINANCE_IMAGE=ghcr.io/mikapst/copro-finance:1.5.1` dans le fichier privé `.env`. La séquence ci-dessous inclut la migration 021 du carnet. Vérifiez que `check` indique une intégrité `ok` et zéro erreur de clé étrangère avant la réouverture. Si le contrôle échoue, restaurez l’ancienne image et la sauvegarde complète correspondante. Conservez aussi une copie privée des données pour les futures restaurations des fiches personnelles, exclues des exports applicatifs.
+**Depuis 1.3.x vers 1.5.2**, passez en maintenance et conservez une sauvegarde privée complète de la base, des volumes, des comptes, de la configuration et des secrets. Définissez `COPRO_FINANCE_IMAGE=ghcr.io/mikapst/copro-finance:1.5.2` dans le fichier privé `.env`. La séquence ci-dessous inclut la migration 021 du carnet. Vérifiez que `check` indique une intégrité `ok` et zéro erreur de clé étrangère avant la réouverture. Si le contrôle échoue, restaurez l’ancienne image et la sauvegarde complète correspondante. Conservez aussi une copie privée des données pour les futures restaurations des fiches personnelles, exclues des exports applicatifs.
 
 Sauvegardez la configuration, les volumes et les secrets. Gardez le même dossier de projet, le même nom Compose et les mêmes volumes. Pour passer de 1.2 à 1.3, récupérez les fichiers Compose de la nouvelle livraison et comparez-les à vos fichiers avant de les remplacer. Conservez votre `.env` privé. Reprenez vos réglages sous le préfixe `COPRO_FINANCE_` et conservez l’URL, le port, le mandataire et le dossier de secrets. Pour MariaDB, reportez le **nom et le compte SQL réellement utilisés** dans `COPRO_FINANCE_DB_NAME` et `COPRO_FINANCE_DB_USER`. La recréation du conteneur ne renomme ni la base ni le compte existant. Ne relancez pas la génération des secrets.
 

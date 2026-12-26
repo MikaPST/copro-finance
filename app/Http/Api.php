@@ -18,11 +18,12 @@ final class Api {
         ensure(in_array($action,['sessionActivity','contacts','updatesDiscover'],true) || $syndicAction===$u->syndic,'Accès refusé',403);
         $transferUpload=in_array($action,['transferPreview','transferImport'],true);
         if (in_array($action,['branding','brandingSave'],true)) $u->administrator();
-        if ($transferUpload || in_array($action,['transferCatalog','transferExport','smtpSettings','smtpSave'],true)) $u->administrator();
-        if ($transferUpload || in_array($action,['transferCatalog','transferExport','smtpSave'],true)) {
+        $smtpWrite=in_array($action,['smtpSave','smtpTest'],true);
+        if ($transferUpload || $smtpWrite || in_array($action,['transferCatalog','transferExport','smtpSettings'],true)) $u->administrator();
+        if ($transferUpload || $smtpWrite || in_array($action,['transferCatalog','transferExport'],true)) {
             ensure(extension_loaded('sodium'),'Le chiffrement Sodium est indisponible sur ce serveur',503);
         }
-        $post=$transferUpload || in_array($action,['sessionActivity','contactSave','save','create','transition','deleteExercise','record','upload','preview','import','undo','restore','export','preferences','seen','metadata','syndicReply','syndicManage','transferExport','smtpSave'],true);
+        $post=$transferUpload || $smtpWrite || in_array($action,['sessionActivity','contactSave','save','create','transition','deleteExercise','record','upload','preview','import','undo','restore','export','preferences','seen','metadata','syndicReply','syndicManage','transferExport'],true);
         $manageLocal=in_array($action,['localUsers','localUserCreate','localUserUpdate','localUserReset'],true);
         $updates=in_array($action,['updates','updatesDiscover','updatesCheck','updatesMode','updatesMail','updatesInstall','updatesStep','updatesCancel'],true);
         if ($updates) {
@@ -85,6 +86,7 @@ final class Api {
                 $p=self::payload($raw,$payloadLimit);
             }
         }
+        if ($action==='smtpTest') return Smtp::test($portal,$p,$this->cfg);
         if (in_array($action,['contacts','contactSave'],true)) {
             $contacts=new Contacts($portal,$u->oidc?new OidcClient($this->cfg['oidc'],$this->cfg['portal']):null,
                 $this->cfg['oidc']['issuer']??'');

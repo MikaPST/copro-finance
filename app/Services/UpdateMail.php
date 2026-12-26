@@ -7,8 +7,8 @@ final class UpdateMail {
     public static function readiness(Store $s,array $cfg): string {
         try {
             if (!Smtp::settings($s)['enabled']) return 'off';
-            $path=$cfg['mailer_autoload']??null;
-            return is_string($path) && is_file($path) && is_readable($path)?'ready':'missing';
+            Smtp::loadMailer($cfg);
+            return 'ready';
         } catch (\Throwable) {return 'missing';}
     }
 
@@ -36,7 +36,7 @@ final class UpdateMail {
     public static function send(Store $s,array $cfg,string $type,array $event): string {
         $configure=null;
         if (!Smtp::configure($s,false,static function(callable $setup) use (&$configure) {$configure=$setup;})) return 'failed';
-        require_once $cfg['mailer_autoload'];
+        Smtp::loadMailer($cfg);
         $message=self::message($cfg['portal'],$type,$event);
         $seen=[];
         $sent=0;

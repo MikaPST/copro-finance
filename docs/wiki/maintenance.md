@@ -71,7 +71,7 @@ La recherche seule ne lance aucune installation. GitHub voit l’adresse IP du s
 
 #### E-mails aux administrateurs
 
-Avec la [messagerie SMTP activée et PHPMailer disponible](../exploitation.md#messagerie-smtp), le portail avertit par défaut les administrateurs actifs. Dans **Administration → Maintenance → Mises à jour**, vous pouvez activer ou désactiver séparément les deux envois.
+Avec la [messagerie SMTP activée et testée](../exploitation.md#messagerie-smtp), le portail avertit par défaut les administrateurs actifs. Dans **Administration → Maintenance → Mises à jour**, vous pouvez activer ou désactiver séparément les deux envois.
 
 | Événement | Quand le portail envoie l’e-mail |
 |---|---|
@@ -92,26 +92,46 @@ Si le panneau d’hébergement demande cinq champs pour la fréquence, indiquez 
 
 #### Commande de secours
 
-**Une commande depuis le dossier public** · Sauvegardez l’installation et vérifiez les notes GitHub. Si vous avez installé le portail avec la commande Linux du README, exécutez ceci depuis la racine publique du domaine. Le lien `index.php` permet de retrouver le répertoire privé sans recopier son chemin.
+**Mise à jour par SSH** · Le ZIP classique contient le script `bin/update.php`. Utilisez le compte du site et le même environnement PHP que le portail. Sauvegardez l’installation et vérifiez les notes GitHub. Si vous avez installé le portail avec la commande Linux du README, exécutez ceci depuis la racine publique du domaine. Le lien `index.php` permet de retrouver le répertoire privé sans recopier son chemin.
 
 ```bash
 (p=$(realpath ./index.php) && cd "$(dirname "$p")/.." && php bin/update.php --apply)
 ```
 
-Depuis le répertoire privé, `php bin/update.php --check` recherche la dernière version stable sans l’installer. La commande `php bin/update.php --apply` lance une installation ponctuelle après sauvegarde. Elle accepte aussi un changement de série si le schéma reste identique. Après l’installation, actualisez la page et vérifiez la version dans **Administration → Maintenance**. Si un fichier est personnalisé, gardez sa copie et utilisez la procédure manuelle.
+Pour vérifier la version sans l’installer, remplacez `--apply` par `--check`. Cette recherche peut déclencher une notification si elle est activée. Si les liens de l’installation Linux ne sont pas utilisés, placez-vous dans le dossier privé contenant `bin/` et `app/`.
+
+| Commande dans le dossier privé | Effet |
+|---|---|
+| `php bin/update.php --check` | Consulte la dernière version stable de GitHub. |
+| `php bin/update.php --apply` | Vérifie à nouveau la version stable, les archives et la compatibilité puis sauvegarde les exercices et les pièces avant installation. |
+| `php bin/finance.php check` | Affiche le moteur et les résultats des contrôles d’intégrité. |
+
+L’installation ponctuelle accepte aussi un changement de série si le schéma reste identique. Le serveur GitHub peut proposer une version ultérieure entre les deux commandes. Après l’installation, actualisez la page et vérifiez la version dans **Administration → Maintenance**. Si un fichier est personnalisé, gardez sa copie et utilisez la procédure manuelle.
 
 **Depuis 1.5.0 vers 1.5.1** · Utilisez le bouton de la page Maintenance. Connect reste en version 1.6.0.
 
 **Depuis 1.4.x vers 1.5.1** · Le schéma reste en version 021. L’ancien bouton reste limité aux correctifs de la même série. Utilisez une dernière fois la [commande de secours](#commande-de-secours) après sauvegarde. Remplacez ensuite le ZIP de Connect par la version 1.6.0 sans désinstaller l’extension. [Confirmez votre compte comme administrateur principal](acces.md#administrateur-principal), puis vérifiez les profils autorisés.
 
-**Passage de la série 1.3 à la 1.4.0** · La migration 021 ajoute le carnet de contacts. Le programme de mise à jour automatique refuse les changements de schéma. Pendant la maintenance, conservez une copie privée de la base complète, des comptes, du stockage, de la configuration et des secrets. Extrayez le [ZIP 1.4.0](https://github.com/MikaPST/copro-finance/releases/download/v1.4.0/Copro-Finance-1.4.0.zip) dans un nouveau dossier. Rattachez la configuration et le stockage existants. Depuis le nouveau dossier, avec le compte du portail, lancez ces deux commandes.
+#### Migrer les tables du portail
+
+Le bouton et `--apply` refusent un changement de schéma. Les migrations peuvent modifier des données durablement. En particulier, MariaDB peut valider une modification de table même si une opération ultérieure échoue.
+
+1. Identifiez la version de départ et les éventuelles étapes intermédiaires dans les notes de livraison. Essayez la migration sur une copie isolée.
+2. Suspendez les accès au site et les tâches planifiées. Préparez une [sauvegarde complète](#préparer-une-sauvegarde-complète) de la base et des fichiers. Conservez l’ancien code, la configuration, les comptes et les secrets. La sauvegarde des exercices seule ne suffit pas.
+3. Vérifiez l’empreinte du ZIP cible et extrayez-le dans un **nouveau répertoire privé**. Rattachez la configuration privée et le stockage existants. Vérifiez les chemins absolus, en particulier le répertoire de stockage SQLite ou le nom de la base MariaDB dédiée au portail. Sur une configuration vierge, `init` pourrait créer une base vide.
+4. Depuis le nouveau dossier, avec le compte du site, lancez les commandes suivantes.
 
 ```sh
-php bin/finance.php init
-php bin/finance.php check
+php bin/finance.php init && php bin/finance.php check
 ```
 
-Sans terminal, utilisez une tâche ponctuelle PHP du panneau d’hébergement ou demandez à l’hébergeur d’exécuter ces commandes. Vérifiez que l’intégrité est `ok` et que `foreignKeys` vaut zéro. Faites pointer le domaine sur le nouveau `public/` et testez l’ouverture du carnet avant de rouvrir les accès. En cas d’échec, restaurez ensemble le code et la sauvegarde privée d’avant migration. Une sauvegarde des exercices seuls exclut les comptes et les fiches personnelles.
+Le script utilise `schema_migrations` pour appliquer dans l’ordre les fichiers manquants de `migrations/` pour SQLite ou de `migrations/mariadb/` pour MariaDB. Le pilote PDO MySQL sert à connecter MariaDB 10.11 ou ultérieur. MySQL seul n’est pas pris en charge. La commande `finance.php migrate` concerne les anciens formats de données, pas les tables SQL.
+
+**Avant de rouvrir**, contrôlez le résultat (`integrity` vaut `ok`, `foreignKeys` vaut `0`), la version, les comptes et un exercice connu avec ses pièces. Faites pointer le domaine vers le nouveau `public/`. Si vous utilisez les liens créés par l’installateur Linux, mettez à jour les liens du portail, notamment `index.php` et `assets`, en préservant les fichiers propres à l’hébergeur. Réactivez ensuite les tâches planifiées avec les bons chemins.
+
+**En cas d’erreur**, gardez le site en maintenance. Restaurez ensemble la base, les fichiers et la configuration de la même sauvegarde avant de rétablir l’ancien code. Ne forcez pas la reprise en modifiant `schema_migrations`. Sans terminal, demandez à l’hébergeur d’exécuter les commandes ou utilisez une tâche PHP ponctuelle.
+
+**Exemple historique** · La migration 021 du [ZIP 1.4.0](https://github.com/MikaPST/copro-finance/releases/download/v1.4.0/Copro-Finance-1.4.0.zip) ajoute le carnet de contacts aux installations 1.3.x. Vérifiez son ouverture avant la reprise des saisies.
 
 Pour passer de 1.1.0 à 1.2.0, faites une première installation manuelle du [ZIP du portail](https://github.com/MikaPST/copro-finance/releases/tag/v1.2.0) pendant une interruption planifiée. Conservez le stockage privé et `config/local.php` ou sa variante externe. Faites pointer le domaine sur le nouveau `public/`. Contrôlez `php bin/finance.php check` puis la connexion. Le schéma reste inchangé.
 

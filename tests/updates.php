@@ -166,9 +166,13 @@ foreach (['config/local.php','migrations/999.sql','../outside'] as $bad) {
     declineUpdate($run,'Protection de la configuration, des migrations et des chemins · '.$bad);
 }
 $checkRefusal=static function(string $reason,string $label) use ($root,$s,$run,$from) {
-    $failure=declineUpdate($run,$label);
+    // Garder les arguments dans la trace pour vérifier la fermeture du ZIP même sur PHP portable.
+    $previous=ini_set('zend.exception_ignore_args','0');
+    try {$failure=declineUpdate($run,$label);}
+    finally {if ($previous!==false) ini_set('zend.exception_ignore_args',$previous);}
     expectUpdate($failure instanceof Problem && ($failure->details['update']??null)===$reason
         && (require $root.'/app/version.php')===$from && !file_exists($root.'/.copro-updating')
+        && glob($root.'/.copro-stage-*')===[]
         && glob($s->root.'/backups/*')===[],'Refus avant sauvegarde et remplacement · '.$label);
 };
 $spec=json_decode(file_get_contents($root.'/app/update.json'),true,6,JSON_THROW_ON_ERROR);

@@ -184,7 +184,7 @@ final class ReleaseInstaller {
         ensure(!file_exists($marker) && !is_link($marker),'Une mise à jour interrompue nécessite une vérification.',409);
         $tmp=$this->root.'/.copro-stage-'.identifier();
         ensure(mkdir($tmp,0700),'Préparation impossible.');
-        $gate=$zip=null;
+        $gate=null;
         $retain=false;
         $moved=$added=$prepared=[];
         try {
@@ -206,16 +206,17 @@ final class ReleaseInstaller {
             self::checkSchema($s,$old,$new);
             $zip=new \ZipArchive();
             ensure($zip->open("$tmp/$to.zip",\ZipArchive::RDONLY)===true,'ZIP indisponible.');
-            self::requirements($zip,$s,$from,$request['runtime']??null);
-            foreach (array_diff_assoc($new,$old) as $name=>$hash) {
-                $file=$tmp.'/new-'.count($prepared);
-                $prepared[$name]=$file;
-                $bytes=$zip->getFromName($name);
-                ensure(is_string($bytes) && file_put_contents($file,$bytes)===strlen($bytes)
-                    && hash_file('sha256',$file)===$hash && chmod($file,0644),'Préparation du fichier impossible.');
-            }
-            $zip->close();
-            $zip=null;
+            // Une exception peut conserver le ZIP dans sa trace et empêcher son retrait sous Windows.
+            try {
+                self::requirements($zip,$s,$from,$request['runtime']??null);
+                foreach (array_diff_assoc($new,$old) as $name=>$hash) {
+                    $file=$tmp.'/new-'.count($prepared);
+                    $prepared[$name]=$file;
+                    $bytes=$zip->getFromName($name);
+                    ensure(is_string($bytes) && file_put_contents($file,$bytes)===strlen($bytes)
+                        && hash_file('sha256',$file)===$hash && chmod($file,0644),'Préparation du fichier impossible.');
+                }
+            } finally {$zip->close();}
             foreach ($old+$new as $name=>$_) $this->inspectPath($name,$old[$name]??null);
             // Le POST conserve le verrou de maintenance CLI pendant toute la conversion.
             if ($sharedGate!==null) ensure(flock($sharedGate,LOCK_UN),'Portail occupé.',409);
@@ -276,7 +277,6 @@ final class ReleaseInstaller {
                 throw $e;
             }
         } finally {
-            $zip=null;
             if (is_resource($gate) && $sharedGate===null) fclose($gate);
             if (!$retain) {
                 foreach (array_merge($prepared,array_values($moved),["$tmp/$from.zip","$tmp/$to.zip"]) as $file) {

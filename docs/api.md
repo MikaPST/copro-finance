@@ -106,6 +106,7 @@ Les formulaires locaux utilisent `POST /?action=login`, `POST /?action=password`
 | POST | transferImport | Administration. Sauvegarde multipart, secret, empreinte, jeton, choix des exercices et des PDF, confirmation explicite. Ajout en brouillon sans remplacement |
 | GET | smtpSettings | Administration. Paramètres publics de la configuration SMTP, présence du secret et révision |
 | POST | smtpSave | Administration. Paramètres SMTP et révision. Mot de passe facultatif lors d’une modification |
+| POST | smtpTest | Administration. Même configuration et révision, plus une adresse unique dans `recipient`. Envoie un message fixe sans enregistrer le formulaire. Trois essais par minute et par administrateur. `sent: true` indique l’acceptation par le relais. |
 | GET | syndicList | Conseil et administration, exercice obligatoire. Inclut topic et history réservés au suivi interne, y compris après retrait |
 | POST | syndicManage | Conseil et administration, exercice obligatoire. topic, rev et op parmi open, reopen, close, withdraw et attachments. Le titre title et le texte question sont exigés à l’ouverture. Fournir attachments comme liste de {document, file, page} pour modifier les références et [] pour toutes les retirer |
 

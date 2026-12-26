@@ -1,5 +1,11 @@
 # Historique des livraisons
 
+## Copro Finance 1.5.2
+
+- **SMTP** · Un administrateur peut envoyer un e-mail de test à une adresse unique avant d’enregistrer ses réglages. PHPMailer est inclus dans le ZIP et dans Docker. Un avertissement aide à choisir le chiffrement selon le port.
+- **Maintenance** · Le guide présente la mise à jour par SSH et la procédure distincte pour les migrations SQLite ou MariaDB. Sous Windows, une archive incompatible est libérée avant le nettoyage des fichiers temporaires.
+- **Compatibilité** · Aucun changement de schéma depuis la 1.5.1. Copro Finance Connect reste en version 1.6.0.
+
 ## Copro Finance 1.5.1
 
 - **Maintenance** · Un administrateur peut confirmer le passage à une série plus récente de la même version majeure depuis le portail. Les correctifs gardent leur bouton en un clic. La tâche automatique quotidienne reste limitée aux correctifs.

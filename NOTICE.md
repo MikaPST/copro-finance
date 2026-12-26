@@ -8,6 +8,7 @@ L’extension WordPress **Copro Finance Connect** est distribuée séparément s
 
 | Composant | Usage | Licence et attribution |
 |---|---|---|
+| [PHPMailer 7.5.0](https://github.com/PHPMailer/PHPMailer/tree/v7.5.0) | Envoi SMTP, classes PHPMailer, SMTP et Exception | [GNU LGPL 2.1](app/ThirdParty/PHPMailer/LICENSE.txt) · Marcus Bointon et les contributeurs de PHPMailer |
 | Mozilla PDF.js | Affichage et extraction de texte | [Apache 2.0](public/assets/recognition/LICENSE-pdfjs.txt) |
 | OpenJPEG et son intégration à PDF.js | Décodage des images JPEG 2000 | [OpenJPEG](public/assets/recognition/LICENSE-openjpeg.txt) · [Intégration](public/assets/recognition/LICENSE-pdfjs-openjpeg.txt) |
 | Tesseract.js et son moteur | Reconnaissance des scans | [Apache 2.0](public/assets/recognition/LICENSE-tesseract.txt) · [Moteur](public/assets/recognition/LICENSE-core.txt) |

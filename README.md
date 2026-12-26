@@ -6,6 +6,7 @@
   À héberger sur votre serveur, avec ou sans WordPress.</p>
   <p><a href="https://github.com/MikaPST/copro-finance/releases/latest"><strong>Télécharger</strong></a> &nbsp;·&nbsp;
   <a href="#installer-copro-finance"><strong>Installer</strong></a> &nbsp;·&nbsp;
+  <a href="#mettre-à-jour-une-installation-classique">Mettre à jour</a> &nbsp;·&nbsp;
   <a href="docs/wiki/README.md"><strong>Ouvrir le wiki</strong></a> &nbsp;·&nbsp;
   <a href="docs/utilisation.md">Guide complet</a> &nbsp;·&nbsp;
   <a href="CHANGELOG.md">Nouveautés</a></p>
@@ -145,6 +146,16 @@ Le bloc crée un dossier `copro-finance` et s’arrête si ce dossier existe dé
 
 #### Mettre à jour une installation classique
 
+| Depuis | Quand l’utiliser |
+|---|---|
+| [Administration](#depuis-le-portail) | Vous êtes administrateur du portail et la version proposée est compatible. |
+| [Terminal SSH](#depuis-un-terminal-ssh) | Vous préférez la ligne de commande ou votre bouton ne propose pas encore le changement de série. |
+| [Migration des tables](#si-la-version-demande-une-migration-des-tables) | Les notes de version demandent une évolution de la base SQLite ou MariaDB. |
+
+Avec Docker, suivez le [guide de mise à jour de l’image](docs/docker.md#mise-à-jour-de-limage).
+
+##### Depuis le portail
+
 **Aucune tâche planifiée à configurer.** Sur une installation classique issue du ZIP, seuls les administrateurs voient la version proposée et peuvent l’installer. Un correctif s’installe en un clic. Le passage à une série plus récente de la même version majeure demande une confirmation. PHP doit pouvoir écrire dans le dossier du logiciel et le stockage privé.
 
 La première visite d’un membre connecté, y compris un copropriétaire ou le syndic, déclenche la recherche de la dernière version stable sur GitHub. Le serveur conserve le résultat **24 h pour toute l’installation**. En cas d’échec, il attend 15 minutes avant qu’une nouvelle visite puisse relancer la recherche.
@@ -155,19 +166,49 @@ La première visite d’un membre connecté, y compris un copropriétaire ou le 
 
 Si vous fermez l’onglet pendant la préparation, revenez dans **Mises à jour** et choisissez **Reprendre la mise à jour**. Si la version ou le ZIP a changé, relancez **Vérifier maintenant** avant de choisir à nouveau la version.
 
-**E-mails aux administrateurs actifs.** Avec le SMTP activé et PHPMailer disponible, deux envois sont [activés par défaut et réglables séparément dans Maintenance](docs/wiki/maintenance.md#e-mails-aux-administrateurs). Le premier signale une nouvelle version dès sa détection si l’installation automatique est désactivée ou si la version sort de la série installée. Le second confirme une installation réussie, même automatique. Chaque administrateur reçoit au plus un message par version et par événement.
+**E-mails aux administrateurs actifs.** Avec le SMTP activé, deux envois sont [activés par défaut et réglables séparément dans Maintenance](docs/wiki/maintenance.md#e-mails-aux-administrateurs). Le premier signale une nouvelle version dès sa détection si l’installation automatique est désactivée ou si la version sort de la série installée. Le second confirme une installation réussie, même automatique. Chaque administrateur reçoit au plus un message par version et par événement.
 
-**Passage à la 1.5.1.** Depuis la 1.5.0, utilisez le bouton de la page Maintenance. Depuis la 1.4.x, utilisez une dernière fois la [commande de secours](docs/wiki/maintenance.md#commande-de-secours) après sauvegarde. Les migrations de base de données et les changements de version majeure restent manuels.
+**Tester le SMTP.** Ouvrez **Administration → Services connectés → Configurer le SMTP**, saisissez une **Adresse de test** puis cliquez sur **Envoyer un e-mail de test**. PHPMailer est inclus. L’essai utilise les champs affichés, même si les notifications sont désactivées. Vérifiez la réception, puis cliquez sur **Enregistrer** pour conserver vos réglages. [Guide SMTP](docs/exploitation.md#messagerie-smtp)
+
+**Passage à la 1.5.2.** Depuis la 1.5.0 ou la 1.5.1, utilisez le bouton de la page Maintenance. Depuis la 1.4.x, utilisez une dernière fois la [commande de secours](docs/wiki/maintenance.md#commande-de-secours) après sauvegarde. Les migrations de base de données et les changements de version majeure restent manuels.
 
 Deux tâches planifiées (cron) facultatives permettent de [traiter les demandes en arrière-plan](docs/wiki/maintenance.md#traitement-facultatif-en-arrière-plan) ou d’[installer automatiquement les correctifs de la série installée chaque jour](docs/wiki/maintenance.md#correctifs-automatiques-quotidiens) avec votre autorisation.
 
-**Première mise à niveau et commande de secours** · Si votre portail ne propose pas encore cette fonction, installez d’abord une version qui l’intègre. Après une installation Linux avec les liens du README, lancez cette commande depuis le dossier public du domaine, là où se trouve `index.php`.
+##### Depuis un terminal SSH
+
+Le script **`bin/update.php` est fourni dans le ZIP**. Connectez-vous avec le compte du site, avec PHP 8.5 en ligne de commande et les mêmes réglages privés que le portail. Lisez les [notes de version](https://github.com/MikaPST/copro-finance/releases/latest) et conservez une [sauvegarde complète de l’hébergement](docs/wiki/maintenance.md#préparer-une-sauvegarde-complète).
+
+**Depuis le dossier public du domaine**, après l’installation Linux ci-dessus, cette commande retrouve le dossier privé à partir de `index.php`. Elle installe la dernière version stable compatible, sans avoir à indiquer son numéro.
 
 ```bash
 (p=$(realpath ./index.php) && cd "$(dirname "$p")/.." && php bin/update.php --apply)
 ```
 
-Le programme contrôle les ZIP et les fichiers installés avant tout remplacement. Une modification locale ou un changement du schéma nécessite une [intervention manuelle](docs/wiki/maintenance.md#mettre-à-jour-une-installation). Avec Docker, [mettez à jour l’image depuis l’hôte](docs/docker.md#mise-à-jour-de-limage).
+Pour seulement **vérifier la version** depuis ce même dossier, remplacez `--apply` par `--check`.
+
+**Déjà dans le dossier privé** qui contient `bin/` et `app/` ? Utilisez directement l’une des commandes suivantes.
+
+```bash
+php bin/update.php --check
+```
+
+```bash
+php bin/update.php --apply
+```
+
+Le script vérifie les ZIP officiels et les fichiers locaux. Avant tout remplacement, il crée et contrôle une sauvegarde des exercices et de leurs pièces. Si le schéma diffère ou si des fichiers ont été personnalisés, il s’arrête. Après une mise à jour réussie, actualisez le portail et contrôlez la version dans **Administration → Maintenance**.
+
+##### Si la version demande une migration des tables
+
+**Uniquement si les notes de version l’indiquent.** Après une sauvegarde complète, suspendez les accès et les tâches planifiées. Extrayez le nouveau ZIP dans un dossier privé distinct. Rattachez la configuration et le stockage existants. Vérifiez que la configuration désigne bien la base du portail. Depuis ce **nouveau dossier privé**, lancez le script fourni.
+
+```bash
+php bin/finance.php init && php bin/finance.php check
+```
+
+Sur une base existante, `init` applique les migrations manquantes du moteur configuré. Le portail prend en charge **SQLite et MariaDB 10.11 ou plus récent** avec le pilote PHP PDO MySQL pour MariaDB. Les tables WordPress restent séparées.
+
+Vérifiez que `integrity` vaut `ok` et `foreignKeys` vaut `0` avant la remise en service. [Procédure de migration et de retour arrière](docs/wiki/maintenance.md#migrer-les-tables-du-portail).
 
 ### Docker
 
@@ -364,6 +405,6 @@ Un assistant autorisé à lire un PDF peut en recevoir **l’intégralité**. S�
 - **Conseil syndical** · [Premiers pas](docs/wiki/demarrer.md) · [Import et publication](docs/wiki/import-et-publication.md) · [Questions fréquentes](docs/wiki/questions.md)
 - **Administration** · [Exploitation et sauvegardes](docs/exploitation.md) · [Sécurité](docs/securite.md) · [Modèles d’import](docs/import-annuel.md)
 - **Développement** · [Contribuer](CONTRIBUTING.md) · [API](docs/api.md) · [Modèle de données](docs/modele.md) · [Signaler un problème de sécurité](SECURITY.md)
-- **Vie du projet** · [Notes de la version 1.5.1](docs/releases/1.5.1.md) · [Tests et distributions](https://github.com/MikaPST/copro-finance/actions/workflows/distributions.yml) · [Signaler une anomalie avec un exemple fictif](https://github.com/MikaPST/copro-finance/issues)
+- **Vie du projet** · [Notes de la version 1.5.2](docs/releases/1.5.2.md) · [Tests et distributions](https://github.com/MikaPST/copro-finance/actions/workflows/distributions.yml) · [Signaler une anomalie avec un exemple fictif](https://github.com/MikaPST/copro-finance/issues)
 
 Le portail est sous [GNU AGPL version 3](LICENSE). L’extension WordPress est sous [GNU GPL version 2 ou ultérieure](wordpress-integration/copro-finance-connect/LICENSE.txt). Consultez les [crédits et licences des composants](NOTICE.md).

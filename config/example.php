@@ -13,7 +13,7 @@ return [
     // 'database'=>['driver'=>'mariadb','host'=>'127.0.0.1','port'=>3306,'name'=>'finance',
     //     'user'=>'finance','password_file'=>'/chemin/prive/mariadb.key','ca'=>'/chemin/prive/ca.pem'],
     'mail' => false,
-    'mailer_autoload' => null, // autoload.php privé de PHPMailer pour les rappels et les mises à jour
+    'mailer_autoload' => null, // PHPMailer fourni. Facultatif, chemin absolu vers un autoload.php privé.
     // Renseigner les destinations approuvées dans la configuration privée uniquement.
     'mcp_destinations' => [],
     'backup_public_key' => null, // clé publique sodium en base64, facultative

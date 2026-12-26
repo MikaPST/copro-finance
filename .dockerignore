@@ -19,6 +19,10 @@
 !app/Policies/*.php
 !app/Repositories/*.php
 !app/Services/*.php
+!app/ThirdParty/PHPMailer/Exception.php
+!app/ThirdParty/PHPMailer/PHPMailer.php
+!app/ThirdParty/PHPMailer/SMTP.php
+!app/ThirdParty/PHPMailer/LICENSE.txt
 !app/Views/*.php
 !bin/finance.php
 !bin/install.php

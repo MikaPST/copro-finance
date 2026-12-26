@@ -728,4 +728,16 @@ dialog{background:var(--card);color:inherit;border:1px solid var(--edge);width:m
  .transfer-exercise .transfer-year small{grid-column:2;text-align:left}
  .transfer-pdfs{margin-left:-26px}
 }
-.smtp-fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr));gap:0 12px;margin-block:10px}
+.smtp-fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr));gap:10px 12px;margin-block:14px}
+#dialog:has(.smtp-test) .smtp-toggle{justify-content:flex-start;align-items:center}
+.smtp-fields label,.smtp-test label{margin:0;min-width:0}
+.smtp-hint{grid-column:1/-1;background:var(--control-warm);color:var(--control-warm-text);font-size:13px;border-radius:8px;padding:8px 12px;margin:0}
+.smtp-test{background:var(--control-mint);color:var(--control-pine);border:1px solid var(--edge);border-radius:var(--radius-md);padding:14px;margin:16px 0}
+.smtp-test h3{display:flex;align-items:center;gap:8px;font-size:16px;margin:0}
+.smtp-test p{margin:6px 0 0;font-size:13px;line-height:1.5}
+.smtp-test div{display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end;margin-top:12px}
+.smtp-test label{flex:1 1 200px}
+.smtp-test button{flex:1 0 auto;background:var(--card);max-width:100%;white-space:normal}
+.smtp-test [data-smtp-status]:not(:empty){border-top:1px solid var(--control-mint-edge);padding-top:10px;margin-top:12px;font-weight:600}
+.smtp-test [data-kind=error]{color:var(--warn)}
+#dialog:has(.smtp-test) .warn:empty{margin:0}

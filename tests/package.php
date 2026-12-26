@@ -26,6 +26,8 @@ $zip->close();
 $extra=['Dockerfile','.dockerignore','compose.yaml','compose.mariadb.yaml','compose.image.yaml',
     'docker/apache.conf','docker/copro-finance.ini','docker/prepare.php','docker/health.php','docker/smoke.php'];
 if (array_intersect($classic,$extra) || array_diff(['app/update.lock','app/update.json','bin/update.php','app/Services/ReleaseInstaller.php',
+    'app/ThirdParty/PHPMailer/Exception.php','app/ThirdParty/PHPMailer/SMTP.php','app/ThirdParty/PHPMailer/PHPMailer.php',
+    'app/ThirdParty/PHPMailer/LICENSE.txt',
     'app/Services/Updates.php','app/Services/UpdateMail.php','wordpress-integration/copro-finance-connect/includes/Updates.php'],$classic))
     throw new RuntimeException('Contenu du ZIP classique incorrect');
 foreach ([...$templates,'docs/import-annuel.md','bin/annual-import.php','bin/import_annuel.py','app/Services/AnnualImport.php',

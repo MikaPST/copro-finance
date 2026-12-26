@@ -115,6 +115,7 @@ jobs:
           node tests/collective-pdf.cjs
           node tests/collective-optimisation.cjs
           TEST_PHP=php node tests/contacts.cjs
+          TEST_PHP=php node tests/smtp-test.cjs
           node tests/wordpress-admins.cjs
 
       - name: Construire les ZIP du portail et du connecteur et vérifier leur contenu

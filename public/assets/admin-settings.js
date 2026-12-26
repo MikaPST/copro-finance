@@ -297,22 +297,81 @@ function previewBackup(report,archive,secret){
 
 async function smtpSettings(){
  const prefs=await api('smtpSettings')
- modal('Configurer le SMTP',`<label class="transfer-year"><input type="checkbox" name="enabled" ${prefs.enabled?'checked':''}> Activer l’envoi des notifications par e-mail</label>
+ const settings=data=>({...data,rev:prefs.rev,port:Number(data.port),enabled:data.enabled==='on',removePassword:data.removePassword==='on'})
+ modal('Configurer le SMTP',`<label class="transfer-year smtp-toggle"><input type="checkbox" name="enabled" ${prefs.enabled?'checked':''}> Activer l’envoi des notifications par e-mail</label>
   <div class="smtp-fields">
    <label>Serveur SMTP<input name="host" value="${esc(prefs.host)}" placeholder="smtp.example.org" maxlength="253"></label>
    <label>Port<input type="number" name="port" min="1" max="65535" value="${prefs.port}" required></label>
    <label>Chiffrement<select name="security"><option value="starttls" ${prefs.security==='starttls'?'selected':''}>STARTTLS</option><option value="smtps" ${prefs.security==='smtps'?'selected':''}>TLS implicite</option></select></label>
    <label>Identifiant SMTP<input name="username" value="${esc(prefs.username)}" maxlength="255" autocomplete="off"></label>
+   <p class="smtp-hint" role="status" hidden></p>
    <label>Mot de passe SMTP<input name="password" type="password" maxlength="512" autocomplete="new-password" placeholder="${prefs.hasPassword?'Mot de passe enregistré':''}"></label>
    <label>Adresse d’expédition<input name="fromEmail" type="email" value="${esc(prefs.fromEmail)}" maxlength="254"></label>
    <label>Nom d’expédition<input name="fromName" value="${esc(prefs.fromName)}" maxlength="100"></label>
   </div>
-  ${prefs.hasPassword?'<label class="transfer-year"><input name="removePassword" type="checkbox"> Effacer le mot de passe enregistré</label>':''}`,async data=>{
-  const saved=await api('smtpSave',{...data,rev:prefs.rev,port:Number(data.port),enabled:data.enabled==='on',
-   removePassword:data.removePassword==='on'})
+  ${prefs.hasPassword?'<label class="transfer-year smtp-toggle"><input name="removePassword" type="checkbox"> Effacer le mot de passe enregistré</label>':''}
+  <section class="smtp-test" aria-labelledby="smtp-test-title">
+   <h3 id="smtp-test-title">${icon('mail')} Tester l’envoi</h3>
+   <p>Un seul message avec les réglages ci-dessus, sans les enregistrer ni activer les notifications.</p>
+   <div><label>Adresse de test<input type="text" inputmode="email" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="254" data-smtp-recipient placeholder="vous@example.org"></label>
+    <button type="button" data-smtp-test>Envoyer un e-mail de test</button></div>
+   <p role="status" aria-live="polite" data-smtp-status></p>
+  </section>`,async data=>{
+  if(test.disabled)return false
+  test.disabled=true
+  let saved
+  try{saved=await api('smtpSave',settings(data))}
+  finally{test.disabled=false}
   $('[data-admin-page]')?.dispatchEvent(new CustomEvent('smtp-saved',{detail:saved.enabled}))
   notify('Paramètres SMTP enregistrés.')
  })
+ const dialog=$('#dialog'), form=dialog.querySelector('form')
+ const test=form.querySelector('[data-smtp-test]'), recipient=form.querySelector('[data-smtp-recipient]')
+ const status=form.querySelector('[data-smtp-status]'), hint=form.querySelector('.smtp-hint')
+ const updateHint=()=>{
+  const port=Number(form.elements.port.value), security=form.elements.security.value
+  const preferred=port===465&&security==='starttls'?'TLS implicite':port===587&&security==='smtps'?'STARTTLS':''
+  hint.hidden=!preferred
+  hint.textContent=preferred?`Le port ${port} utilise généralement « ${preferred} ». Vérifiez les réglages indiqués par votre hébergeur.`:''
+ }
+ updateHint()
+ form.addEventListener('input',()=>{
+  status.textContent=''
+  recipient.removeAttribute('aria-invalid')
+  form.querySelector('.warn').textContent=''
+  updateHint()
+ })
+ recipient.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();test.click()}})
+ dialog.addEventListener('close',()=>{recipient.value='';status.textContent=''},{once:true})
+ test.onclick=async()=>{
+  if(test.disabled || !form.reportValidity())return
+  const address=recipient.value.trim()
+  status.dataset.kind='error'
+  if(!/^[^\s@,;]+@[^\s@,;]+\.[^\s@,;]+$/.test(address)){
+   status.textContent='Indiquez une seule adresse de test valide.'
+   recipient.setAttribute('aria-invalid','true')
+   recipient.focus()
+   return
+  }
+  const payload=settings(Object.fromEntries(new FormData(form)))
+  const controls=[...form.querySelectorAll('input,select,button:not([data-act=close])')].filter(el=>!el.disabled)
+  controls.forEach(el=>{el.disabled=true})
+  form.querySelector('.warn').textContent=''
+  status.dataset.kind='sending'
+  status.textContent='Envoi du message de test en cours…'
+  try{
+   const result=await api('smtpTest',{...payload,recipient:address})
+   if(!result.sent)throw new Error('Envoi non confirmé par le serveur SMTP.')
+   status.dataset.kind='success'
+   status.textContent='Message accepté par le serveur SMTP. Vérifiez votre boîte de réception et vos courriers indésirables.'
+  }catch(err){
+   status.dataset.kind='error'
+   status.textContent=err.status?err.message:'Envoi non confirmé. Vérifiez votre connexion et votre boîte de réception.'
+  }finally{
+   controls.forEach(el=>{el.disabled=false})
+   if(dialog.open && form.isConnected)test.focus({preventScroll:true})
+  }
+ }
 }
 
 export const adminHandlers={transferExport:exportArchive,transferImport:importArchive,smtpSettings,...accountsHandlers,...mcpHandlers,...mcpReadHandlers}
