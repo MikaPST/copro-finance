@@ -6,7 +6,7 @@ use CoproFinance\Connect\GitHubRelease;
 
 require_once dirname(__DIR__,2).'/wordpress-integration/copro-finance-connect/includes/GitHubRelease.php';
 
-/** Le navigateur autorise un correctif précis. Les chemins et les URL restent déterminés par le serveur. */
+/** Le navigateur autorise une version précise. Les chemins et les URL restent déterminés par le serveur. */
 final class Updates {
     public static function client(): GitHubRelease {
         return new GitHubRelease(static function(string $url,int $max): array {
@@ -34,13 +34,31 @@ final class Updates {
 
     public static function docker(): bool {return Environment::get('DOCKER')==='1';}
     public static function current(): string {return require dirname(__DIR__).'/version.php';}
+    /** Admissibilité de l’offre. Le contrôle final examine le ZIP, les prérequis et le schéma réel. */
+    public static function manualCompatible(string $current,string $new): bool {
+        return ConnectPlugin::release($current)!==null && ConnectPlugin::release($new)!==null
+            && version_compare($new,$current,'>') && explode('.',$current)[0]===explode('.',$new)[0];
+    }
+
+    /** Le CRON quotidien ne peut installer qu’un correctif de la série en cours. */
     public static function compatible(string $current,string $new): bool {
-        return version_compare($new,$current,'>') && explode('.',$current)[0]===explode('.',$new)[0]
-            && explode('.',$current)[1]===explode('.',$new)[1];
+        return self::manualCompatible($current,$new) && explode('.',$current)[1]===explode('.',$new)[1];
+    }
+
+    /** Le consentement ne s’applique qu’au couple de versions et à l’archive vérifiés. */
+    public static function approved(array $job): bool {
+        $from=ConnectPlugin::release($job['from']??null);
+        $to=ConnectPlugin::release($job['to']??null);
+        $digest=$job['digest']??null;
+        if (!$from || !$to || !is_string($digest) || !preg_match('/\A[a-f0-9]{64}\z/',$digest)) return false;
+        if (self::compatible($from,$to)) return !isset($job['seriesApproval']);
+        return self::manualCompatible($from,$to) && ($job['seriesApproval']??null)===[$from,$to,$digest];
     }
 
     private const ONLINE=360;
     private const PENDING=900;
+    // Une demande déléguée contient aussi la liste des extensions PHP du serveur web.
+    private const STATE_LIMIT=16384;
     private const PREPARING=['queued','sourceReady','packagesReady'];
     private const ACTIVE=[...self::PREPARING,'checking','backup','replacing'];
 
@@ -76,8 +94,8 @@ final class Updates {
             ensure(flock($fp,LOCK_EX),'Vérification en cours.',409);
             clearstatcache(true,$path);
             ensure(!is_link($path),'Réglage des mises à jour inaccessible.',503);
-            $raw=file_exists($path)?file_get_contents($path,false,null,0,4097):'';
-            ensure(is_string($raw) && strlen($raw)<=4096,'État de mise à jour illisible.',503);
+            $raw=file_exists($path)?file_get_contents($path,false,null,0,self::STATE_LIMIT+1):'';
+            ensure(is_string($raw) && strlen($raw)<=self::STATE_LIMIT,'État de mise à jour illisible.',503);
             if ($raw!=='') {
                 $saved=decode($raw);
                 ensure(is_array($saved),'État de mise à jour illisible.',503);
@@ -90,10 +108,13 @@ final class Updates {
             if (is_callable($changes)) $changes=$changes($old);
             if ($changes!==[]) {
                 $old=array_replace($old,$changes);
+                if ($old['job'] && !self::active($old['job'])) {
+                    unset($old['job']['runtime'],$old['job']['seriesApproval']);
+                }
                 $json=encode($old);
                 $tmp=$path.'.'.identifier();
                 try {
-                    ensure(strlen($json)<=4096 && file_put_contents($tmp,$json)===strlen($json) && rename($tmp,$path),
+                    ensure(strlen($json)<=self::STATE_LIMIT && file_put_contents($tmp,$json)===strlen($json) && rename($tmp,$path),
                         'Écriture du réglage impossible.',503);
                 } finally {if (is_file($tmp)) unlink($tmp);}
             }
@@ -107,7 +128,7 @@ final class Updates {
         $ready=self::ready($state);
         $classic=self::classic();
         $job=$state['job'];
-        if ($job) unset($job['instance'],$job['digest'],$job['baseDigest']);
+        if ($job) unset($job['instance'],$job['digest'],$job['baseDigest'],$job['seriesApproval'],$job['runtime']);
         $script=dirname(__DIR__,2).'/bin/update.php';
         // Réservé à la carte d’administration. Refuser les caractères spéciaux d’une ligne cron.
         $command=$classic && DIRECTORY_SEPARATOR==='/' && !preg_match('/[%\r\n]/',$script)
@@ -116,10 +137,11 @@ final class Updates {
             'webIssue'=>$classic?ReleaseInstaller::webIssue():null,'unavailable'=>$state['unavailable'],
             'available'=>$latest && version_compare($latest,$current,'>'),
             'compatible'=>$latest && self::compatible($current,$latest),
+            'manualCompatible'=>$latest && self::manualCompatible($current,$latest),
             'automatic'=>!self::docker() && $state['automatic']===true,
             'mail'=>$state['mail']+['notices'=>$state['notices']],
             'checked'=>$state['checked'],'lastRun'=>$state['lastRun'],'result'=>$state['result'],
-            'offer'=>self::recent($state['checked'],86400)?$state['digest']:null,
+            'offer'=>!$state['unavailable'] && self::recent($state['checked'],86400)?$state['digest']:null,
             'workerReady'=>$ready,'workerCommand'=>$command,
             'heartbeat'=>$state['instance']===self::instance()?$state['heartbeat']:null,'job'=>$job];
     }
@@ -195,7 +217,7 @@ final class Updates {
                         if (($candidate['to']??null)!==$current || !self::recent($candidate['at'],86400)) return [];
                     } else {
                         $latest=ConnectPlugin::release($state['latest']);
-                        if (!$latest || $state['automatic'] || $state['unavailable'] || !$state['digest']
+                        if (!$latest || ($state['automatic'] && self::compatible($current,$latest)) || $state['unavailable'] || !$state['digest']
                             || !self::recent($state['checked'],86400) || !version_compare($latest,$current,'>')) return [];
                         $candidate=['from'=>$current,'to'=>$latest,'at'=>$state['checked']];
                     }
@@ -237,7 +259,7 @@ final class Updates {
     public static function request(Store $s,Identity $user,array $p): array {
         $user->administrator();
         $to=ConnectPlugin::release($p['version']??null);
-        ensure($to && count($p)===2 && is_string($p['offer']??null)
+        ensure($to && !array_diff(array_keys($p),['version','offer','from','confirmSeries']) && is_string($p['offer']??null)
             && preg_match('/\A[a-f0-9]{64}\z/',$p['offer']),'Version ou vérification invalide.');
         $lock=maintenanceLock($s->root);
         try {
@@ -250,12 +272,21 @@ final class Updates {
                 }
                 ensure(!self::active($state['job']),'Une mise à jour est déjà demandée.',409);
                 $from=self::current();
-                ensure(self::compatible($from,$to) && $state['latest']===$to && $state['digest']===$p['offer']
+                ensure(self::manualCompatible($from,$to) && !$state['unavailable'] && $state['latest']===$to && $state['digest']===$p['offer']
                     && self::recent($state['checked'],86400),'Relancez la vérification de la version sur GitHub.',409);
+                $job=['id'=>identifier(),'instance'=>self::instance(),'from'=>$from,'to'=>$to,'mode'=>$mode,
+                    'digest'=>$state['digest'],'status'=>'queued','created'=>now(),'backup'=>null];
+                if (self::compatible($from,$to)) {
+                    ensure(count($p)===2,'Demande de correctif invalide.');
+                } else {
+                    ensure(($p['from']??null)===$from && ($p['confirmSeries']??null)===true,
+                        'Vérifiez les deux versions et confirmez le changement de série.',409);
+                    $job['seriesApproval']=[$from,$to,$state['digest']];
+                }
+                if ($mode==='worker') $job['runtime']=ReleaseInstaller::runtime();
                 if ($state['job']) ReleaseInstaller::discard($s,$state['job']);
                 $s->audit('',$user,'updates.request',$to);
-                return ['job'=>['id'=>identifier(),'instance'=>self::instance(),'from'=>$from,'to'=>$to,'mode'=>$mode,
-                    'digest'=>$state['digest'],'status'=>'queued','created'=>now(),'backup'=>null]];
+                return ['job'=>$job];
             });
         } finally {fclose($lock);}
         return self::view($state);
@@ -290,8 +321,7 @@ final class Updates {
         try {
             $job=self::state($s)['job'];
             ensure(($job['mode']??null)==='web' && $job['instance']===self::instance() && $job['id']===$p['id']
-                && $job['status']===$p['step'] && $job['from']===self::current() && ConnectPlugin::release($job['to'])
-                && self::compatible($job['from'],$job['to']) && preg_match('/\A[a-f0-9]{64}\z/',$job['digest']??''),
+                && $job['status']===$p['step'] && $job['from']===self::current() && self::approved($job),
                 'Cette étape a expiré ou a déjà été traitée.',409);
             self::perform($s,$job,$backupKey,self::client(),$user,$gate);
             return self::view(self::state($s));
@@ -316,9 +346,8 @@ final class Updates {
                 $job['status']=$job['to']===$from?'installed':'interrupted';
                 return $heartbeat+['job'=>$job,'lastRun'=>now(),'result'=>$job['status']]+self::completion($job);
             }
-            if ($job['from']!==$from || !ConnectPlugin::release($job['to']??null)
-                || !is_string($job['digest']??null) || !preg_match('/\A[a-f0-9]{64}\z/',$job['digest'])
-                || !self::compatible($from,$job['to'])) {
+            if (($job['from']??null)!==$from || ($job['mode']??null)!=='worker'
+                || !is_array($job['runtime']??null) || !self::approved($job)) {
                 $job['status']='expired';
             } else {
                 $job['status']='checking';
@@ -356,7 +385,7 @@ final class Updates {
         };
         try {
             if (!$admin) {
-                $installer->apply($s,$job['from'],$job['to'],$backupKey,false,$job['digest'],$record);
+                $installer->installWorker($s,$job,$backupKey,$record);
             } elseif ($job['status']==='queued') {
                 $job['baseDigest']=$installer->prepare($s,$job,true);
                 $record('sourceReady');

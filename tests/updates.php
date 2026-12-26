@@ -113,18 +113,36 @@ declineUpdate(fn()=>Updates::request($s,new Identity(9,['administrator']),['vers
     'Aucune demande sans version et empreinte validées par GitHub');
 expectUpdate(Updates::compatible($from,$to) && !Updates::compatible($from,$major.'.'.((int)$minor+1).'.0'),
     'Correctif de la même série uniquement');
+$series=$major.'.'.((int)$minor+1).'.0';
+$digest=str_repeat('a',64);
+$grant=['from'=>$from,'to'=>$series,'digest'=>$digest];
+$approved=$grant+['seriesApproval'=>[$from,$series,$digest]];
+expectUpdate(Updates::manualCompatible($from,$to) && Updates::manualCompatible($from,$series)
+    && Updates::approved(['to'=>$to]+$grant) && !Updates::approved($grant) && Updates::approved($approved),
+    'La confirmation supplémentaire est réservée au passage de série');
+foreach ([$from,'0.9.9',((int)$major+1).'.0.0',$series.'-rc.1','v'.$to,''] as $invalid) {
+    expectUpdate(!Updates::manualCompatible($from,$invalid) && !Updates::compatible($from,$invalid),
+        'Offre écartée en mode interactif et planifié · '.$invalid);
+}
+foreach (['from'=>'1.4.0','to'=>$series.'1','digest'=>str_repeat('b',64)] as $key=>$changed) {
+    expectUpdate(!Updates::approved([$key=>$changed]+$approved),'Accord invalide si modification de '.$key);
+}
+$mailSeries=UpdateMail::message('https://portail.example.test','available',$grant+$event);
+expectUpdate(str_contains($mailSeries['text'],'confirmation') && str_contains($mailSeries['html'],'confirmation'),
+    'La notification de changement de série précise la confirmation requise');
 $old=file_get_contents($base."/dist/Copro-Finance-$from.zip");
 $z=new ZipArchive();
 if ($z->open($base."/dist/Copro-Finance-$from.zip")!==true || !$z->extractTo($root)) throw new RuntimeException('Préparation');
 $z->close();
 file_put_contents($root.'/config/local.php',"<?php return [];\n");
-$change=static function(?string $extra,bool $addAndRemove=false) use ($old,$root,$to) {
+$change=static function(?string $extra,bool $addAndRemove=false,?string $bytes='test') use ($old,$root,$to) {
     $path=$root.'/candidate.zip';
     file_put_contents($path,$old);
     $z=new ZipArchive();
     $z->open($path);
     $z->addFromString('app/version.php',"<?php\ndeclare(strict_types=1);\nreturn '$to';\n");
-    if ($extra) $z->addFromString($extra,'test');
+    if ($extra && $bytes===null) $z->deleteName($extra);
+    elseif ($extra) $z->addFromString($extra,$bytes);
     if ($addAndRemove) {
         $z->deleteName('README.md');
         $z->addFromString('app/ajout.txt','nouveau');
@@ -147,7 +165,30 @@ foreach (['config/local.php','migrations/999.sql','../outside'] as $bad) {
     $new=$change($bad);
     declineUpdate($run,'Protection de la configuration, des migrations et des chemins · '.$bad);
 }
+$checkRefusal=static function(string $reason,string $label) use ($root,$s,$run,$from) {
+    $failure=declineUpdate($run,$label);
+    expectUpdate($failure instanceof Problem && ($failure->details['update']??null)===$reason
+        && (require $root.'/app/version.php')===$from && !file_exists($root.'/.copro-updating')
+        && glob($s->root.'/backups/*')===[],'Refus avant sauvegarde et remplacement · '.$label);
+};
+$spec=json_decode(file_get_contents($root.'/app/update.json'),true,6,JSON_THROW_ON_ERROR);
+foreach (['absent'=>null,'illisible'=>'{','inconnu'=>['format'=>2],'manuel'=>['inPlace'=>false],
+    'version de départ'=>['minimumFrom'=>$series],'PHP'=>['minimumPhp'=>'99.0.0'],
+    'extension'=>['extensions'=>['cf_extension_fictive']],'moteur'=>['engines'=>['mariadb']]] as $label=>$data) {
+    $new=$change('app/update.json',false,is_array($data)?json_encode($data+$spec):$data);
+    $checkRefusal('incompatible','Prérequis · '.$label);
+}
+$new=$change('app/ajout.php',false,'<?php function (');
+$checkRefusal('incompatible','Syntaxe PHP incompatible');
+$new=$change('migrations/mariadb/001.sql');
+$checkRefusal('migration','Migration modifiée dans un autre moteur');
 $new=$change(null);
+$lastMigration=$s->one('SELECT version,changed FROM schema_migrations ORDER BY version DESC LIMIT 1');
+$s->run('DELETE FROM schema_migrations WHERE version=?',[$lastMigration['version']]);
+$checkRefusal('migration','Migration non appliquée sur la base de départ');
+$s->run('INSERT INTO schema_migrations(version,changed) VALUES(?,?)',[$lastMigration['version'],$lastMigration['changed']]);
+declineUpdate(fn()=>(new ReleaseInstaller($root,$client))->apply($s,$from,$series,null,true,$digest),
+    'La tâche quotidienne ne peut pas appliquer un changement de série');
 $calls=0;
 $down=new GitHubRelease(static function() use (&$calls) {$calls++;throw new RuntimeException('Hors ligne');});
 if (Updates::info($s)['classic']) {

@@ -1,4 +1,6 @@
 // Installations indépendantes du ZIP. Comptes, GitHub et SMTP exclusivement fictifs.
+// En option, --bootstrap rejoue le bouton d’un ancien ZIP officiel vers le nouveau
+// avec TEST_PREVIOUS_PORTAL_ZIP et TEST_PORTAL_ZIP, chacun accompagné de son .sha256.
 const assert=require('node:assert/strict')
 const {chromium}=require('playwright')
 const {spawn,spawnSync,execFileSync}=require('node:child_process')
@@ -13,6 +15,9 @@ const prepend=[...args,'-d','auto_prepend_file='+host]
 const isAction=action=>r=>new URL(r.url()).searchParams.get('action')===action
 async function exercise(browser,mode){
  const web=mode==='web'
+ const bootstrap=mode==='bootstrap'
+ const series=['series','series-worker','migration'].includes(mode)
+ const workerSeries=mode==='series-worker'
  const dir=fs.mkdtempSync(path.join(os.tmpdir(),'cf-updates-')),site=path.join(dir,'site')
  const storage=path.join(dir,'cf-contacts-test')
  const env={...process.env,TEST_UPDATE_SITE:dir,COPRO_FINANCE_CONFIG:path.join(storage,'config.php'),
@@ -35,6 +40,7 @@ async function exercise(browser,mode){
   const run=(expected=0,mode='--worker')=>{
    const r=spawnSync(php,[...prepend,'bin/update.php',mode],{cwd:site,env,encoding:'utf8',windowsHide:true})
    assert.equal(r.status,expected,r.stderr||r.stdout)
+   return r.stdout
   }
   const log=path.join(dir,'network.log')
   const backups=path.join(storage,'backups')
@@ -72,6 +78,27 @@ async function exercise(browser,mode){
      assert(body.includes(url+'/?maintenance=updates#admin'))
     }
    }
+  }
+  const unchanged=()=>{
+   assert(!fs.existsSync(backups),'Aucune sauvegarde avant autorisation et vérification des migrations')
+   assert(!fs.readdirSync(site).some(name=>name.startsWith('.copro-')))
+   assert(!fs.readdirSync(storage).some(name=>name.startsWith('.portal-update-')))
+   assert(!fs.existsSync(path.join(site,'public/assets/new/test.js')))
+   assert(!fs.existsSync(path.join(site,'migrations/999.sql')))
+   assert.equal(fs.readFileSync(path.join(site,'app/version.php'),'utf8').trim().split('\n').pop(),"return '"+from+"';")
+  }
+  if(series){
+   fs.writeFileSync(state,JSON.stringify({automatic:true}))
+   assert.match(run(0,'--scheduled'),/Confirmez la mise à jour/)
+   const result=read()
+   assert.equal(result.result,'manual','Le changement de série nécessite un accord explicite')
+   assert.equal(result.latest,to)
+   assert.equal(result.job,null)
+   assert.equal(result.automatic,true)
+   unchanged()
+   verifyMessages(1)
+   assert.match(messages()[0].alt,/nouvelle série.*confirmation/iu)
+   if(workerSeries)run()
   }
   server=spawn(php,[...prepend,'-S',address,'-t','public'],{cwd:site,env,windowsHide:true,stdio:['ignore','ignore','pipe']})
   await once(server.stderr,'data')
@@ -120,7 +147,10 @@ async function exercise(browser,mode){
   }
   const {p,data,send}=await login('administrator')
   assert.equal(fs.readFileSync(log,'utf8'),'appel\n','Un seul contrôle GitHub partagé entre les profils')
-  assert(data.available&&data.compatible&&data.latest===to&&!data.workerReady&&!data.webIssue)
+  assert(data.available&&data.latest===to&&!data.webIssue)
+  assert.equal(data.compatible,!series)
+  if(!bootstrap)assert.equal(data.manualCompatible,true)
+  assert.equal(data.workerReady,workerSeries)
   assert(data.mail.available&&data.mail.installed)
   assert.equal(await send('updatesDiscover',{url:'https://example.test/'}),422)
   const alert=p.locator('#rail [data-release-alert]')
@@ -145,7 +175,7 @@ async function exercise(browser,mode){
   }
   await button.waitFor()
   assert((await button.innerText()).includes(to))
-  assert(!await card.locator('[data-release-auto]').isChecked())
+  assert.equal(await card.locator('[data-release-auto]').isChecked(),series)
   assert((await card.locator('[data-worker-command]').textContent()).endsWith(' --worker'))
   assert.equal(await card.locator('.release-worker').evaluate(el=>el.open),false)
   await shot('ready')
@@ -160,7 +190,86 @@ async function exercise(browser,mode){
   assert.equal(await post(payload,'invalide'),403)
   assert.equal(await post({...payload,url:'https://example.test/'}),422)
   assert.equal(await post({...payload,offer:'0'.repeat(64)}),409)
-  if(web){
+  if(bootstrap){
+   verifyMessages(1)
+   const [accepted]=await Promise.all([p.waitForResponse(isAction('updatesInstall')),button.click()])
+   assert.equal(accepted.status(),200)
+   assert.deepEqual(accepted.request().postDataJSON(),payload)
+   await reload.waitFor({timeout:30000})
+   assert.equal(read().job.mode,'web')
+   verifyMessages(2)
+   console.log('ZIP '+from+' → '+to+' · mise à jour par le bouton de la version précédente')
+  }else if(series){
+   assert.equal(data.mail.ready,'ready')
+   assert.equal(await post(),409,'Refus sans confirmation de la série')
+   assert.equal(await post({...payload,confirmSeries:true}),409,'Refus sans version de départ')
+   const approved={...payload,from,confirmSeries:true}
+   for(const body of [{...payload,from},{...approved,from:to},{...approved,confirmSeries:false},{...approved,confirmSeries:'true'}]){
+    assert.equal(await post(body),409,'Confirmation stricte et limitée à la version de départ')
+   }
+   assert.equal(read().job,null)
+   verifyMessages(1)
+   const confirm=card.locator('[data-release-confirm]'),dismiss=card.locator('[data-release-dismiss]')
+   const requests=[],steps=[]
+   p.on('request',req=>{
+    if(isAction('updatesInstall')(req))requests.push(req.postDataJSON())
+    if(isAction('updatesStep')(req))steps.push(req.postDataJSON())
+   })
+   assert(!await confirm.isVisible())
+   await button.click()
+   await confirm.waitFor()
+   const title=await card.locator('#release-series-title').innerText()
+   assert(title.includes(from)&&title.includes(to))
+   await mobile()
+   await dismiss.click()
+   await confirm.waitFor({state:'hidden'})
+   await button.waitFor()
+   assert(await button.evaluate(el=>el===document.activeElement))
+   assert.deepEqual(requests,[],'Annuler ne crée aucune demande')
+   assert.equal(read().job,null)
+   assert.equal(fs.readFileSync(log,'utf8'),'appel\n','Annuler ne télécharge aucun paquet')
+   unchanged()
+   await p.setViewportSize({width:1270,height:940})
+   await button.click()
+   const [accepted]=await Promise.all([p.waitForResponse(isAction('updatesInstall')),confirm.click()])
+   assert.equal(accepted.status(),200)
+   assert.deepEqual(requests,[approved])
+   const queuedPublic=(await accepted.json()).job
+   assert.equal(queuedPublic.status,'queued')
+   assert(!['seriesApproval','runtime','instance','digest','baseDigest'].some(key=>Object.hasOwn(queuedPublic,key)))
+   if(workerSeries){
+    await card.locator('[data-release-cancel]').waitFor()
+    const queued=read().job
+    assert.equal(queued.status,'queued')
+    assert.equal(queued.mode,'worker')
+    assert.deepEqual(queued.seriesApproval,[from,to,data.offer])
+    assert(queued.runtime.php&&queued.runtime.extensions.includes('pdo_sqlite'))
+    assert.equal(await send('updatesStep',{id:queued.id,step:'queued'}),409)
+    run(0,'--scheduled')
+    assert.deepEqual(read().job,queued,'La tâche quotidienne laisse intacte la demande explicite')
+    unchanged()
+    run()
+   }
+   if(mode==='migration'){
+    await card.locator('[data-release-result]').filter({hasText:/migration/i}).waitFor({timeout:30000})
+    assert.equal(read().job.status,'migration')
+    assert(!read().job.backup)
+    assert.equal(await button.count(),0)
+    unchanged()
+    execFileSync(php,[...args,host,'verify-migration'],{env})
+    verifyMessages(1)
+    assert.deepEqual(steps.map(s=>s.step),['queued','sourceReady','packagesReady'])
+    await p.close()
+    assert.deepEqual(errors,[])
+    console.log('Nouvelle série avec migration 999 · intervention manuelle avant sauvegarde, code et schéma intacts')
+    return
+   }
+   await reload.waitFor({timeout:30000})
+   assert.equal(read().job.mode,workerSeries?'worker':'web')
+   if(!workerSeries)assert.deepEqual(steps.map(s=>s.step),['queued','sourceReady','packagesReady'])
+   verifyMessages(2)
+   console.log(mode+' · changement automatique refusé, alerte unique, annulation et confirmation explicite vérifiées')
+  }else if(web){
    assert.equal(data.mail.ready,'ready')
    for(const name of ['available','installed']){
     assert(await card.locator('[data-release-mail="'+name+'"]').isChecked())
@@ -315,7 +424,7 @@ async function exercise(browser,mode){
   assert.deepEqual(fs.readdirSync(backups),[read().job.backup])
   assert(fs.readFileSync(path.join(site,'.copro-previous.zip')).equals(fs.readFileSync(path.join(dir,from+'.zip'))))
   assert.equal(fs.readFileSync(path.join(site,'app/version.php'),'utf8').trim().split('\n').pop(),"return '"+to+"';")
-  if(process.platform!=='win32')assert((fs.statSync(path.join(site,'public/assets/new')).mode&5)===5)
+  if(!bootstrap&&process.platform!=='win32')assert((fs.statSync(path.join(site,'public/assets/new')).mode&5)===5)
   assert(!await alert.count())
   assert((await card.innerText()).includes(read().job.backup))
   await shot('installed')
@@ -345,10 +454,19 @@ async function exercise(browser,mode){
    await check()
    verifyMessages(2)
    console.log('SMTP fictif · deux notifications HTML et texte, administrateur seul et aucun nouvel envoi')
-  }else run()
+  }else if(mode==='worker'||workerSeries)run()
   assert.equal(fs.readdirSync(backups).length,1)
   execFileSync(php,[...args,host,'verify'],{env})
   await p.close()
+  if(series||bootstrap){
+   const reopened=await login('administrator')
+   assert.equal(reopened.data.current,to)
+   assert(!reopened.data.available)
+   await reopened.p.goto(url+'/?maintenance=updates#admin')
+   await reopened.p.locator('[data-releases]').getByText('Version installée · '+to).waitFor()
+   verifyMessages(2)
+   await reopened.p.close()
+  }
   assert.deepEqual(errors,[])
   console.log(mode+' · Installation unique, sauvegarde restaurée à part et reconnexion au portail OK')
  }finally{
@@ -362,8 +480,12 @@ async function exercise(browser,mode){
 ;(async()=>{
  const browser=await chromium.launch({channel:'chrome',headless:true})
  try{
+  if(process.argv.includes('--bootstrap'))return await exercise(browser,'bootstrap')
   await exercise(browser,'web')
   await exercise(browser,'worker')
   await exercise(browser,'scheduled')
+  await exercise(browser,'series')
+  await exercise(browser,'series-worker')
+  await exercise(browser,'migration')
  }finally{await browser.close()}
 })().catch(err=>{console.error(err);process.exitCode=1})

@@ -97,11 +97,11 @@ function setupUpdates(root){
   packagesReady:'Les deux archives sont prêtes.',
   checking:'Téléchargement et vérification des fichiers du portail…',
   backup:'Création et vérification de la sauvegarde…',
-  replacing:'Sauvegarde vérifiée. Installation du correctif…'
+  replacing:'Sauvegarde vérifiée. Installation de la nouvelle version…'
  }
  const webSteps={
   queued:'Récupération de la version actuelle pour le retour arrière…',
-  sourceReady:'Téléchargement et vérification du correctif…',
+  sourceReady:'Téléchargement et vérification de la nouvelle version…',
   packagesReady:'Contrôle des fichiers, sauvegarde puis installation…'
  }
  const results={
@@ -112,7 +112,8 @@ function setupUpdates(root){
   interrupted:'Installation interrompue. Vérifiez le portail et le journal de maintenance avant tout nouvel essai.',
   checkFailed:'Vérification impossible. Contrôlez la connexion à GitHub, les droits et la version disponible.',
   changed:'Le paquet a changé. Vérifiez à nouveau la version sur GitHub.',
-  migration:'Une migration est nécessaire. Suivez le guide de mise à jour manuelle.',
+  migration:'Une migration de la base de données est nécessaire. Aucun fichier remplacé. Suivez le guide de mise à jour manuelle.',
+  incompatible:'Les prérequis de cette version ne sont pas remplis. Aucun fichier remplacé. Consultez le guide de mise à jour manuelle.',
   customized:'Des fichiers sont personnalisés ou absents. Utilisez la mise à jour manuelle.',
   occupied:'Le portail était occupé. Réessayez pendant une période plus calme.',
   backupFailed:'Échec de la sauvegarde. Aucun fichier du portail remplacé. Vérifiez l’espace libre, les droits et les pièces.',
@@ -159,31 +160,33 @@ function setupUpdates(root){
   return `<fieldset class="release-mail">
    <legend>Notifications par e-mail</legend>
    <p>${note}</p>
-   <div>${option('available','Nouvelle version disponible',d.automatic?'En pause pendant les mises à jour automatiques.':'Quand l’installation automatique est désactivée.')}
+   <div>${option('available','Nouvelle version disponible',d.automatic?'Les nouvelles séries sont annoncées. Les correctifs automatiques ne déclenchent pas cette alerte.':'À la détection d’une nouvelle version stable.')}
    ${option('installed','Mise à jour réussie','Après chaque installation, même automatique.')}</div>
   </fieldset>`
  }
+ const series=d=>d.manualCompatible&&!d.compatible
  function classic(d){
-  const available=d.available&&d.compatible&&!active
+  const available=d.available&&!active
   const command=d.workerCommand||'php /chemin/vers/copro-finance/bin/update.php --worker'
-  const manual=d.job?.to===d.latest&&['migration','customized'].includes(d.job?.status)
-  const ready=(d.workerReady||!d.webIssue)&&available&&d.offer&&!manual
+  const manual=!d.classic||(!d.compatible&&!d.manualCompatible)||
+   (d.job?.to===d.latest&&['migration','incompatible','customized'].includes(d.job?.status))
+  const ready=(d.workerReady||!d.webIssue)&&d.offer&&!d.unavailable
   return `${progress(d)}
    ${d.unavailable?'<p class="warn">GitHub est momentanément inaccessible. Utilisez « Vérifier maintenant » pour réessayer.</p>':''}
-   ${!active&&d.classic&&d.available&&d.compatible&&!manual?`<div class="admin-line release-click">
-    <div><b>Mise à jour en un clic</b>
+   ${available&&!manual?`<div class="admin-line release-click">
+    <div><b>${series(d)?'Changement de série à confirmer':'Mise à jour en un clic'}</b>
      <p>${d.workerReady?'Le traitement en arrière-plan est actif. Vous pourrez fermer cet onglet.':
       d.webIssue?esc(d.webIssue)+' Utilisez la commande de secours ou le traitement en arrière-plan.':
       'Gardez cet onglet ouvert pendant la mise à jour.'}
       Les exercices et les pièces seront sauvegardés et vérifiés avant le remplacement des fichiers.</p>
-     ${available&&!d.offer&&!d.unavailable?'<p>Utilisez « Vérifier maintenant » pour actualiser la version proposée.</p>':''}
+     ${!d.offer&&!d.unavailable?'<p>Utilisez « Vérifier maintenant » pour actualiser la version proposée.</p>':''}
     </div>
     ${ready?`<button type="button" class="button-confirm" data-release-install>${icon('refresh')} Mettre à jour vers ${esc(d.latest)}</button>`:''}
    </div>`:''}
-   ${!active&&d.available&&!d.compatible?'<p>Cette nouvelle série demande une intervention manuelle.</p>':''}
+   ${available&&manual?`<p>Cette version demande une <a href="${project}/blob/main/docs/wiki/maintenance.md" target="_blank" rel="noopener noreferrer">mise à jour manuelle ↗</a>.</p>`:''}
    ${d.classic?`<details class="release-worker">
     <summary>Traitement en arrière-plan · facultatif</summary>
-    <p>Cette tâche permet de fermer l’onglet dès le lancement du correctif. La recherche de versions fonctionne indépendamment.</p>
+    <p>Cette tâche permet de fermer l’onglet dès le lancement de la mise à jour. La recherche de versions fonctionne indépendamment.</p>
     <p>Dans les tâches planifiées de votre hébergement, programmez cette commande <b>toutes les minutes</b> avec le compte du portail et PHP 8.5.${d.workerCommand?'':' Remplacez le chemin par celui du dossier privé.'}</p>
     <code data-worker-command>${esc(command)}</code>
     <div class="actions">
@@ -210,6 +213,33 @@ function setupUpdates(root){
    </details>
    ${releaseMail(d)}
    ${d.lastRun?`<p>Dernière exécution le ${esc(when(d.lastRun))} · ${esc(last[d.result]||'À vérifier')}</p>`:''}`
+ }
+ function confirmSeries(d,install){
+  const line=install.closest('.release-click')
+  const panel=document.createElement('section')
+  panel.className='release-result is-warning'
+  panel.setAttribute('aria-labelledby','release-series-title')
+  panel.innerHTML=`<h3 id="release-series-title" tabindex="-1">Passer de la version ${esc(d.current)} à la version ${esc(d.latest)} ?</h3>
+   <p>Avant toute modification, Copro Finance contrôle les fichiers et les prérequis. Si une migration est nécessaire ou si un prérequis manque, l’installation s’arrête.</p>
+   <p id="release-series-scope">Une sauvegarde automatique sera créée et vérifiée avant le remplacement des fichiers. Votre accord vaut uniquement pour cette mise à jour.</p>
+   <div class="actions">
+    <button type="button" data-release-dismiss>Annuler</button>
+    <button type="button" class="button-confirm" data-release-confirm aria-describedby="release-series-scope">Confirmer l’installation de ${esc(d.latest)}</button>
+   </div>`
+  const dismiss=()=>{
+   if(busy)return
+   panel.replaceWith(line)
+   install.focus()
+  }
+  panel.querySelector('[data-release-dismiss]').onclick=dismiss
+  panel.onkeydown=e=>{if(e.key==='Escape'){e.preventDefault();dismiss()}}
+  panel.querySelector('[data-release-confirm]').onclick=()=>{
+   if(busy||!panel.isConnected)return
+   panel.replaceWith(line)
+   request('updatesInstall',{version:d.latest,offer:d.offer,from:d.current,confirmSeries:true})
+  }
+  line.replaceWith(panel)
+  panel.querySelector('h3').focus()
  }
  function render(d,advancing=false){
   initialVersion??=d.current
@@ -242,7 +272,7 @@ function setupUpdates(root){
    }
   })
   bind('data-worker-refresh',()=>request('updates',null,'worker'))
-  bind('data-release-install',()=>request('updatesInstall',{version:d.latest,offer:d.offer}))
+  bind('data-release-install',e=>series(d)?confirmSeries(d,e.currentTarget):request('updatesInstall',{version:d.latest,offer:d.offer}))
   bind('data-release-resume',()=>request('updatesStep',{id:d.job.id,step:d.job.status}))
   bind('data-release-cancel',()=>request('updatesCancel',{id:d.job.id}))
   bind('data-release-reload',()=>location.reload())
@@ -431,7 +461,7 @@ export function adminPage(){
   ['services','messagerie envoi courriels e-mails emails smtp serveur rappels notifications',mailCard()],
   ['services','intelligence artificielle ia mcp codex claude assistant accès lecture seule jeton révoquer connecter autoriser conseil délégation pdf kpi alertes diagnostic propositions écriture brouillon dépenses budgets actions questions contrats travaux économies',mcpReadAdmin()],
   ['services','intelligence artificielle ia mcp connecteur analyses suggestions reclassement destination service paramètres',mcpAdmin()],
-  ['system','mise à jour mises à jour automatique versions github docker wordpress correctifs tâche cron notifications e-mails',updatesCard()],
+  ['system','mise à jour mises à jour automatique versions série migration prérequis github docker wordpress correctifs tâche cron notifications e-mails',updatesCard()],
   ['system','technique état serveur sqlite mariadb base données php versions diagnostic imports',diagnosticsCard()],
   ['system','historique journal audit restaurations annuler corrections json',correctionsCard()]
  ]

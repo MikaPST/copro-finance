@@ -44,7 +44,9 @@ try {
         Updates::report($s,'current');
     } elseif ($cmd==='--scheduled' && !$status['compatible']) {
         Updates::report($s,'manual');
-        echo "Nouvelle série disponible. Consultez les notes de version.\n";
+        Updates::notify($s,$cfg,$status);
+        echo $status['manualCompatible']?"Nouvelle série disponible. Confirmez la mise à jour dans l’administration.\n"
+            :"Nouvelle version majeure. Consultez les notes de version.\n";
     } else {
         (new ReleaseInstaller(dirname(__DIR__),Updates::client()))->apply(
             $s,$from,$to,$cfg['backup_public_key']??null,$cmd==='--scheduled');

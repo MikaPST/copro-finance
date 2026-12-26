@@ -14,7 +14,7 @@ if ($zip->open($path,ZipArchive::CHECKCONS)!==true) throw new RuntimeException('
 for ($i=0;$i<$zip->numFiles;$i++) {
     $name=$zip->getNameIndex($i);
     if (preg_match('~(?:^/|\.\.|\\\\|:|^var/|^tests/|^\.tools/|^config/local|\.pdf$|\.log$|\.sqlite|\.bak$|\.key$)~i',$name)
-        || (preg_match('~\.(?:json|csv)$~i',$name) && !in_array($name,$templates,true))) {
+        || (preg_match('~\.(?:json|csv)$~i',$name) && $name!=='app/update.json' && !in_array($name,$templates,true))) {
         throw new RuntimeException('Entrée interdite');
     }
     if (hash_file('sha256',$project.'/'.$name)!==hash('sha256',$zip->getFromIndex($i))) throw new RuntimeException('Différence');
@@ -25,7 +25,7 @@ if (!$zip->extractTo($root)) throw new RuntimeException('Extraction');
 $zip->close();
 $extra=['Dockerfile','.dockerignore','compose.yaml','compose.mariadb.yaml','compose.image.yaml',
     'docker/apache.conf','docker/copro-finance.ini','docker/prepare.php','docker/health.php','docker/smoke.php'];
-if (array_intersect($classic,$extra) || array_diff(['app/update.lock','bin/update.php','app/Services/ReleaseInstaller.php',
+if (array_intersect($classic,$extra) || array_diff(['app/update.lock','app/update.json','bin/update.php','app/Services/ReleaseInstaller.php',
     'app/Services/Updates.php','app/Services/UpdateMail.php','wordpress-integration/copro-finance-connect/includes/Updates.php'],$classic))
     throw new RuntimeException('Contenu du ZIP classique incorrect');
 foreach ([...$templates,'docs/import-annuel.md','bin/annual-import.php','bin/import_annuel.py','app/Services/AnnualImport.php',

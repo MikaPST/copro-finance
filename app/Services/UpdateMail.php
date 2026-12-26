@@ -83,7 +83,9 @@ final class UpdateMail {
             ?"Le portail utilise désormais la version $to. Une sauvegarde des exercices a été créée avant l’installation."
             :(Updates::compatible($from,$to)
                 ?'Consultez les nouveautés et lancez la mise à jour depuis le portail. Une sauvegarde des exercices sera créée avant l’installation.'
-                :'Cette version change de série. Consultez le guide de mise à jour avant de préparer la migration du portail.');
+                :(Updates::manualCompatible($from,$to)
+                    ?'Cette nouvelle série demande votre confirmation dans Administration → Maintenance. Le portail vérifiera la compatibilité puis sauvegardera les exercices et les pièces avant le remplacement des fichiers.'
+                    :'Cette version majeure demande une intervention manuelle. Consultez le guide de mise à jour.'));
         $cta=$installed?'Voir le suivi de la mise à jour':'Consulter la mise à jour';
         $date=($installed?'Installation terminée':'Version détectée')." le $when (heure de Paris)";
         $footer='Vous recevez ce message en tant qu’administrateur. Gérez ces e-mails dans Administration → Maintenance → Mises à jour.';

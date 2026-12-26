@@ -184,6 +184,7 @@ jobs:
           curl --max-time 15 -fsS http://127.0.0.1:8080/ | grep 'id="install-form"' >/dev/null
           docker exec copro-finance cat /var/lib/copro-finance/docker-sqlite/installation | grep -Ex '[0-9a-f]{64}' >/dev/null
           docker exec copro-finance php docker/smoke.php
+          docker exec copro-finance php -l bin/owner.php
 
       - name: Installer SQLite et MariaDB depuis l’image directe et l’archive hors ligne
         working-directory: ${{ runner.temp }}/compose

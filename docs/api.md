@@ -14,8 +14,8 @@ Les POST utilisent le nonce de session et les contrôles d’origine du portail.
 |---|---|
 | `GET updates` | Consulter la version, la disponibilité de la tâche et la dernière demande. Le champ `workerCommand` peut contenir le chemin privé de l’installation Linux. |
 | `POST updatesDiscover` | Envoyer `{}` après le premier chargement authentifié. La première visite d’une installation classique après 24 h déclenche la recherche. Après un échec, attendre au moins 15 minutes. Un membre sans rôle administrateur reçoit uniquement `{"ok":true}`. |
-| `POST updatesCheck` | Vérifier la dernière version stable GitHub. Le serveur mémorise la version et l’empreinte du ZIP. |
-| `POST updatesInstall` | Envoyer uniquement `version` et `offer` renvoyés respectivement dans `latest` et `offer`. L’offre reste valable 24 heures pour le même correctif. |
+| `POST updatesCheck` | Vérifier la dernière version stable GitHub. Le serveur mémorise la version et l’empreinte du ZIP. `compatible` indique un correctif de la même série, `manualCompatible` autorise aussi une série ultérieure de la même version majeure sous réserve des vérifications à l’installation. |
+| `POST updatesInstall` | Envoyer `version` et `offer` issus de `latest` et `offer`. Pour un changement de série uniquement, ajouter la version installée `from` et le booléen `confirmSeries: true` après confirmation explicite. L’offre reste valable 24 heures pour la même archive. En cas de conflit (409), actualiser la proposition. |
 | `POST updatesStep` | Pour `job.mode=web` uniquement, envoyer `id` et `step` avec les valeurs de `job.id` et `job.status`. Attendre la réponse entre deux étapes. Un état déjà traité est refusé avec HTTP 409. |
 | `POST updatesCancel` | Envoyer uniquement `id` pendant la préparation. L’annulation et la prise en charge sont exclusives. |
 | `POST updatesMode` | Envoyer `automatic` booléen pour autoriser ou suspendre les correctifs quotidiens. |

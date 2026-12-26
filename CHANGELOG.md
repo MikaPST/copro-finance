@@ -1,5 +1,12 @@
 # Historique des livraisons
 
+## Copro Finance 1.5.1
+
+- **Maintenance** · Un administrateur peut confirmer le passage à une série plus récente de la même version majeure depuis le portail. Les correctifs gardent leur bouton en un clic. La tâche automatique quotidienne reste limitée aux correctifs.
+- **Vérifications** · Le serveur vérifie la version choisie, les archives, le moteur de base de données, les migrations appliquées et les prérequis PHP avant la sauvegarde automatique. Une incompatibilité ou une sauvegarde en échec interrompt l’opération avant le remplacement des fichiers.
+- **Notifications** · Une nouvelle série à confirmer peut être signalée par e-mail même lorsque les correctifs automatiques sont activés.
+- **Docker** · L’image inclut la commande d’administration du titulaire WordPress. Connect reste en version 1.6.0.
+
 ## Copro Finance 1.5.0
 
 - **WordPress** · Avec Connect 1.6.0, le compte qui crée et confirme une nouvelle liaison devient le seul administrateur principal. Les autres administrateurs WordPress sont sans accès par défaut.

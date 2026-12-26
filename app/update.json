@@ -1,0 +1,8 @@
+{
+    "format": 1,
+    "inPlace": true,
+    "minimumFrom": "1.4.0",
+    "minimumPhp": "8.5.0",
+    "extensions": ["pdo_sqlite", "mbstring", "sodium", "zip", "fileinfo", "curl"],
+    "engines": ["sqlite", "mariadb"]
+}

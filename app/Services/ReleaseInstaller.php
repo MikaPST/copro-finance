@@ -8,6 +8,50 @@ use CoproFinance\Connect\GitHubRelease;
 final class ReleaseInstaller {
     public function __construct(private readonly string $root,private readonly GitHubRelease $github) {}
 
+    /** Capturer aussi le PHP du portail si un autre interpréteur exécutera la demande en arrière-plan. */
+    public static function runtime(): array {
+        return ['php'=>PHP_VERSION,'bits'=>PHP_INT_SIZE*8,'extensions'=>array_map('strtolower',get_loaded_extensions())];
+    }
+
+    /** Lire les exigences sans charger ni exécuter le code cible. Refuser les formats inconnus. */
+    private static function requirements(\ZipArchive $zip,Store $s,string $from,?array $webRuntime): void {
+        $message='Prérequis de la version cible non satisfaits. Consultez le guide de mise à jour.';
+        $raw=$zip->getFromName('app/update.json',8193);
+        $spec=is_string($raw) && strlen($raw)<=8192?json_decode($raw,true,6):null;
+        ensure(is_array($spec) && count($spec)===6 && ($spec['format']??null)===1 && ($spec['inPlace']??null)===true
+            && ConnectPlugin::release($spec['minimumFrom']??null) && version_compare($from,$spec['minimumFrom'],'>=')
+            && ConnectPlugin::release($spec['minimumPhp']??null)
+            && is_array($spec['extensions']??null) && array_is_list($spec['extensions'])
+            && is_array($spec['engines']??null) && array_is_list($spec['engines'])
+            && in_array($s->isMaria()?'mariadb':'sqlite',$spec['engines'],true),
+            $message,422,['update'=>'incompatible']);
+        $extensions=$spec['extensions'];
+        if ($s->isMaria()) $extensions[]='pdo_mysql';
+        foreach (array_merge([self::runtime()],$webRuntime===null?[]:[$webRuntime]) as $runtime) {
+            ensure(($runtime['bits']??null)===64 && is_string($runtime['php']??null)
+                && version_compare($runtime['php'],$spec['minimumPhp'],'>=') && is_array($runtime['extensions']??null),
+                $message,422,['update'=>'incompatible']);
+            foreach ($extensions as $ext) {
+                ensure(is_string($ext) && in_array($ext,$runtime['extensions'],true),$message,422,['update'=>'incompatible']);
+            }
+        }
+    }
+
+    /** Les deux paquets et la base active doivent correspondre avant la sauvegarde. */
+    private static function checkSchema(Store $s,array $old,array $new): void {
+        $schema=static fn(array $files)=>array_filter($files,static fn($name)=>str_starts_with($name,'migrations/'),ARRAY_FILTER_USE_KEY);
+        $migrations=$schema($old);
+        $prefix=$s->isMaria()?'migrations/mariadb/':'migrations/';
+        $expected=[];
+        foreach ($migrations as $path=>$_) {
+            if (dirname($path).'/'===$prefix && preg_match('/\A[0-9]{3}\.sql\z/',basename($path))) $expected[]=basename($path);
+        }
+        ensure($expected && $schema($new)===$migrations && $old['app/update.lock']===$new['app/update.lock']
+            && $s->hasTable('schema_migrations')
+            && array_column($s->all('SELECT version FROM schema_migrations ORDER BY version'),'version')===$expected,
+            'Cette version demande une migration ou une intervention manuelle.',422,['update'=>'migration']);
+    }
+
     public static function webIssue(): string {
         $reason=Installer::prerequisiteError();
         if ($reason!=='') return $reason;
@@ -63,6 +107,13 @@ final class ReleaseInstaller {
         $this->replace($s,$job['from'],$job['to'],$backupKey,false,$job['digest'],$progress,$job,$gate);
     }
 
+    public function installWorker(Store $s,array $job,?string $backupKey,callable $progress): void {
+        ensure(PHP_SAPI==='cli' && $this->root===dirname(__DIR__,2) && ($job['mode']??null)==='worker'
+            && ($job['status']??null)==='checking' && ($job['from']??null)===Updates::current()
+            && is_array($job['runtime']??null) && Updates::approved($job),'Demande de maintenance incomplète.',409);
+        $this->replace($s,$job['from'],$job['to'],$backupKey,false,$job['digest'],$progress,$job);
+    }
+
     private function inventory(string $path,string $version): array {
         $zip=new \ZipArchive();
         ensure($zip->open($path,\ZipArchive::RDONLY|\ZipArchive::CHECKCONS)===true,'ZIP de mise à jour illisible.');
@@ -86,7 +137,10 @@ final class ReleaseInstaller {
                 $seen[$key]=true;
                 $content=$zip->getFromIndex($i);
                 ensure(is_string($content) && strlen($content)===$stat['size'],'Entrée incomplète.');
-                if (str_ends_with($name,'.php')) token_get_all($content,TOKEN_PARSE);
+                if (str_ends_with($name,'.php')) {
+                    try {token_get_all($content,TOKEN_PARSE);}
+                    catch (\ParseError) {throw new Problem(422,'Fichier PHP incompatible avec le serveur.',['update'=>'incompatible']);}
+                }
                 $files[$name]=hash('sha256',$content);
             }
             foreach (['app/version.php','app/bootstrap.php','app/update.lock','public/index.php','bin/update.php'] as $name) {
@@ -116,11 +170,15 @@ final class ReleaseInstaller {
     }
 
     private function replace(Store $s,string $from,string $to,?string $backupKey,bool $scheduled,
-        ?string $approvedDigest,?callable $progress,?array $web=null,mixed $sharedGate=null): void {
+        ?string $approvedDigest,?callable $progress,?array $request=null,mixed $sharedGate=null): void {
         ensure(!Updates::docker() && !file_exists($this->root.'/.git')
             && !Environment::get('APP'),'Seule une installation classique du ZIP peut être modifiée.',403);
+        $web=$sharedGate!==null?$request:null;
         ensure(ConnectPlugin::release($from)!==null && ConnectPlugin::release($to)!==null
-            && version_compare($to,$from,'>') && ((!$scheduled && $approvedDigest===null) || Updates::compatible($from,$to)),
+            && version_compare($to,$from,'>') && (!$scheduled || Updates::compatible($from,$to))
+            && ($request!==null
+                ? (Updates::approved($request) && $request['from']===$from && $request['to']===$to && $request['digest']===$approvedDigest)
+                : ($approvedDigest===null || Updates::compatible($from,$to))),
             'Version non applicable.');
         $marker=$this->root.'/.copro-updating';
         ensure(!file_exists($marker) && !is_link($marker),'Une mise à jour interrompue nécessite une vérification.',409);
@@ -145,11 +203,10 @@ final class ReleaseInstaller {
             }
             $old=$this->inventory("$tmp/$from.zip",$from);
             $new=$this->inventory("$tmp/$to.zip",$to);
-            $schema=static fn(array $files)=>array_filter($files,static fn($name)=>str_starts_with($name,'migrations/'),ARRAY_FILTER_USE_KEY);
-            ensure($schema($new)===$schema($old) && $old['app/update.lock']===$new['app/update.lock'],
-                'Cette version demande une migration ou une intervention manuelle.',422,['update'=>'migration']);
+            self::checkSchema($s,$old,$new);
             $zip=new \ZipArchive();
             ensure($zip->open("$tmp/$to.zip",\ZipArchive::RDONLY)===true,'ZIP indisponible.');
+            self::requirements($zip,$s,$from,$request['runtime']??null);
             foreach (array_diff_assoc($new,$old) as $name=>$hash) {
                 $file=$tmp.'/new-'.count($prepared);
                 $prepared[$name]=$file;

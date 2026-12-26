@@ -22,6 +22,7 @@
 *.db*
 *.pdf
 *.json
+!app/update.json
 *.zip
 *.log
 *.key

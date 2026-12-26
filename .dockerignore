@@ -23,6 +23,7 @@
 !bin/finance.php
 !bin/install.php
 !bin/wordpress.php
+!bin/owner.php
 !bin/copy-v3.php
 !bin/annual-import.php
 !bin/decrypt.php

@@ -50,7 +50,7 @@ Planifiez l’arrêt des écritures. Lisez les [notes de version](../../CHANGELO
 
 #### Mise à jour en un clic
 
-Sur une installation classique issue du ZIP, **seuls les administrateurs voient la version proposée et peuvent installer un correctif de la même série depuis le portail**. PHP doit pouvoir écrire dans le dossier du logiciel et le stockage privé. La recherche et l’installation en un clic fonctionnent sans tâche planifiée (cron). Pour Docker, [mettez à jour l’image depuis l’hôte](../docker.md#mise-à-jour-de-limage).
+Sur une installation classique issue du ZIP, **seuls les administrateurs voient la version proposée et peuvent l’installer depuis le portail**. PHP doit pouvoir écrire dans le dossier du logiciel et le stockage privé. La recherche et l’installation en un clic fonctionnent sans tâche planifiée (cron). Pour Docker, [mettez à jour l’image depuis l’hôte](../docker.md#mise-à-jour-de-limage).
 
 **Première mise à niveau.** Si votre portail ne propose pas encore cette fonction, utilisez la [commande de secours](#commande-de-secours) pour installer une version qui l’intègre. Si des fichiers ont été personnalisés ou qu’une migration est nécessaire, suivez les notes de version pour effectuer la mise à niveau manuellement.
 
@@ -59,11 +59,13 @@ La première visite d’un membre connecté déclenche la recherche de la derni�
 La recherche seule ne lance aucune installation. GitHub voit l’adresse IP du serveur appelant. Aucun identifiant de résidence, cookie du portail ou document n’est transmis. Une notification signale la nouvelle version aux administrateurs.
 
 1. Ouvrez **Administration → Maintenance → Mises à jour**. Pour relancer la recherche manuellement, choisissez **Vérifier maintenant**.
-2. Lisez les notes de version et choisissez une période calme. Si le correctif proposé est compatible, cliquez sur **Mettre à jour vers…**. Votre accord porte sur cette version et ce ZIP uniquement.
+2. Lisez les notes de version et choisissez une période calme. Cliquez sur **Mettre à jour vers…**. Pour un changement de série, contrôlez les deux versions et confirmez dans la fenêtre qui s’ouvre. Votre accord porte sur cette version et ce ZIP uniquement.
 3. **Gardez l’onglet ouvert jusqu’à la fin.** Suivez la barre de progression pendant le téléchargement, la vérification des fichiers, la sauvegarde et l’installation. Le portail suspend brièvement les accès pendant la sauvegarde et le remplacement.
 4. Consultez le résultat et le nom de la sauvegarde. Actualisez le portail et contrôlez la version installée dans **Maintenance**.
 
-**Si vous fermez l’onglet pendant la préparation**, revenez dans **Mises à jour** et choisissez **Reprendre la mise à jour** dans les 15 minutes suivant la demande. Si la demande a expiré ou si l’empreinte du ZIP a changé, cliquez sur **Vérifier maintenant**, relisez les notes et choisissez à nouveau le correctif.
+**Si vous fermez l’onglet pendant la préparation**, revenez dans **Mises à jour** et choisissez **Reprendre la mise à jour** dans les 15 minutes suivant la demande. Si la demande a expiré ou si l’empreinte du ZIP a changé, cliquez sur **Vérifier maintenant**, relisez les notes et choisissez à nouveau la version.
+
+**Compatibilité depuis la 1.5.1.** Les correctifs de la série installée restent accessibles en un clic. Une série plus récente de la même version majeure (par exemple de 1.5.x à 1.6.x) nécessite une confirmation. Le portail vérifie les archives, les fichiers locaux, la version de départ, PHP, ses extensions, le moteur et les migrations appliquées à la base. Si les prérequis de la cible manquent, si une migration est nécessaire ou en cas de changement de version majeure, suivez les notes de version pour une intervention manuelle.
 
 **Si la sauvegarde échoue, aucun fichier du portail n’est remplacé.** Contrôlez l’espace libre, les droits d’écriture et l’intégrité des pièces. Avant chaque remplacement, le portail crée et vérifie une archive des exercices et des justificatifs dans `backups/` du stockage privé. Conservez aussi une [sauvegarde complète](#préparer-une-sauvegarde-complète) des comptes, fiches personnelles, secrets et réglages d’accès.
 
@@ -73,7 +75,7 @@ Avec la [messagerie SMTP activée et PHPMailer disponible](../exploitation.md#me
 
 | Événement | Quand le portail envoie l’e-mail |
 |---|---|
-| Nouvelle version disponible | Dès que le portail la détecte, si l’installation automatique des correctifs est désactivée. |
+| Nouvelle version disponible | Dès que le portail la détecte, si l’installation automatique est désactivée ou si la version sort de la série installée. |
 | Installation réussie | Après la réussite de la mise à jour, y compris si elle a été installée automatiquement. |
 
 Chaque administrateur reçoit au plus un e-mail par version et par événement. Les visites suivantes et les vérifications manuelles ne répètent pas l’annonce. Sans messagerie opérationnelle, consultez **Maintenance** pour vérifier la version et le résultat de l’installation.
@@ -98,7 +100,9 @@ Si le panneau d’hébergement demande cinq champs pour la fréquence, indiquez 
 
 Depuis le répertoire privé, `php bin/update.php --check` recherche la dernière version stable sans l’installer. La commande `php bin/update.php --apply` lance une installation ponctuelle après sauvegarde. Elle accepte aussi un changement de série si le schéma reste identique. Après l’installation, actualisez la page et vérifiez la version dans **Administration → Maintenance**. Si un fichier est personnalisé, gardez sa copie et utilisez la procédure manuelle.
 
-**Depuis 1.4.x vers 1.5.0** · Le schéma reste en version 021. Pour changer de série, utilisez la [commande de secours](#commande-de-secours) après sauvegarde. Le bouton de maintenance est réservé aux correctifs de la même série. Remplacez ensuite le ZIP de Connect par la version 1.6.0 sans désinstaller l’extension. [Confirmez votre compte comme administrateur principal](acces.md#administrateur-principal), puis vérifiez les profils autorisés.
+**Depuis 1.5.0 vers 1.5.1** · Utilisez le bouton de la page Maintenance. Connect reste en version 1.6.0.
+
+**Depuis 1.4.x vers 1.5.1** · Le schéma reste en version 021. L’ancien bouton reste limité aux correctifs de la même série. Utilisez une dernière fois la [commande de secours](#commande-de-secours) après sauvegarde. Remplacez ensuite le ZIP de Connect par la version 1.6.0 sans désinstaller l’extension. [Confirmez votre compte comme administrateur principal](acces.md#administrateur-principal), puis vérifiez les profils autorisés.
 
 **Passage de la série 1.3 à la 1.4.0** · La migration 021 ajoute le carnet de contacts. Le programme de mise à jour automatique refuse les changements de schéma. Pendant la maintenance, conservez une copie privée de la base complète, des comptes, du stockage, de la configuration et des secrets. Extrayez le [ZIP 1.4.0](https://github.com/MikaPST/copro-finance/releases/download/v1.4.0/Copro-Finance-1.4.0.zip) dans un nouveau dossier. Rattachez la configuration et le stockage existants. Depuis le nouveau dossier, avec le compte du portail, lancez ces deux commandes.
 

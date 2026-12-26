@@ -11,9 +11,21 @@ if (PHP_SAPI==='cli' && realpath($_SERVER['SCRIPT_FILENAME'])===__FILE__) {
     $mode=$argv[1]??'';
     $storage=$testRoot.'/cf-contacts-test';
     $configPath=$storage.'/config.php';
-    if (!in_array($mode,['web','worker','verify'],true) || is_link($storage) || is_link($configPath)
+    $series=in_array($mode,['series','series-worker','migration'],true);
+    if ((!$series && !in_array($mode,['web','worker','bootstrap','verify','verify-migration'],true)) || is_link($storage) || is_link($configPath)
         || !is_file($configPath) || realpath($configPath)!==realpath(getenv('COPRO_FINANCE_CONFIG')?:'')) exit(1);
+    $compare=static function(int $index) use ($testRoot): void {
+        $version=json_decode(file_get_contents("$testRoot/versions.json"),true,flags:JSON_THROW_ON_ERROR)[$index];
+        $zip=new \ZipArchive();
+        if ($zip->open("$testRoot/$version.zip",\ZipArchive::RDONLY)!==true) exit(1);
+        for ($i=0;$i<$zip->numFiles;$i++) {
+            $file=$testRoot.'/site/'.$zip->getNameIndex($i);
+            if (!is_file($file) || file_get_contents($file)!==$zip->getFromIndex($i)) exit(2);
+        }
+        $zip->close();
+    };
     if ($mode==='verify') {
+        $compare(1);
         require $testRoot.'/site/app/bootstrap.php';
         $s=new Store($storage);
         $job=decode(file_get_contents($storage.'/portal-updates.json'))['job'];
@@ -24,20 +36,47 @@ if (PHP_SAPI==='cli' && realpath($_SERVER['SCRIPT_FILENAME'])===__FILE__) {
             && !file_exists($copy->root.'/accounts.sqlite'),'Restauration de la sauvegarde incomplète.');
         exit;
     }
-    $from=require dirname(__DIR__).'/app/version.php';
-    [$major,$minor,$patch]=explode('.',$from);
-    $to="$major.$minor.".((int)$patch+1);
+    if ($mode==='verify-migration') {
+        $compare(0);
+        if (!is_file($storage.'/finance.sqlite')) exit(3);
+        $db=new \PDO('sqlite:'.$storage.'/finance.sqlite');
+        if ($db->query("SELECT 1 FROM sqlite_master WHERE name='cf_migration_999'")->fetchColumn()
+            || $db->query("SELECT 1 FROM schema_migrations WHERE version='999.sql'")->fetchColumn()) exit(4);
+        exit;
+    }
+    $current=require dirname(__DIR__).'/app/version.php';
+    $candidate=getenv('TEST_PORTAL_ZIP')?:dirname(__DIR__)."/dist/Copro-Finance-$current.zip";
+    $release=static function(string $file): string {
+        if (!is_file($file) || !preg_match('/^Copro-Finance-([0-9]+\.[0-9]+\.[0-9]+)\.zip$/D',basename($file),$match)
+            || !is_file($file.'.sha256') || hash_file('sha256',$file)!==substr(file_get_contents($file.'.sha256'),0,64)) exit(1);
+        return $match[1];
+    };
+    if ($mode==='bootstrap') {
+        $old=getenv('TEST_PREVIOUS_PORTAL_ZIP')?:'';
+        $from=$release($old);
+        $to=$release($candidate);
+        if (!getenv('TEST_PORTAL_ZIP') || !version_compare($to,$from,'>')) exit(1);
+    } else {
+        $old=$candidate;
+        $from=$release($old);
+        if ($from!==$current) exit(1);
+        [$major,$minor,$patch]=explode('.',$from);
+        $to=$series?"$major.".((int)$minor+1).'.0':"$major.$minor.".((int)$patch+1);
+    }
     $zip=new \ZipArchive();
-    $old=dirname(__DIR__)."/dist/Copro-Finance-$from.zip";
     if (file_exists("$testRoot/site") || $zip->open($old)!==true || !$zip->extractTo("$testRoot/site")) exit(1);
     $zip->close();
-    if (!copy($old,"$testRoot/$from.zip") || !copy($old,"$testRoot/$to.zip")
-        || $zip->open("$testRoot/$to.zip")!==true) exit(1);
-    $zip->addFromString('app/version.php',"<?php\ndeclare(strict_types=1);\nreturn '$to';\n");
-    $zip->addFromString('public/assets/new/test.js',"// fichier de recette\n");
-    if (!$zip->close()) exit(1);
+    if (!copy($old,"$testRoot/$from.zip") || !copy($candidate,"$testRoot/$to.zip")) exit(1);
+    if ($mode!=='bootstrap') {
+        // Garder tous les prérequis du ZIP de départ. Seule la copie cible est modifiée.
+        if ($zip->open("$testRoot/$to.zip")!==true
+            || !$zip->addFromString('app/version.php',"<?php\ndeclare(strict_types=1);\nreturn '$to';\n")
+            || !$zip->addFromString('public/assets/new/test.js',"// fichier de recette\n")) exit(1);
+        if ($mode==='migration' && !$zip->addFromString('migrations/999.sql',"CREATE TABLE cf_migration_999 (id INTEGER PRIMARY KEY);\n")) exit(1);
+        if (!$zip->close()) exit(1);
+    }
     file_put_contents("$testRoot/versions.json",json_encode([$from,$to]));
-    if ($mode==='web') {
+    if ($mode!=='worker') {
         require $testRoot.'/site/app/bootstrap.php';
         $cfg=require $configPath;
         ensure(realpath($cfg['storage'])===realpath($storage),'Stockage de test attendu.');
