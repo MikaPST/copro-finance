@@ -10,6 +10,8 @@ import {copyPageKey} from './collective-pdf.js'
 const scanResults=new WeakMap()
 // PDF.js et le modèle français sont fournis avec le portail. Aucune URL de service externe.
 const local=name=>new URL('./recognition/'+name,import.meta.url).href
+// Les scripts lancés dans un Worker ne passent pas par la table des imports de la page.
+const workerUrl=name=>local(name)+new URL(import.meta.url).search
 export async function fingerprint(file){
  if(!crypto.subtle)throw Error('La vérification des doublons nécessite une connexion HTTPS ou une démo locale.')
  const bytes=await crypto.subtle.digest('SHA-256',await file.arrayBuffer())
@@ -42,7 +44,7 @@ async function render(doc,n,canvas,edge){
 async function ocr(progress){
  const {default:Tesseract}=await import('./recognition/tesseract.esm.min.js')
  return Tesseract.createWorker('fra',1,{
-  workerPath:local('worker.min.js'),workerBlobURL:false,
+  workerPath:workerUrl('worker.min.js'),workerBlobURL:false,
   corePath:local('tesseract-core-lstm.wasm.js'),langPath:local('').replace(/\/$/,''),
   gzip:false,cacheMethod:'none',errorHandler:()=>{},logger:m=>{if(m.status==='recognizing text')progress(m.progress)}
  })
@@ -66,7 +68,7 @@ export async function readPdf(file,progress,signal,selection=null){
  signal.throwIfAborted()
  const imageCopy=(await file.slice(15,120).text()).startsWith('1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n2 0 obj\n<< /Type /Pages /Count ')
  const pdfjs=await import('./recognition/pdf.js')
- pdfjs.GlobalWorkerOptions.workerSrc=local('pdf.worker.js')
+ pdfjs.GlobalWorkerOptions.workerSrc=workerUrl('pdf.worker.js')
  const data=new Uint8Array(await file.arrayBuffer())
  signal.throwIfAborted()
  const job=pdfjs.getDocument({data,useWasm:false,wasmUrl:local(''),isEvalSupported:false,
@@ -262,7 +264,7 @@ export async function readPdf(file,progress,signal,selection=null){
 }
 export async function previewPage(file,n,signal,edge=1500){
  const pdfjs=await import('./recognition/pdf.js')
- pdfjs.GlobalWorkerOptions.workerSrc=local('pdf.worker.js')
+ pdfjs.GlobalWorkerOptions.workerSrc=workerUrl('pdf.worker.js')
  const job=pdfjs.getDocument({data:new Uint8Array(await file.arrayBuffer()),useWasm:false,wasmUrl:local(''),isEvalSupported:false,useWorkerFetch:false,disableFontFace:true,enableXfa:false,maxImageSize:24000000,verbosity:0})
  const cancel=()=>job.destroy().catch(()=>{})
  signal.addEventListener('abort',cancel,{once:true})

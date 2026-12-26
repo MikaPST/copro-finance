@@ -8,29 +8,13 @@
 <?php endif; ?>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title><?= $appName ?> · <?= $residence ?></title>
-<link rel="stylesheet" href="/assets/style.css">
-<link rel="stylesheet" href="/assets/finance.css">
-<link rel="stylesheet" href="/assets/compare.css">
-<link rel="stylesheet" href="/assets/review.css">
-<link rel="stylesheet" href="/assets/exercise.css">
-<link rel="stylesheet" href="/assets/patrimoine.css">
-<link rel="stylesheet" href="/assets/assembly.css">
-<link rel="stylesheet" href="/assets/documents.css">
-<link rel="stylesheet" href="/assets/actions.css">
-<link rel="stylesheet" href="/assets/task-labels.css">
-<link rel="stylesheet" href="/assets/task-dashboard.css">
-<link rel="stylesheet" href="/assets/task-carry.css">
-<link rel="stylesheet" href="/assets/task-share.css">
-<link rel="stylesheet" href="/assets/meeting.css">
-<link rel="stylesheet" href="/assets/document-intake.css">
-<link rel="stylesheet" href="/assets/history.css">
-<link rel="stylesheet" href="/assets/syndic.css">
-<link rel="stylesheet" href="/assets/mcp.css">
-<link rel="stylesheet" href="/assets/accounts.css">
-<link rel="stylesheet" href="/assets/admin.css">
-<link rel="stylesheet" href="/assets/branding.css">
-<link rel="stylesheet" href="/assets/contacts.css">
-<script type="module" src="/assets/app.js"></script>
+<?= \CoproFinance\WebAssets::styles(
+    'style','finance','compare','review','exercise','patrimoine','assembly',
+    'documents','actions','task-labels','task-dashboard','task-carry','task-share','meeting',
+    'document-intake','history','syndic','mcp','accounts','admin','branding',
+    'contacts'
+) ?>
+<?= \CoproFinance\WebAssets::module('app') ?>
 </head>
 <body>
 <a href="#main" class="skip">Aller au contenu</a>

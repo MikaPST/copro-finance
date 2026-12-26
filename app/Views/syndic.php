@@ -5,12 +5,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Espace syndic · <?= $appName ?></title>
-<link rel="stylesheet" href="/assets/style.css">
-<link rel="stylesheet" href="/assets/syndic.css">
-<link rel="stylesheet" href="/assets/branding.css">
-<link rel="stylesheet" href="/assets/patrimoine.css">
-<link rel="stylesheet" href="/assets/contacts.css">
-<script type="module" src="/assets/syndic.js"></script>
+<?= \CoproFinance\WebAssets::styles(
+    'style','syndic','branding','patrimoine','contacts'
+) ?>
+<?= \CoproFinance\WebAssets::module('syndic') ?>
 </head>
 <body class="syndic-portal">
 <a href="#main" class="skip">Aller aux questions</a>

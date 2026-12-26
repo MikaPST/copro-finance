@@ -69,6 +69,7 @@ foreach ([...$templates,'docs/import-annuel.md','bin/annual-import.php','bin/imp
           'bin/install.php','bin/wordpress.php','app/Auth/WordPressRecovery.php','app/Http/Installer.php','app/Repositories/MariaDb.php','app/Services/MariaSnapshot.php',
           'migrations/mariadb/001.sql','migrations/mariadb/012.sql','app/Views/brand.php','app/Views/landscape.php',
           'app/Views/install.php','app/Services/Branding.php','public/assets/branding.css','public/assets/install.css',
+          'app/Services/WebAssets.php',
           'public/assets/install.js','public/assets/branding.js',
           'public/assets/fonts/LICENSE-inter.txt','public/assets/brand/copro.png','app/Services/Dashboard.php',
           'public/assets/dashboard.js','public/assets/dashboard-model.js','public/assets/dashboard-tables.js','public/assets/dashboard-visuals.js',

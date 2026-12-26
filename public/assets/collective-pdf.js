@@ -83,7 +83,7 @@ async function session(file,signal,retry){
  signal?.throwIfAborted()
  if(!file?.size||file.size>limit)throw Error('Choisissez un PDF de 20 Mio maximum.')
  const pdfjs=await import('./recognition/pdf.js')
- pdfjs.GlobalWorkerOptions.workerSrc=new URL('./recognition/pdf.worker.js',import.meta.url).href
+ pdfjs.GlobalWorkerOptions.workerSrc=new URL('./recognition/pdf.worker.js',import.meta.url).href+new URL(import.meta.url).search
  const data=new Uint8Array(await file.arrayBuffer())
  signal?.throwIfAborted()
  // Garder le décodage des images dans PDF.js. En alternant entre les

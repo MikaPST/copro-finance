@@ -74,13 +74,16 @@ export function discoverUpdates(){
 }
 
 function updatesCard(){
+ const installed=document.querySelector('meta[name="copro-finance-version"]')?.content
  return `<article class="release-card" data-releases>
   <div class="admin-flex">
    <span class="admin-icon">${icon('history')}</span>
-   <div><h2>Mises à jour</h2><p>Versions stables du <a href="https://github.com/MikaPST/copro-finance/releases" target="_blank" rel="noopener noreferrer">dépôt GitHub de Copro Finance ↗</a></p></div>
+   <div><div class="release-heading"><h2>Mises à jour</h2>
+    <span class="release-badge" data-release-status="checking" role="status" aria-atomic="true">${icon('clock')}Vérification…</span></div>
+    <p>Versions stables du <a href="https://github.com/MikaPST/copro-finance/releases" target="_blank" rel="noopener noreferrer">dépôt GitHub de Copro Finance ↗</a></p></div>
    <button type="button" class="button-confirm" data-release-check>Vérifier maintenant</button>
   </div>
-  <div data-release-info></div>
+  <div data-release-info>${installed?`<div class="admin-period"><div><h3>Version installée · ${esc(installed)}</h3></div></div>`:''}</div>
   <p role="status" data-release-notice></p>
  </article>`
 }
@@ -88,6 +91,26 @@ function updatesCard(){
 function setupUpdates(root){
  const card=root.querySelector('[data-releases]'),info=card.querySelector('[data-release-info]')
  const notice=card.querySelector('[data-release-notice]'),check=card.querySelector('[data-release-check]')
+ const badge=card.querySelector('[data-release-status]')
+ const labels={
+  checking:['clock','Vérification…'],current:['checked','À jour'],available:['refresh','Mise à jour disponible'],
+  installing:['clock','Mise à jour en cours'],unknown:['flag','Version à vérifier'],
+  unavailable:['flag','Vérification indisponible'],newer:['flag','Version locale plus récente']
+ }
+ function showStatus(state){
+  if(badge.dataset.releaseStatus===state)return
+  const [symbol,label]=labels[state]
+  badge.dataset.releaseStatus=state
+  badge.innerHTML=icon(symbol)+label
+ }
+ function versionStatus(d){
+  if(active)return 'installing'
+  if(d.unavailable)return 'unavailable'
+  // Le serveur ne fournit l’empreinte que pour une vérification encore valable.
+  if(!d.latest||!d.checked||!d.offer)return 'unknown'
+  if(d.available)return 'available'
+  return d.latest===d.current?'current':'newer'
+ }
  const project='https://github.com/MikaPST/copro-finance'
  const when=t=>new Date(t).toLocaleString('fr-FR',{dateStyle:'short',timeStyle:'short'})
  const last={installed:'Version installée',current:'Portail à jour',manual:'Intervention requise',failed:'Échec de la tentative',interrupted:'Installation interrompue'}
@@ -245,12 +268,12 @@ function setupUpdates(root){
   initialVersion??=d.current
   active=Object.hasOwn(steps,d.job?.status)
   paused=canAdvance(d.job)&&!advancing
+  showStatus(versionStatus(d))
   releaseAlert(d)
   const release=d.latest?`<a href="${project}/releases/tag/v${esc(d.latest)}" target="_blank" rel="noopener noreferrer">Version ${esc(d.latest)} ↗</a>`:'Non vérifiée'
   info.innerHTML=`<div class="admin-period">
     <div><h3>Version installée · ${esc(d.current)}</h3><p>${d.docker?'Image Docker':'Installation classique'}</p></div>
     <div><h3>${release}</h3><p>${d.checked?'Vérifiée le '+esc(when(d.checked)):'Aucune vérification récente.'}</p></div>
-    ${d.latest?`<span class="admin-tag">${active?'Mise à jour en cours':d.available?'Mise à jour disponible':d.latest===d.current?'À jour':'Version locale plus récente'}</span>`:''}
    </div>
    ${d.classic?'<p class="release-frequency">Recherche automatique à la première visite d’un membre connecté, une fois par 24 h.</p>':''}
    ${d.docker?`<div class="admin-line"><p>Les mises à jour se font sur l’hôte Docker. Les volumes et la configuration sont conservés.</p>
@@ -304,10 +327,18 @@ function setupUpdates(root){
   const buttons=card.querySelectorAll('button,input')
   buttons.forEach(el=>el.disabled=true)
   if(reason!=='follow')notice.textContent=action==='updatesCheck'?'Vérification sur GitHub…':''
-  let delay=5000
+  let delay=5000,readTimeout
+  const reading=action==='updatesCheck'||(action==='updates'&&reason!=='follow')
+  if(reading)showStatus('checking')
   try{
-   let data=action==='updates'&&discovery?await discovery:null
-   data??=await api(action,payload)
+   // Limiter seulement l’attente de lecture, sans interrompre une installation ni la rejouer.
+   const read=async()=>{
+    const discovered=action==='updates'&&discovery?await discovery:null
+    return discovered??api(action,payload)
+   }
+   let data=reading?await Promise.race([read(),new Promise((_,reject)=>{
+    readTimeout=setTimeout(()=>reject(new Error('La vérification prend trop de temps. Réessayez avec « Vérifier maintenant ».')),30000)
+   })]):await api(action,payload)
    if(action==='updatesInstall'||action==='updatesStep'){
     const id=data.job?.id
     // Une étape validée par réponse. Sur perte de connexion, le suivi relit uniquement l’état.
@@ -322,6 +353,7 @@ function setupUpdates(root){
     action==='updatesMail'?'Préférences de notification enregistrées.':
     action==='updatesCheck'?'Vérification terminée.':''
   }catch(e){
+   if(reading)showStatus(e.maintenance?'installing':'unavailable')
    if(toggle&&action==='updatesMode')toggle.checked=!payload.automatic
    if(action==='updatesMail')info.querySelectorAll('[data-release-mail]').forEach(el=>el.checked=el.defaultChecked)
    if(e.maintenance){
@@ -335,6 +367,7 @@ function setupUpdates(root){
     notice.textContent=e.status?e.message:'Connexion interrompue. Vérification de l’état en cours…'
    }else notice.textContent=e.message
   }finally{
+   clearTimeout(readTimeout)
    busy=false
    buttons.forEach(el=>el.disabled=false)
    check.disabled=active

@@ -122,9 +122,9 @@
 .wp-version-row button{min-height:36px}
 .wp-version-check{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-left:auto;color:var(--muted);font-size:13px}
 .wp-version-check span:empty{display:none}
-.wp-version-badge{border-radius:20px;gap:5px;padding:4px 10px;font-size:13px;font-weight:650;background:var(--control-warm);color:var(--control-warm-text)}
-.wp-version-badge svg{width:16px;height:16px}
-.wp-version-badge:is([data-connect-status=current],[data-connect-status=newer]){color:var(--control-pine);background:var(--control-mint)}
+.wp-version-badge,.release-badge{border-radius:20px;gap:5px;padding:4px 10px;font-size:13px;font-weight:650;background:var(--control-warm);color:var(--control-warm-text)}
+.wp-version-badge svg,.release-badge svg{width:16px;height:16px}
+.wp-version-badge:is([data-connect-status=current],[data-connect-status=newer]),.release-badge[data-release-status=current]{color:var(--control-pine);background:var(--control-mint)}
 .wp-versions{background:color-mix(in srgb,var(--control-mint) 48%,var(--card));border:1px solid var(--edge);border-radius:var(--radius-md);padding:14px 16px;margin-block:12px}
 .wp-versions dl{display:flex;flex:1 1 385px;gap:20px;margin:0;font-variant-numeric:tabular-nums}
 .wp-versions dl>div{flex:1 1 0}

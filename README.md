@@ -170,7 +170,9 @@ Si vous fermez l’onglet pendant la préparation, revenez dans **Mises à jour*
 
 **Tester le SMTP.** Ouvrez **Administration → Services connectés → Configurer le SMTP**, saisissez une **Adresse de test** puis cliquez sur **Envoyer un e-mail de test**. PHPMailer est inclus. L’essai utilise les champs affichés, même si les notifications sont désactivées. Vérifiez la réception, puis cliquez sur **Enregistrer** pour conserver vos réglages. [Guide SMTP](docs/exploitation.md#messagerie-smtp)
 
-**Passage à la 1.5.2.** Depuis la 1.5.0 ou la 1.5.1, utilisez le bouton de la page Maintenance. Depuis la 1.4.x, utilisez une dernière fois la [commande de secours](docs/wiki/maintenance.md#commande-de-secours) après sauvegarde. Les migrations de base de données et les changements de version majeure restent manuels.
+**Passage à la 1.5.3.** Depuis une version 1.5.x antérieure, ouvrez **Administration → Maintenance**, puis choisissez **Vérifier maintenant** et **Mettre à jour vers 1.5.3**. Si l’ancien écran masque encore le bouton, rechargez la page avec **Ctrl + F5** avant de lancer la mise à jour. Une fois l’installation terminée, cliquez sur **Actualiser le portail**. La pastille verte **À jour** confirme que vous utilisez la dernière version stable vérifiée.
+
+Depuis la 1.4.x, utilisez une dernière fois la [commande de secours](docs/wiki/maintenance.md#commande-de-secours) après sauvegarde. Les migrations de base de données et les changements de version majeure restent manuels.
 
 Deux tâches planifiées (cron) facultatives permettent de [traiter les demandes en arrière-plan](docs/wiki/maintenance.md#traitement-facultatif-en-arrière-plan) ou d’[installer automatiquement les correctifs de la série installée chaque jour](docs/wiki/maintenance.md#correctifs-automatiques-quotidiens) avec votre autorisation.
 
@@ -405,6 +407,6 @@ Un assistant autorisé à lire un PDF peut en recevoir **l’intégralité**. S�
 - **Conseil syndical** · [Premiers pas](docs/wiki/demarrer.md) · [Import et publication](docs/wiki/import-et-publication.md) · [Questions fréquentes](docs/wiki/questions.md)
 - **Administration** · [Exploitation et sauvegardes](docs/exploitation.md) · [Sécurité](docs/securite.md) · [Modèles d’import](docs/import-annuel.md)
 - **Développement** · [Contribuer](CONTRIBUTING.md) · [API](docs/api.md) · [Modèle de données](docs/modele.md) · [Signaler un problème de sécurité](SECURITY.md)
-- **Vie du projet** · [Notes de la version 1.5.2](docs/releases/1.5.2.md) · [Tests et distributions](https://github.com/MikaPST/copro-finance/actions/workflows/distributions.yml) · [Signaler une anomalie avec un exemple fictif](https://github.com/MikaPST/copro-finance/issues)
+- **Vie du projet** · [Notes de la version 1.5.3](docs/releases/1.5.3.md) · [Tests et distributions](https://github.com/MikaPST/copro-finance/actions/workflows/distributions.yml) · [Signaler une anomalie avec un exemple fictif](https://github.com/MikaPST/copro-finance/issues)
 
 Le portail est sous [GNU AGPL version 3](LICENSE). L’extension WordPress est sous [GNU GPL version 2 ou ultérieure](wordpress-integration/copro-finance-connect/LICENSE.txt). Consultez les [crédits et licences des composants](NOTICE.md).

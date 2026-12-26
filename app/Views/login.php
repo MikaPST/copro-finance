@@ -20,13 +20,13 @@ $passwordFields = $change ? [
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title><?= $title ?> · <?= $appName ?></title>
 <meta name="color-scheme" content="light dark">
-<script src="/assets/login.js"></script>
-<link rel="stylesheet" href="/assets/style.css">
-<link rel="stylesheet" href="/assets/login.css">
-<link rel="stylesheet" href="/assets/branding.css">
+<script src="<?= \CoproFinance\WebAssets::url('login.js') ?>"></script>
+<link rel="stylesheet" href="<?= \CoproFinance\WebAssets::url('style.css') ?>">
+<link rel="stylesheet" href="<?= \CoproFinance\WebAssets::url('login.css') ?>">
+<link rel="stylesheet" href="<?= \CoproFinance\WebAssets::url('branding.css') ?>">
 <?php if ($repair): ?>
-<link rel="stylesheet" href="/assets/wordpress-repair.css">
-<script src="/assets/wordpress-repair.js" defer></script>
+<link rel="stylesheet" href="<?= \CoproFinance\WebAssets::url('wordpress-repair.css') ?>">
+<script src="<?= \CoproFinance\WebAssets::url('wordpress-repair.js') ?>" defer></script>
 <?php endif ?>
 </head>
 <body class="login-page<?= $repair?' login-repair':'' ?>">

@@ -175,6 +175,8 @@ let browser,server
  assert.equal(await owner.locator('[data-ct=mine]').innerText(),'Créer ma fiche')
  await admin.setViewportSize({width:1340,height:950})
  await admin.goto(url+'/#admin')
+ // setInputFiles peut agir sur le champ masqué avant la fin de la lecture des réglages.
+ await admin.locator('[data-branding-form]').waitFor({state:'visible'})
  const logo=admin.locator('[data-branding-form] input[name=logo]')
  const sample=await admin.evaluate(()=>{
   const c=document.createElement('canvas')

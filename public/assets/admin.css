@@ -121,6 +121,10 @@
 @media (max-height:650px){.admin-rail{position:static}}
 .release-card .admin-period{justify-content:space-between;flex-wrap:wrap;gap:14px;margin-top:16px}
 .release-card .admin-period>div{flex:1 1 190px}
+.release-heading{display:flex;align-items:center;gap:8px 14px;flex-wrap:wrap}
+.release-heading h2{margin:0}
+.release-badge{display:inline-flex;align-items:center;white-space:normal;line-height:1.45}
+.release-badge[data-release-status=checking],.release-badge[data-release-status=newer]{color:var(--muted);background:var(--soft)}
 #rail [data-release-alert]{background:var(--nav-mint);color:var(--nav-bg);font-weight:700;margin:14px 0 0;justify-content:center}
 #rail [data-release-alert]:hover{background:var(--nav-heading)}
 .release-frequency{font-size:13px;color:var(--muted);margin:10px 0}

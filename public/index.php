@@ -5,6 +5,7 @@ use function CoproFinance\{configuration,ensure,encode};
 
 ini_set('display_errors','0');
 ob_start();
+define('COPRO_FINANCE_ASSET_NONCE',base64_encode(random_bytes(18)));
 function finance_headers(): void {
     header_remove('Access-Control-Allow-Origin');
     header_remove('Access-Control-Allow-Credentials');
@@ -14,7 +15,8 @@ function finance_headers(): void {
     header('X-Content-Type-Options: nosniff');
     header('X-Frame-Options: DENY');
     header('Referrer-Policy: same-origin');
-    header("Content-Security-Policy: default-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:");
+    $nonce=COPRO_FINANCE_ASSET_NONCE;
+    header("Content-Security-Policy: default-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'; script-src 'self' 'nonce-$nonce'; style-src 'self'; img-src 'self' data:");
 }
 finance_headers();
 // Garder le verrou partagé jusqu’à la fin de la requête, avant tout chargement du portail.

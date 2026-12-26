@@ -58,10 +58,14 @@ La première visite d’un membre connecté déclenche la recherche de la derni�
 
 La recherche seule ne lance aucune installation. GitHub voit l’adresse IP du serveur appelant. Aucun identifiant de résidence, cookie du portail ou document n’est transmis. Une notification signale la nouvelle version aux administrateurs.
 
+La rubrique **Mises à jour** affiche la version installée dès l’ouverture. La pastille **À jour** apparaît quand la version installée correspond à la dernière version stable du dépôt et que la vérification date de moins de 24 h. Si la pastille indique **Version à vérifier** ou **Vérification indisponible**, utilisez **Vérifier maintenant**. Vous pouvez relancer le contrôle sans attendre le lendemain.
+
 1. Ouvrez **Administration → Maintenance → Mises à jour**. Pour relancer la recherche manuellement, choisissez **Vérifier maintenant**.
 2. Lisez les notes de version et choisissez une période calme. Cliquez sur **Mettre à jour vers…**. Pour un changement de série, contrôlez les deux versions et confirmez dans la fenêtre qui s’ouvre. Votre accord porte sur cette version et ce ZIP uniquement.
 3. **Gardez l’onglet ouvert jusqu’à la fin.** Suivez la barre de progression pendant le téléchargement, la vérification des fichiers, la sauvegarde et l’installation. Le portail suspend brièvement les accès pendant la sauvegarde et le remplacement.
 4. Consultez le résultat et le nom de la sauvegarde. Actualisez le portail et contrôlez la version installée dans **Maintenance**.
+
+**Le bouton manque sur une version antérieure à la 1.5.3.** Avant de lancer l’installation, rechargez la page avec **Ctrl + F5** (ou **Cmd + Maj + R** sur Mac). À partir de la 1.5.3, le portail change les adresses des scripts et des styles à chaque version. Un rechargement normal suffit après la mise à jour.
 
 **Si vous fermez l’onglet pendant la préparation**, revenez dans **Mises à jour** et choisissez **Reprendre la mise à jour** dans les 15 minutes suivant la demande. Si la demande a expiré ou si l’empreinte du ZIP a changé, cliquez sur **Vérifier maintenant**, relisez les notes et choisissez à nouveau la version.
 

@@ -159,6 +159,27 @@ async function exercise(browser,mode){
   assert.equal(await alert.getAttribute('data-release-alert'),to)
   await alert.click()
   const card=p.locator('[data-releases]'),button=card.locator('[data-release-install]')
+  const badge=async(status,label)=>{
+   const tag=card.locator('.release-heading [role=status][data-release-status="'+status+'"]')
+   await tag.waitFor()
+   assert.equal((await tag.innerText()).trim(),label)
+  }
+  const assetVersion=async()=>{
+   // Les imports relatifs, y compris différés, doivent changer d’adresse avec le point d’entrée.
+   const files=await p.evaluate(async()=>{
+    await import('/assets/task-dashboard.js')
+    return performance.getEntriesByType('resource').map(e=>new URL(e.name))
+     .filter(u=>/^\/assets\/.*\.(js|css)$/.test(u.pathname)).map(u=>[u.pathname,u.search])
+   })
+   const params=new Set(files.map(([,search])=>search))
+   assert.equal(params.size,1,'Même version pour les modules et les styles')
+   const [stamp]=params
+   assert.match(stamp,/^\?v=[0-9a-f]{16}$/)
+   for(const file of ['app.js','admin-page.js','admin-settings.js','ui.js','task-dashboard.js','admin.css']){
+    assert(files.some(([name])=>name==='/assets/'+file),file)
+   }
+   return stamp
+  }
   const shot=async label=>{
    if(!web||!process.env.TEST_SCREENSHOTS)return
    fs.mkdirSync(process.env.TEST_SCREENSHOTS,{recursive:true})
@@ -170,10 +191,13 @@ async function exercise(browser,mode){
    }finally{await p.setViewportSize(size)}
   }
   const check=async()=>{
-   await Promise.all([p.waitForResponse(isAction('updatesCheck')),card.locator('[data-release-check]').click()])
+   const [response]=await Promise.all([p.waitForResponse(isAction('updatesCheck')),card.locator('[data-release-check]').click()])
    await card.locator('[data-release-notice]').filter({hasText:'Vérification terminée'}).waitFor()
+   return response
   }
   await button.waitFor()
+  if(!bootstrap)await badge('available','Mise à jour disponible')
+  const previousAssets=web?await assetVersion():null
   assert((await button.innerText()).includes(to))
   assert.equal(await card.locator('[data-release-auto]').isChecked(),series)
   assert((await card.locator('[data-worker-command]').textContent()).endsWith(' --worker'))
@@ -431,10 +455,12 @@ async function exercise(browser,mode){
   await p.setViewportSize({width:360,height:800})
   await mobile()
   await Promise.all([p.waitForResponse(isAction('updatesDiscover')),p.reload()])
+  await badge('current','À jour')
   await card.getByText('Version installée · '+to).waitFor()
   assert(!await card.locator('[data-release-reload]').count())
   assert(!await button.count())
   if(web){
+   assert.notEqual(await assetVersion(),previousAssets,'Après installation, un simple rechargement renouvelle les modules')
    await p.locator('[data-admin-section=home]').click()
    await p.goto(url+'/?maintenance=updates#admin')
    await card.getByText('Version installée · '+to).waitFor()
@@ -451,7 +477,26 @@ async function exercise(browser,mode){
     assert.deepEqual(read().mail,{available,installed:true})
     assert.equal(await field.isChecked(),available)
    }
+   const current=await check()
+   verifyMessages(2)
+   await badge('current','À jour')
+   await mobile()
+   await p.setViewportSize({width:1270,height:940})
+   await shot('current')
+   // Contrôle expiré, panne et reprise. Aucun de ces essais ne doit déclencher d’installation.
+   const verify=card.locator('[data-release-check]')
+   const answer=async body=>{
+    const stub=route=>route.fulfill(body)
+    await p.route(url=>url.searchParams.get('action')==='updatesCheck',stub,{times:1})
+    await verify.click()
+   }
+   await answer({json:{...await current.json(),offer:null,checked:'2001-01-01T00:00:00Z'}})
+   await badge('unknown','Version à vérifier')
+   await answer({status:503,json:{error:'Service de test indisponible.'}})
+   await badge('unavailable','Vérification indisponible')
+   assert(await verify.isEnabled())
    await check()
+   await badge('current','À jour')
    verifyMessages(2)
    console.log('SMTP fictif · deux notifications HTML et texte, administrateur seul et aucun nouvel envoi')
   }else if(mode==='worker'||workerSeries)run()

@@ -6,7 +6,6 @@ $fixed = $setup['driver'];
 $mysql = $setup['hasMysql'];
 $prerequisite = $setup['prerequisiteError'];
 if (!$prerequisite && $fixed==='mariadb' && !$mysql) $prerequisite = 'Extension PHP manquante · pdo_mysql';
-$version = $escape(require dirname(__DIR__).'/version.php');
 $steps = ['Mode d’installation', 'Base de données', 'Connexion', 'Récapitulatif'];
 $short = ['Mode', 'Base', 'Accès', 'Résumé'];
 $themeSwitch = static function(): void { ?>
@@ -42,9 +41,10 @@ $secret = static function(string $name, string $label, string $autocomplete = 'o
 <meta name="color-scheme" content="light dark">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Installation · <?= $appName ?></title>
-<link rel="stylesheet" href="/assets/style.css">
-<link rel="stylesheet" href="/assets/install.css?v=<?= $version ?>">
-<script type="module" src="/assets/install.js?v=<?= $version ?>"></script>
+<?= \CoproFinance\WebAssets::styles(
+    'style','install'
+) ?>
+<?= \CoproFinance\WebAssets::module('install') ?>
 </head>
 <body class="install-page">
 <main class="install-panel">
