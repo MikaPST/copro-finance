@@ -2,6 +2,7 @@
 import {readFileSync,existsSync,readdirSync,mkdirSync,writeFileSync} from 'node:fs'
 import {dirname,resolve,relative} from 'node:path'
 import assert from 'node:assert/strict'
+import {createHash} from 'node:crypto'
 const documents=['README.md','NOTICE.md','SECURITY.md','CONTRIBUTING.md',...readdirSync('docs/wiki').filter(s=>s.endsWith('.md')).map(s=>'docs/wiki/'+s)]
 const read=f=>readFileSync(f,'utf8')
 const version=read('app/version.php').match(/return '([0-9.]+(?:-[a-zA-Z0-9.-]+)?)'/)[1]
@@ -58,13 +59,35 @@ for(const file of documents){
  }
 }
 const readme=read('README.md')
-const docker=readme.split('### Docker\n')[1]?.split('## Une place pour chaque membre')[0]
+const install=readme.split('### Installation classique\n')[1]?.split('## Une place pour chaque membre')[0]
+assert(install,'Parcours d’installation absent')
+const docker=install.split('### Docker\n')[1]
 assert(docker,'Section Docker absente')
-const image='ghcr.io/mikapst/copro-finance:'+version
+const blocks=[...install.matchAll(/```bash\n([\s\S]*?)\n```/g)].map(match=>match[1])
+for(const block of blocks)assert.doesNotMatch(block,/(?:\/v|copro-finance[:-])\d+\.\d+/i,'Version figée dans une commande d’installation')
+const launcher=blocks.find(b=>b.includes('/main/bin/install-linux.sh'))
+const scriptHash=createHash('sha256').update(readFileSync(new URL('../bin/install-linux.sh',import.meta.url))).digest('hex')
+assert(launcher?.includes('https://raw.githubusercontent.com/MikaPST/copro-finance/main/bin/install-linux.sh'))
+assert(launcher.includes('echo "'+scriptHash+'  $f" | sha256sum -c - && bash "$f"'),'Empreinte du script Linux à actualiser dans le README')
+const classic=blocks.find(b=>b.includes('php bin/install.php prepare'))
+assert(classic?.includes('$base/latest')&&classic.includes('mkdir copro-finance'))
+assert(classic.includes(`trap 'rm -f -- "$zip" "$zip.sha256"' EXIT`),'Nettoyage du ZIP et de son empreinte manquant')
+assert.match(classic,/set -e[\s\S]*sha256sum --check --strict "\$zip\.sha256"[\s\S]*unzip -q "\$zip"[\s\S]*php bin\/install\.php prepare/)
+for(const engine of ['sqlite','mariadb']){
+ const block=blocks.find(b=>b.includes('php docker/prepare.php '+engine)&&b.includes('docker compose up'))
+ assert(block?.includes('/releases/latest/download/compose.yaml'),'Fichier Compose stable absent pour '+engine)
+ const imageLine='image="$(docker compose config --images web)"'
+ assert(block.includes(imageLine)&&block.includes('COPRO_FINANCE_SECRETS_DIR=/secrets "$image"'))
+ if(engine==='mariadb'){
+  assert(block.includes('v${image##*:}')&&block.indexOf(imageLine)<block.indexOf('.env.mariadb.example'),'Lire la version du portail avant d’ajouter MariaDB')
+ }
+}
+const image='ghcr.io/mikapst/copro-finance:latest'
 assert(docker.includes('docker pull '+image+' &&')&&docker.includes('docker run -d'))
 assert(docker.includes(image+' php docker/prepare.php sqlite'))
 assert(docker.includes('COPRO_FINANCE_INSTALL_TOKEN_FILE=/var/lib/copro-finance/docker-sqlite/installation'))
-assert.equal(docker.split('```yaml\n')[1]?.split('```')[0].trim(),read('compose.yaml').trim(),'Exemple Compose différent du fichier livré')
+const manual=read('compose.yaml').trim().replace('ghcr.io/mikapst/copro-finance:'+version,image)
+assert.equal(docker.split('```yaml\n')[1]?.split('```')[0].trim(),manual,'Exemple Compose différent du fichier livré hors tag latest')
 const shots=['installation','vue-ensemble','depenses','mobile','documents','actions','budgets','comparatifs','revue','travaux','mcp','contacts']
 for(const shot of shots){
  const path='docs/captures/portail/'+shot+'.png'

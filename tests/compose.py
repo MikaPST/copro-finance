@@ -77,6 +77,9 @@ def verify(archive, php, compose, output=None):
         if output:
             shutil.copytree(root,output)
         version = archive.name.removeprefix("Copro-Finance-").removesuffix(".zip")
+        # Les commandes du README lisent l'image avant d'ajouter la configuration MariaDB.
+        image = run(*compose, "-p", "copro-test", "-f", "compose.yaml", "config", "--images", "web").decode().strip()
+        require(image == "ghcr.io/mikapst/copro-finance:" + version, "Sélection de l'image du portail pour le README")
         for engine in ("sqlite", "mariadb"):
             run(php, "docker/prepare.php", *([] if engine == "sqlite" else [engine]))
             secrets = root / "var" / ("docker-" + engine)
