@@ -9,6 +9,7 @@ import {initPortfolio} from './portfolio.js'
 import {initReview} from './review.js'
 import {initExchanges} from './exchanges.js'
 import {contactsPage,mountContacts} from './contacts.js'
+import {discoverUpdates} from './admin-page.js'
 const sections={'':['home'],'Finances':['year','budget','expense','question','compare'],'Conseil syndical':['review','syndic','meeting','action','assembly'],'Patrimoine':['contract','work','saving'],'Ressources':['document','contacts','history','admin']}
 const labels={home:'Vue d’ensemble',year:'Exercices',budget:'Budgets',expense:'Dépenses',question:'Analyses',compare:'Comparatifs',review:'Revue des comptes',syndic:'Échanges syndic',meeting:'Mode réunion',action:'Actions',assembly:'Préparation AG',contract:'Contrats',work:'Travaux',saving:'Économies',document:'Documents',history:'Historique',admin:'Administration'}
 labels.contacts='Contacts'
@@ -94,7 +95,7 @@ function render(){
  S.updateSyndicCount?.(S.data.syndicPending)
  S.afterRender?.()
 }
-async function load(id=S.id){
+async function load(id=S.id,firstVisit=false){
  const old=S.id
  S.id=id
  try{
@@ -107,6 +108,7 @@ async function load(id=S.id){
   }
   S.id=S.data.view?.exercise.id||''
   sessionStorage.setItem(preferenceKey(sessionStorage,'year-'+S.data.user.id),S.id)
+  if(firstVisit)discoverUpdates()
   history.replaceState(null,'',location.pathname+(S.id?'?exercise='+encodeURIComponent(S.id):'')+location.hash)
   $('#sync').textContent=S.data.user.edit?'Enregistré':'Lecture seule'
   render()
@@ -147,5 +149,7 @@ initRecords()
 initReview()
 initExchanges()
 initPortfolio()
-try{await load(new URLSearchParams(location.search).get('exercise')||'')}
+try{
+ await load(new URLSearchParams(location.search).get('exercise')||'',true)
+}
 catch(err){$('#main').innerHTML=`<article><h1>Accès au dossier</h1><p>${esc(err.message)}</p><a href="/">Revenir à l’accueil</a></article>`}

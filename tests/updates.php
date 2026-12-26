@@ -3,15 +3,15 @@ declare(strict_types=1);
 // Réseau et WordPress simulés. Le test d’installation utilise le vrai paquet généré, dans un répertoire neuf.
 if (PHP_SAPI!=='cli') exit(1);
 use CoproFinance\Connect\{GitHubRelease,Updates as PluginUpdates};
-use CoproFinance\{Identity,Problem,ReleaseInstaller,Store,Updates};
+use CoproFinance\{Backups,Identity,Portal,Problem,ReleaseInstaller,Store,UpdateMail,Updates,Vault};
 require dirname(__DIR__).'/app/bootstrap.php';
 require __DIR__.'/connect-plugin-fixture.php';
 function expectUpdate(bool $ok,string $label): void {
     if (!$ok) throw new RuntimeException($label);
     echo "OK · $label\n";
 }
-function declineUpdate(callable $fn,string $label): void {
-    try {$fn();} catch (RuntimeException) {expectUpdate(true,$label);return;}
+function declineUpdate(callable $fn,string $label): RuntimeException {
+    try {$fn();} catch (RuntimeException $error) {expectUpdate(true,$label);return $error;}
     throw new RuntimeException("Acceptation inattendue · $label");
 }
 function fixtureAsset(string $v,string $bytes,bool $plugin=false): array {
@@ -76,15 +76,41 @@ mkdir($root.'/private',0700,true);
 $s=new Store($root.'/private',true);
 $s->installSchema();
 expectUpdate(!Updates::info($s)['automatic'],'Installation automatique désactivée initialement');
+$admin=new Identity(9,['administrator']);
+$preferences=['available'=>false,'installed'=>true];
+declineUpdate(fn()=>Updates::mailSettings($s,new Identity(8,[Identity::COUNCIL_ROLE]),$preferences),
+    'Le conseil ne règle pas les notifications de maintenance');
+declineUpdate(fn()=>Updates::mailSettings($s,$admin,$preferences+['email'=>'nobody@example.test']),
+    'Aucun destinataire libre dans les réglages');
+declineUpdate(fn()=>Updates::mailSettings($s,$admin,['installed'=>'yes','available'=>false]),'Booléens stricts');
+$mail=Updates::mailSettings($s,$admin,$preferences)['mail'];
+expectUpdate(!$mail['available'] && $mail['installed'] && UpdateMail::readiness($s,[])==='off',
+    'Deux préférences indépendantes sans exiger la configuration SMTP');
+$event=['from'=>'1.4.1','to'=>'1.4.2','at'=>'2026-07-14T08:03:00Z'];
+foreach (['available','installed'] as $type) {
+    $notice=UpdateMail::message('https://portail.example.test',$type,$event);
+    expectUpdate(str_contains($notice['subject'],$event['to']) && str_contains($notice['text'],'14/07/2026 à 10h03')
+        && str_contains($notice['html'],'https://portail.example.test/?maintenance=updates#admin')
+        && substr_count($notice['html'],'href=')===1 && !str_contains($notice['html'],'src=')
+        && !str_contains($notice['text'],'<') && !str_contains($notice['html'],'updatesInstall'),
+        'E-mail HTML et texte avec lien de consultation, heure française et sans image externe · '.$type);
+}
+declineUpdate(fn()=>UpdateMail::message('https://example.test/" onclick="','available',$event),'URL du portail contrôlée');
+declineUpdate(fn()=>UpdateMail::message('https://example.test','installed',['to'=>'<a>']+$event),'Version invalide refusée');
 declineUpdate(fn()=>Updates::mode($s,new Identity(8,[Identity::COUNCIL_ROLE]),['automatic'=>true]),'Réservé aux administrateurs');
 Updates::mode($s,new Identity(9,['administrator']),['automatic'=>true]);
 expectUpdate(Updates::info($s)['automatic'],'Choix enregistré');
 putenv('COPRO_FINANCE_DOCKER=1');
 expectUpdate(!Updates::info($s)['automatic'],'Installation dans le conteneur interdite');
+expectUpdate(!Updates::info($s)['workerReady'] && Updates::info($s)['workerCommand']===null,
+    'Aucune commande de mise à jour en un clic dans Docker');
+declineUpdate(fn()=>Updates::work($s,null),'Le conteneur refuse la tâche de mise à jour');
 putenv('COPRO_FINANCE_DOCKER');
 $from=Updates::current();
 [$major,$minor,$patch]=explode('.',$from);
 $to="$major.$minor.".((int)$patch+1);
+declineUpdate(fn()=>Updates::request($s,new Identity(9,['administrator']),['version'=>$to,'offer'=>str_repeat('a',64)]),
+    'Aucune demande sans version et empreinte validées par GitHub');
 expectUpdate(Updates::compatible($from,$to) && !Updates::compatible($from,$major.'.'.((int)$minor+1).'.0'),
     'Correctif de la même série uniquement');
 $old=file_get_contents($base."/dist/Copro-Finance-$from.zip");
@@ -92,13 +118,17 @@ $z=new ZipArchive();
 if ($z->open($base."/dist/Copro-Finance-$from.zip")!==true || !$z->extractTo($root)) throw new RuntimeException('Préparation');
 $z->close();
 file_put_contents($root.'/config/local.php',"<?php return [];\n");
-$change=static function(?string $extra) use ($old,$root,$to) {
+$change=static function(?string $extra,bool $addAndRemove=false) use ($old,$root,$to) {
     $path=$root.'/candidate.zip';
     file_put_contents($path,$old);
     $z=new ZipArchive();
     $z->open($path);
     $z->addFromString('app/version.php',"<?php\ndeclare(strict_types=1);\nreturn '$to';\n");
     if ($extra) $z->addFromString($extra,'test');
+    if ($addAndRemove) {
+        $z->deleteName('README.md');
+        $z->addFromString('app/ajout.txt','nouveau');
+    }
     $z->close();
     return file_get_contents($path);
 };
@@ -118,7 +148,15 @@ foreach (['config/local.php','migrations/999.sql','../outside'] as $bad) {
     declineUpdate($run,'Protection de la configuration, des migrations et des chemins · '.$bad);
 }
 $new=$change(null);
+$calls=0;
+$down=new GitHubRelease(static function() use (&$calls) {$calls++;throw new RuntimeException('Hors ligne');});
+if (Updates::info($s)['classic']) {
+    expectUpdate(Updates::discover($s,$down)['unavailable'] && Updates::discover($s,$down)['unavailable'] && $calls===1,
+        'Indisponibilité du dépôt sans rafale de vérifications automatiques');
+}
 expectUpdate(Updates::check($s,$client)['available'],'Nouvelle version signalée');
+$hits=$calls;
+expectUpdate(Updates::discover($s,$down)['available'] && $calls===$hits,'Vérification partagée en cache pendant 24 heures');
 $readme=$root.'/README.md';
 $saved=file_get_contents($readme);
 file_put_contents($readme,'édition sur place');
@@ -128,14 +166,60 @@ $reader=fopen($root.'/app/update.lock','rb');
 flock($reader,LOCK_SH);
 declineUpdate($run,'Mise à jour différée pendant une consultation');
 fclose($reader);
-$new=$change('public/assets/occupied/extra.js');
+
+// Une pièce altérée fait échouer la sauvegarde réelle, même si le ZIP du correctif est valide.
+$year='2045-2046';
+$portal=new Portal($s,new Identity(9,['administrator']));
+$s->tx(fn()=>$portal->create(['id'=>$year,'title'=>'Exercice fictif','start'=>'2045-07-01','end'=>'2046-06-30']));
+$pdf="%PDF-1.4\n% Justificatif fictif\n%%EOF\n";
+file_put_contents($root.'/piece.pdf',$pdf);
+$id=$s->tx(fn()=>Vault::put($s,$year,'document-fictif',$root.'/piece.pdf'));
+$piece=$s->root.'/vault/'.$id;
+file_put_contents($piece,'contenu altéré');
+$new=$change('public/assets/occupied/extra.js',true);
+$failure=declineUpdate($run,'Installation bloquée si la sauvegarde échoue');
+expectUpdate($failure instanceof Problem && $failure->getMessage()==='Pièce altérée'
+    && glob($s->root.'/backups/*')===[] && !$s->one("SELECT 1 FROM audit WHERE action='sauvegarde'"),
+    'Échec confirmé dans la sauvegarde, sans archive partielle ni succès journalisé');
+expectUpdate((require $root.'/app/version.php')===$from && file_get_contents($readme)===$saved
+    && !file_exists($root.'/app/ajout.txt') && !file_exists($root.'/public/assets/occupied')
+    && !file_exists($root.'/.copro-previous.zip') && !file_exists($root.'/.copro-updating')
+    && glob($root.'/.copro-stage-*')===[],'Aucun remplacement ni mode maintenance après l’échec de la sauvegarde');
+file_put_contents($piece,$pdf);
+
+// La collision intervient après la suppression, l’ajout et le remplacement de fichiers.
 file_put_contents($root.'/public/assets/occupied','fichier local');
-set_error_handler(static fn()=>true);
+$interrupted=false;
+set_error_handler(static function(int $level,string $message) use (&$interrupted,$root,$readme,$to,$s): bool {
+    if ($level!==E_WARNING || !str_starts_with($message,'mkdir(')) return false;
+    $interrupted=is_file($root.'/.copro-updating') && (require $root.'/app/version.php')===$to
+        && !file_exists($readme) && is_file($root.'/app/ajout.txt') && count(glob($s->root.'/backups/*.zip'))===1;
+    return true;
+});
 try {declineUpdate($run,'Interruption simulée en cours de remplacement');}
 finally {restore_error_handler();}
+expectUpdate($interrupted,'Sauvegarde déjà créée et correctif partiellement installé au moment de la collision');
 expectUpdate((require $root.'/app/version.php')===$from && !file_exists($root.'/.copro-updating'),'Retour à la version précédente');
+$before=glob($s->root.'/backups/*.zip');
+expectUpdate(file_get_contents($readme)===$saved && !file_exists($root.'/app/ajout.txt')
+    && file_get_contents($root.'/public/assets/occupied')==='fichier local' && glob($root.'/.copro-stage-*')===[]
+    && count($before)===1 && file_get_contents($root.'/.copro-previous.zip')===$old,
+    'Fichiers restaurés, ajout annulé, fichier local et sauvegardes conservés');
+
+// Distinguer la nouvelle sauvegarde de celle de la tentative interrompue.
+$s->run('UPDATE exercises SET title=? WHERE id=?',['Avant le correctif',$year]);
 $new=$change(null);
 $run();
 expectUpdate((require $root.'/app/version.php')===$to && file_get_contents($root.'/config/local.php')==="<?php return [];\n"
     && count(glob($s->root.'/backups/*.zip'))>=1 && file_get_contents($root.'/.copro-previous.zip')===$old,
     'Correctif appliqué, configuration conservée, sauvegarde créée et paquet antérieur récupérable');
+$created=array_values(array_diff(glob($s->root.'/backups/*.zip'),$before));
+expectUpdate(count($created)===1 && is_file($before[0]),'Une sauvegarde distincte pour l’installation réussie');
+$s->run('UPDATE exercises SET title=? WHERE id=?',['Après le correctif',$year]);
+$restored=Backups::restore($s,basename($created[0]));
+$copy=new Store($s->root.'/'.$restored['directory']);
+expectUpdate($copy->year($year)['title']==='Avant le correctif' && $s->year($year)['title']==='Après le correctif',
+    'Restauration isolée de la base antérieure au correctif, sans écraser la base active');
+$file=$copy->one('SELECT * FROM files WHERE exercise=? AND id=?',[$year,$id]);
+expectUpdate($file && file_get_contents(Vault::verified($copy,$file))===$pdf,
+    'Justificatif fictif restauré et contrôlé avec l’empreinte de la base');

@@ -1,5 +1,24 @@
 # HTTP et données · version 1
 
+## Mises à jour du portail
+
+Les POST utilisent le nonce de session et les contrôles d’origine du portail. Tous les profils authentifiés peuvent appeler `updatesDiscover`. Les autres opérations et le détail des versions sont réservés aux administrateurs.
+
+| Action | Utilisation |
+|---|---|
+| `GET updates` | Consulter la version, la disponibilité de la tâche et la dernière demande. Le champ `workerCommand` peut contenir le chemin privé de l’installation Linux. |
+| `POST updatesDiscover` | Envoyer `{}` après le premier chargement authentifié. La première visite d’une installation classique après 24 h déclenche la recherche. Après un échec, attendre au moins 15 minutes. Un membre sans rôle administrateur reçoit uniquement `{"ok":true}`. |
+| `POST updatesCheck` | Vérifier la dernière version stable GitHub. Le serveur mémorise la version et l’empreinte du ZIP. |
+| `POST updatesInstall` | Envoyer uniquement `version` et `offer` renvoyés respectivement dans `latest` et `offer`. L’offre reste valable 24 heures pour le même correctif. |
+| `POST updatesStep` | Pour `job.mode=web` uniquement, envoyer `id` et `step` avec les valeurs de `job.id` et `job.status`. Attendre la réponse entre deux étapes. Un état déjà traité est refusé avec HTTP 409. |
+| `POST updatesCancel` | Envoyer uniquement `id` pendant la préparation. L’annulation et la prise en charge sont exclusives. |
+| `POST updatesMode` | Envoyer `automatic` booléen pour autoriser ou suspendre les correctifs quotidiens. |
+| `POST updatesMail` | Envoyer deux booléens `available` et `installed`. Les administrateurs actifs reçoivent les messages individuellement. Les adresses sont déterminées par le serveur. |
+
+Suivre `job.status` avec `GET updates`. Le parcours web enchaîne `queued`, `sourceReady` et `packagesReady`. La préparation expire après 15 minutes. Avec une tâche facultative récemment détectée (`job.mode=worker`), le navigateur attend sa prise en charge. Pendant `checking`, `backup` et `replacing`, le suivi peut recevoir HTTP 503 avec `details.maintenance` et `Retry-After`. En cas de coupure, renouveler uniquement le GET. Le succès porte l’état `installed` et `job.backup` identifie l’archive vérifiée. Une demande expirée, interrompue, annulée ou en échec ne relance aucune installation.
+
+`mail.ready` indique si le SMTP est désactivé (`off`), si la dépendance d’envoi est indisponible (`missing`) ou si le serveur peut tenter l’envoi (`ready`). `mail.notices` indique la dernière version traitée et le résultat par événement. Un résultat `sent` indique que le relais a accepté le message. Une réponse manquante, un refus ou un envoi partiel ne relancent aucune installation.
+
 ## Carnet de la résidence
 
 `GET /?action=contacts` renvoie `mine`, `cards`, `personalKind`, `manage` et `canShare`. Le serveur applique les choix de partage avant la réponse. L’administration voit toutes les fiches. Seules les fiches modifiables comportent un identifiant, une révision et les choix de partage. Les comptes du syndic disposent uniquement de cette lecture filtrée.
@@ -230,7 +249,7 @@ Chaque requête vérifie le jeton lié à l’origine du portail, sa validité, 
 | `lire_mois` | Charges par mois d’écriture, parking avant et après réaffectation, électricité de la résidence. |
 | `verifier_justificatifs` | Nombre de lignes associées à des pages de versions courantes non signalées. Aucune lecture du contenu des PDF. |
 | `lister_pdf`, `lire_pdf` | Avec le droit documentaire, `exercice` liste les pièces choisies et disponibles. Ajouter `document`, identifiant opaque de la liste, pour obtenir la ressource PDF intégrale. |
-| `verifier_ajout` | Simulation sans écriture. `outil` est le nom d’une création autorisée. `arguments` reprend ses arguments complets, y compris `exercice` et `requete`. |
+| `verifier_ajout` | Simulation sans écriture. `outil` est le nom d’une création autorisée. `arguments` reprend ses paramètres, y compris `exercice` et `requete`. La simulation fournit `revisionAttendue`. |
 | `creer_action`, `creer_question`, `creer_point_ag` | En mode proposition ou direct. Requièrent `exercice` en brouillon, `titre`, `requete` unique et les champs indiqués par `tools/list`. Les actions exigent un tableau sans partage actif. |
 | `creer_contrat` | Suivi d’un contrat existant avec prestataire, dates, renouvellement, préavis et échéance. |
 | `creer_travaux` | Chantier à étudier, ou transcription d’un budget voté si `budgetVoteCentimes`, `document` et `page` sont fournis. |
@@ -241,15 +260,65 @@ Pour `mcpReadIssue`, les clés de `featureModes` sont `expense`, `budget`, `acti
 
 Ne combinez pas `featureModes` avec l’ancien couple `mode` et `creations`. Ce dernier reste accepté pour les clients antérieurs. Sans liste explicite en écriture, seuls les trois domaines historiques (actions, questions et AG) sont accordés. Les anciens jetons conservent leurs droits sans accès supplémentaire aux synthèses. Pour un nouvel accès, lisez `featureModes` pour connaître les droits détaillés, même si le résumé global indique `mixed`.
 
-Les lots comptables exigent les KPI et un `document` issu de `lister_pdf` pour l’exercice concerné. Dans `lignes`, chaque objet contient `date` (AAAA-MM-JJ), `page` (à partir de 1), `poste` et `montantCentimes` entier. Une charge courante requiert `type` (Facture ou Avoir), `fournisseur` et `reference`, avec `compte` facultatif sur huit chiffres. Un avoir est négatif. Un budget requiert `version` (Initial, Révisé, Proposé ou Voté). Ne pas inclure de sous-total, de provision ou de dépense de chantier dans les charges courantes. Les autres fiches peuvent également citer `document` et `page` ensemble. Le serveur vérifie la version disponible et les bornes connues. Il ne certifie pas le contenu de la page.
-
 Les cinq lectures financières ciblées acceptent uniquement `{"exercice":"AAAA-AAAA"}`. Les chiffres proviennent de la vue courante du Conseil, qui peut différer de la dernière publication. Les valeurs sont exprimées en centimes signés, sauf pourcentages et compteurs. `null` indique une valeur indisponible. Les noms, tickets individuels, justificatifs et textes libres sont exclus de ces cinq lectures. Sans le droit KPI, seule la liste des exercices reste commune aux autres outils autorisés.
 
 L’option booléenne `detail` de `mcpReadIssue` est désactivée par défaut. Elle exige les KPI et au moins un PDF. Avec ce droit, `expliquer_poste` renvoie au plus 25 écritures par page, par montant absolu décroissant. Les `sources` identifient chaque version autorisée par le code opaque de `lister_pdf`, sa version et la page du PDF. `lignesDetaillees` et `lignesNonDetaillees` donnent les effectifs du poste entier. Les mois restent calculés sur toutes les charges du poste, hors travaux et provisions. Si la révision diffère, relire les postes avant de réessayer.
 
+### Ajouter des dépenses ou des budgets
+
+Les deux outils exigent un brouillon dont le réalisé reste à approuver, le droit de proposer ou d’ajouter dans la rubrique concernée, les KPI et une version de PDF autorisée. Envoyer `exercice`, un identifiant unique `requete`, le code `document` de `lister_pdf` et de 1 à 25 objets dans `lignes`. Chaque objet contient `date` (AAAA-MM-JJ dans l’exercice), `page` (à partir de 1), `poste` et `montantCentimes` entier. Écarter les sous-totaux et les dépenses de chantier. Pour `ajouter_budgets`, indiquer aussi `version` parmi `Initial`, `Révisé`, `Proposé` et `Voté`.
+
+Pour `ajouter_depenses`, chaque ligne exige `type`, `fournisseur` et `reference`. Un même couple fournisseur et référence constitue un doublon dans l’exercice. Le champ `compte` est une chaîne de huit chiffres, facultative pour `Facture` et `Avoir`, obligatoire pour `Provision` et `Régularisation`. Les comptes et postes de travaux du groupe `671` sont exclus. Seul le type `Régularisation` exige et accepte `nature`.
+
+| `type` | `nature` | `montantCentimes` | Effet sur le réalisé |
+|---|---|---|---|
+| `Facture` | Omettre | Positif ou nul | Ajout aux charges |
+| `Avoir` | Omettre | Strictement négatif | Déduction des charges |
+| `Provision` | Omettre | Strictement positif | Appel de fonds compté à part |
+| `Régularisation` | `Charge estimée` ou `Charge` | Strictement positif | Ajout aux charges |
+| `Régularisation` | `Estimation créditrice` ou `Régularisation créditrice` | Strictement négatif | Déduction des charges |
+| `Régularisation` | `Ventilation interne` | Deux montants non nuls exactement opposés | Répartition entre comptes, total inchangé |
+
+Une mention « Prov. » dans les charges peut désigner une estimation. Vérifier la rubrique du relevé et le signe avant de choisir la nature de la régularisation. Réserver `Provision` aux appels de fonds collectifs.
+
+Une ventilation exige le même `groupeTransfert` sur exactement deux lignes du lot, à la même date et sur deux comptes distincts. Choisir un libellé de 1 à 80 caractères, par exemple `vent-test-01`, réservé à cette seule paire dans l’exercice. Le champ est interdit hors ventilation. Pour un transfert du compte `60201500` négatif vers le `60203000` positif, le serveur marque automatiquement la ligne négative avec `garageShare`. Ne pas envoyer ce champ.
+
+Exemple fictif de `lignes` pour une estimation de 120 €, un appel de 300 € et une réaffectation de 24 € du parking aux garages.
+
+```json
+[
+  {
+    "date": "2041-03-31", "page": 1, "poste": "Électricité parking", "compte": "60201500",
+    "fournisseur": "Énergie fictive", "reference": "EST-01", "montantCentimes": 12000,
+    "type": "Régularisation", "nature": "Charge estimée"
+  },
+  {
+    "date": "2041-03-31", "page": 1, "poste": "Appels de fonds", "compte": "70100000",
+    "fournisseur": "Syndic fictif", "reference": "APPEL-01", "montantCentimes": 30000,
+    "type": "Provision"
+  },
+  {
+    "date": "2041-03-31", "page": 2, "poste": "Électricité parking", "compte": "60201500",
+    "fournisseur": "Syndic fictif", "reference": "VENT-01-A", "montantCentimes": -2400,
+    "type": "Régularisation", "nature": "Ventilation interne", "groupeTransfert": "vent-test-01"
+  },
+  {
+    "date": "2041-03-31", "page": 3, "poste": "Électricité garages", "compte": "60203000",
+    "fournisseur": "Syndic fictif", "reference": "VENT-01-B", "montantCentimes": 2400,
+    "type": "Régularisation", "nature": "Ventilation interne", "groupeTransfert": "vent-test-01"
+  }
+]
+```
+
+Les autres fiches peuvent également citer `document` et `page` ensemble. Le serveur vérifie la version disponible et les bornes connues. Il ne certifie pas le contenu de la page.
+
+### Simuler et vérifier un ajout
+
 `verifier_ajout` ne réserve aucun identifiant. Examiner `recevable`, `demandeExistante`, `doublonsBloquants` et `ressemblancesAVerifier`. Les listes donnent les numéros de ligne à partir de 1. En mode proposition, `lignesDejaProposees` précise quels doublons figurent dans les demandes en attente du même compte, même dans un lot différent. Les ressemblances portent sur le lot, les fiches du compte et, avec le droit de détail, les charges du même PDF autorisé. Une ressemblance seule ne bloque pas la création.
 
-Comparer `nombre` et `totalCentimes` aux pièces. Ce total vaut `null` en l’absence de montant. Pour enregistrer, rappeler l’outil visé avec les mêmes arguments et ajouter `revisionAttendue` renvoyée par la simulation. Une modification de l’exercice déclenche un conflit et impose de vérifier de nouveau la saisie. Ce paramètre reste facultatif pour les clients existants.
+Comparer `nombre` et `totalCentimes` aux pièces. Ce total additionne les montants signés du lot, provisions comprises. Il vaut `null` en l’absence de montant. Pour un lot avec une provision ou une régularisation, la simulation précise aussi `impactChargesCentimes` (charges hors appels), `provisionsCentimes` (appels de fonds) et `pairesTransfert` (nombre de ventilations). Dans l’exemple ci-dessus, les quatre lignes totalisent 42 000 centimes, dont 12 000 de charges et 30 000 de provisions, avec une seule paire.
+
+Simuler sans `revisionAttendue`, puis appeler l’outil visé avec les mêmes arguments et la valeur entière `revisionAttendue` renvoyée par la simulation. Elle est **obligatoire en proposition comme en écriture directe** dès qu’une ligne est de type `Provision` ou `Régularisation`. Elle reste facultative pour les lots limités aux factures et avoirs et pour les autres outils. En cas de conflit de révision, relire le brouillon et refaire la simulation.
 
 Pour les créations, réutiliser le même identifiant `requete` avec le même contenu après une interruption. Une proposition en attente ne crée aucune fiche. Révoquer ou remplacer la clé supprime les demandes en attente associées. Aucune route MCP ne permet de modifier une fiche existante, transmettre une question, approuver le réalisé, rouvrir ou publier un exercice, ou supprimer une fiche.
 

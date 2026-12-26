@@ -92,7 +92,7 @@ final class Installer {
         return $driver;
     }
     // Les sauvegardes utilisent SQLite même sur une installation MariaDB.
-    private static function prerequisiteError(): string {
+    public static function prerequisiteError(): string {
         if (PHP_VERSION_ID<80500 || PHP_INT_SIZE!==8) return 'PHP 8.5 en 64 bits est requis.';
         foreach (['pdo_sqlite','mbstring','sodium','zip','fileinfo'] as $ext)
             if (!extension_loaded($ext)) return "Extension PHP manquante · $ext";

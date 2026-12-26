@@ -79,12 +79,19 @@ final class McpTools {
             if (!in_array($kind,$allowed,true)) continue;
             $budget=$kind==='budget';
             $fields=['page'=>$page,'date'=>$date,'poste'=>$short,'montantCentimes'=>$budget?$positive:
-                ['type'=>'integer','minimum'=>-999999999999,'maximum'=>999999999999,'description'=>'Négatif pour un avoir.']];
+                ['type'=>'integer','minimum'=>-999999999999,'maximum'=>999999999999,'description'=>'Montant signé. Négatif pour un avoir, une estimation ou régularisation créditrice, ou la sortie d’une ventilation.']];
             $fields+=$budget?['version'=>['type'=>'string','enum'=>['Initial','Révisé','Voté','Proposé']]]:
-                ['type'=>['type'=>'string','enum'=>['Facture','Avoir']],'fournisseur'=>$short,'reference'=>$short,'compte'=>['type'=>'string','pattern'=>'^[0-9]{8}$']];
+                ['type'=>['type'=>'string','enum'=>McpEntries::EXPENSE_TYPES,
+                    'description'=>'Provision pour un appel de fonds positif hors réalisé. Une charge estimée du relevé est une Régularisation.'],
+                'fournisseur'=>$short,'reference'=>$short,
+                'compte'=>['type'=>'string','pattern'=>'^[0-9]{8}$','description'=>'Compte du relevé obligatoire pour une provision ou régularisation.'],
+                'nature'=>['type'=>'string','enum'=>McpEntries::NATURES,'description'=>'Obligatoire uniquement pour Régularisation.'],
+                'groupeTransfert'=>['type'=>'string','minLength'=>1,'maxLength'=>80,
+                    'description'=>'Ventilation interne uniquement. Groupe unique dans l’exercice pour deux lignes du lot, même date, comptes distincts et montants non nuls opposés.']];
             $lines=['type'=>'array','minItems'=>1,'maxItems'=>25,'items'=>['type'=>'object','properties'=>$fields,
-                'required'=>array_values(array_diff(array_keys($fields),['compte'])),'additionalProperties'=>false]];
-            $tools[]=self::tool($name,$verb($kind).($budget?' des postes de budget par version':' des factures ou avoirs de charges courantes, hors travaux et provisions').
+                'required'=>array_values(array_diff(array_keys($fields),['compte','nature','groupeTransfert'])),'additionalProperties'=>false]];
+            $tools[]=self::tool($name,$verb($kind).($budget?' des postes de budget par version':
+                ' des factures, avoirs, provisions et régularisations hors travaux. Simuler avec verifier_ajout et fournir revisionAttendue pour les provisions et régularisations. Saisir les deux côtés de chaque ventilation').
                 ' depuis un PDF autorisé. 1 à 25 lignes inédites par lot, sans sous-totaux. Le lot est indivisible.',
                 $year+['requete'=>$base['requete'],'document'=>$document,'lignes'=>$lines],[],true);
         }

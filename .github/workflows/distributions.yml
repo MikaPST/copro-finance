@@ -124,6 +124,7 @@ jobs:
           (cd dist && sha256sum --strict --check *.zip.sha256)
           docker compose version
           php tests/updates.php
+          NODE_PATH="$RUNNER_TEMP/pdf-tests/node_modules" TEST_PHP=php node tests/update-click.cjs
           python3 tests/compose.py "dist/Copro-Finance-$VERSION.zip" --output "$RUNNER_TEMP/compose"
           for file in compose.yaml compose.mariadb.yaml; do
             cp "$file" dist/

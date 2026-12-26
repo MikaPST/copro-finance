@@ -18,18 +18,23 @@ function finance_headers(): void {
 }
 finance_headers();
 // Garder le verrou partagé jusqu’à la fin de la requête, avant tout chargement du portail.
-$appPath=getenv('COPRO_FINANCE_APP') ?: getenv('ORIGINE_APP') ?: dirname(__DIR__).'/app';
-require_once $appPath.'/Services/Environment.php';
-if (CoproFinance\Environment::get('DOCKER')!=='1') {
+$docker=getenv('COPRO_FINANCE_DOCKER');
+if (($docker===false?getenv('ORIGINE_DOCKER'):$docker)!=='1') {
     $gate=dirname(__DIR__).'/app/update.lock';
     $financeGate=@fopen($gate,'rb');
     if (!$financeGate || !flock($financeGate,LOCK_SH|LOCK_NB) || is_file(dirname(__DIR__).'/.copro-updating')) {
         http_response_code(503);
         header('Retry-After: 60');
+        if (($_GET['action']??null)==='updates') {
+            header('Retry-After: 15');
+            header('Content-Type: application/json; charset=utf-8');
+            exit('{"error":"Maintenance en cours.","details":{"maintenance":true}}');
+        }
         exit('Maintenance en cours. Réessayez dans une minute.');
     }
 }
 try {
+    $appPath=getenv('COPRO_FINANCE_APP') ?: getenv('ORIGINE_APP') ?: dirname(__DIR__).'/app';
     require $appPath.'/bootstrap.php';
     if (!is_file(CoproFinance\Installer::path())) {
         CoproFinance\Installer::serve();
@@ -64,7 +69,7 @@ try {
         require $appPath.($financeUser->syndic?'/Views/syndic.php':'/Views/shell.php');
     } else {
         $financeApi=new Api(new Portal($financeStore,$financeUser),$financeConfig,$financeAccounts,
-            $financeAuth instanceof CoproFinance\OidcAuth ? $financeAuth : null);
+            $financeAuth instanceof CoproFinance\OidcAuth ? $financeAuth : null,$financeGate??null);
         $financeResult=$financeApi->dispatch($financeAction);
         header('Content-Type: application/json; charset=UTF-8');
         echo encode($financeResult);

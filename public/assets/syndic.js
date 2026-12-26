@@ -58,6 +58,7 @@ function respond(op,row){
  },'Envoyer ma réponse')
  $('#dialog [name=answer]').focus()
 }
+let updatesRequested=false
 async function load(silent=false){
  if(loading||dialog.open)return
  loading=true
@@ -66,6 +67,10 @@ async function load(silent=false){
   const fresh=await api('syndicInbox')
   if(!fresh.user?.syndic||S.data.user&&S.data.user.id!==fresh.user.id){location.replace('/');return}
   S.data=fresh
+  if(!updatesRequested){
+   updatesRequested=true
+   api('updatesDiscover',{}).catch(()=>{})
+  }
   if(dialog.open)return
   const token=(fresh.logoutNonce||'')+(fresh.disabled?'disabled':JSON.stringify(fresh.rows.map(r=>[r.id,r.rev,r.attachments])))
   if(silent&&token===last)return

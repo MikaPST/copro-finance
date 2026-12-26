@@ -51,10 +51,14 @@ Dans **Préparer un exercice avec mon assistant**, choisissez la période et rel
 ## Vérifier une proposition de dépense
 
 1. Sélectionnez un brouillon avec son PDF collectif contrôlé, autorisez les indicateurs et placez **Dépenses et avoirs** sur **Propositions à valider**.
-2. Demandez à l’assistant de simuler le lot avec `verifier_ajout`. Vérifiez le mode, le nombre de lignes, le total, les doublons et les ressemblances. La simulation ne réserve aucune écriture.
-3. Comparez les montants aux pages citées. Un lot contient de 1 à 25 lignes d’une même version de PDF. Les avoirs sont négatifs. Écartez les sous-totaux, les travaux et les provisions des charges courantes. Un doublon bloquant empêche l’ajout de tout le lot.
+2. Comparez les factures, avoirs, régularisations et provisions aux pages citées. Un lot contient de 1 à 25 lignes d’une même version de PDF. Les avoirs sont négatifs. Écartez les sous-totaux, les travaux et les appels individuels. Pour une régularisation ou une provision, vérifiez aussi le compte à huit chiffres hors travaux.
+3. Demandez à l’assistant de simuler le lot avec `verifier_ajout`. Contrôlez les montants, les doublons et les ressemblances. Un doublon bloquant empêche l’ajout de tout le lot. Pour proposer ou ajouter une régularisation ou une provision, l’assistant doit reprendre la révision de la simulation. Si le brouillon change, recommencez la vérification.
 4. Après proposition, l’administrateur ouvre **Propositions à valider → Examiner**. Relisez les pages et les montants, choisissez **Accepter le lot** ou **Refuser la proposition**, puis **Confirmer ma décision**. Les droits, les pièces et le brouillon sont contrôlés de nouveau.
 5. Pour une proposition acceptée, contrôlez les tickets et les nouveaux totaux. En mode direct, ce contrôle intervient dès l’enregistrement.
+
+**Exemple de contrôle.** Un relevé porte « Prov. électricité » pour 120 € dans les charges estimées et un appel de fonds collectif de 300 €. La première ligne est une **Régularisation** de nature **Charge estimée**. La seconde est une **Provision**. La simulation totalise 420 €, dont **120 € de charges** et **300 € de provisions**. Lisez la rubrique du relevé avant de classer une mention « Prov. ».
+
+Si le relevé réaffecte aussi 24 € du parking aux garages, conservez ensemble les deux régularisations de nature **Ventilation interne**. Vérifiez le même groupe, la même date et les deux comptes distincts. Les lignes de −24 € et +24 € forment une seule paire et laissent les totaux inchangés. [Voir les champs et les signes attendus](../api.md#ajouter-des-dépenses-ou-des-budgets).
 
 Un exercice publié ou en validation reste en lecture seule. Des comptes approuvés bloquent aussi les ajouts de dépenses, budgets et travaux. Un partage actif du tableau bloque les créations d’actions. L’assistant ne peut ni modifier une fiche existante, ni envoyer une question, ni approuver les comptes, ni publier.
 

@@ -24,6 +24,14 @@ function decode(string $v): mixed {
     catch (\JsonException) {throw new Problem(422, 'JSON invalide');}
 }
 function now(): string {return gmdate('c');}
+/** Garder la ressource pendant toute la maintenance, y compris les opérations CLI sur les pièces. */
+function maintenanceLock(string $root) {
+    $path=$root.'/.maintenance.lock';
+    ensure(!is_link($path),'Verrou de maintenance inaccessible.',503);
+    $lock=fopen($path,'c');
+    ensure($lock && flock($lock,LOCK_EX|LOCK_NB),'Maintenance déjà en cours.',409);
+    return $lock;
+}
 function identifier(): string {return bin2hex(random_bytes(16));}
 function plain(mixed $s, int $max = 240, bool $required = true): string {
     ensure(is_string($s) && (!$required || trim($s) !== '') && strlen($s) <= $max

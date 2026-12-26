@@ -33,12 +33,44 @@ function mailCard(){
   <div class="admin-flex">
    <span class="admin-icon">${icon('mail')}</span>
    <div><h2>Messagerie SMTP</h2>
-   <p>Configurez les e-mails de rappel pour les administrateurs et le Conseil syndical.</p></div>
+   <p>Configurez les rappels du Conseil et les e-mails de maintenance des administrateurs.</p></div>
    <span class="admin-tag" data-admin-mail>Vérification…</span>
   </div>
   <div class="admin-line"><small>${enabled('notifications')?'Chaque membre choisit ses rappels dans les notifications.':'Les rappels sont suspendus. Réactivez les notifications dans Résidence → Fonctionnalités.'}</small>
    ${button('smtpSettings','Configurer le SMTP','admin')}</div>
  </article>`
+}
+
+let discovery
+function releaseAlert(d){
+ const rail=$('#rail'),current=rail?.querySelector('[data-release-alert]')
+ if(!rail||!S.data.user.admin)return
+ if(!d.available||!d.classic){current?.remove();return}
+ if(current?.dataset.releaseAlert===d.latest)return
+ current?.remove()
+ const link=document.createElement('a')
+ link.href='#admin'
+ link.dataset.releaseAlert=d.latest
+ link.title='Mise à jour disponible · '+d.latest
+ link.setAttribute('aria-label',link.title)
+ link.innerHTML=`${icon('refresh')}<span>Mise à jour · ${esc(d.latest)}</span>`
+ link.onclick=()=>{
+  sessionStorage.setItem(key(),'system')
+  document.body.classList.remove('open')
+  if(S.page==='admin')$('[data-admin-section=system]')?.click()
+ }
+ rail.querySelector('#account').before(link)
+}
+
+// Le chargement du dossier ne dépend pas de la disponibilité de GitHub.
+export function discoverUpdates(){
+ if(S.data.user.admin&&location.hash==='#admin'&&new URLSearchParams(location.search).get('maintenance')==='updates'){
+  sessionStorage.setItem(key(),'system')
+ }
+ discovery=api('updatesDiscover',{}).then(d=>{
+  releaseAlert(d)
+  return d
+ }).catch(()=>null).finally(()=>{discovery=null})
 }
 
 function updatesCard(){
@@ -58,43 +90,148 @@ function setupUpdates(root){
  const notice=card.querySelector('[data-release-notice]'),check=card.querySelector('[data-release-check]')
  const project='https://github.com/MikaPST/copro-finance'
  const when=t=>new Date(t).toLocaleString('fr-FR',{dateStyle:'short',timeStyle:'short'})
- const last={installed:'Version installée',current:'Portail à jour',manual:'Intervention requise',failed:'Mise à jour interrompue, consultez le journal de la tâche'}
- let loaded=false,busy=false
- function render(d){
+ const last={installed:'Version installée',current:'Portail à jour',manual:'Intervention requise',failed:'Échec de la tentative',interrupted:'Installation interrompue'}
+ const steps={
+  queued:'En attente du prochain passage de la tâche. Vous pouvez fermer cet onglet.',
+  sourceReady:'Version actuelle vérifiée.',
+  packagesReady:'Les deux archives sont prêtes.',
+  checking:'Téléchargement et vérification des fichiers du portail…',
+  backup:'Création et vérification de la sauvegarde…',
+  replacing:'Sauvegarde vérifiée. Installation du correctif…'
+ }
+ const webSteps={
+  queued:'Récupération de la version actuelle pour le retour arrière…',
+  sourceReady:'Téléchargement et vérification du correctif…',
+  packagesReady:'Contrôle des fichiers, sauvegarde puis installation…'
+ }
+ const results={
+  installed:'Mise à jour terminée. Actualisez le portail pour charger les nouveaux fichiers.',
+  cancelled:'Demande annulée. Aucune modification du portail.',
+  expired:'Demande expirée. Lancez une nouvelle vérification sur GitHub.',
+  storage:'Préparation impossible. Vérifiez les droits et l’espace disponible dans le stockage privé.',
+  interrupted:'Installation interrompue. Vérifiez le portail et le journal de maintenance avant tout nouvel essai.',
+  checkFailed:'Vérification impossible. Contrôlez la connexion à GitHub, les droits et la version disponible.',
+  changed:'Le paquet a changé. Vérifiez à nouveau la version sur GitHub.',
+  migration:'Une migration est nécessaire. Suivez le guide de mise à jour manuelle.',
+  customized:'Des fichiers sont personnalisés ou absents. Utilisez la mise à jour manuelle.',
+  occupied:'Le portail était occupé. Réessayez pendant une période plus calme.',
+  backupFailed:'Échec de la sauvegarde. Aucun fichier du portail remplacé. Vérifiez l’espace libre, les droits et les pièces.',
+  installFailed:'Installation interrompue. La version précédente est en place. Vérifiez le journal avant de réessayer.'
+ }
+ let loaded=false,busy=false,timer,deadline=0,active=false,paused=false,initialVersion
+ const canAdvance=job=>job?.mode==='web'&&Object.hasOwn(webSteps,job.status)
+ function progress(d){
+  const job=d.job
+  if(!job)return ''
+  const pending=paused||job.status==='queued'&&job.mode!=='web',success=job.status==='installed'
+  const reload=success&&job.to===d.current&&initialVersion!==d.current
+  const message=paused?'Préparation en pause. Reprenez dans les 15 minutes suivant votre demande.':
+   canAdvance(job)?webSteps[job.status]:success&&!reload?'Mise à jour terminée.':
+   steps[job.status]||results[job.status]||'Vérifiez le journal de maintenance.'
+  const done={queued:1,sourceReady:2,packagesReady:3,checking:1,backup:2,replacing:3,installed:4}[job.status]
+  const warning=!active&&!success&&job.status!=='cancelled'
+  return `<div class="release-result admin-flex ${warning?'is-warning':''}" data-release-result role="status">
+    <span class="admin-icon">${icon(success?'checked':active?'clock':'history')}</span>
+    <div><b>${esc(job.from)} → ${esc(job.to)}</b> · ${esc(when(job.created))}
+     ${active||reload?`<progress max="4" value="${done}" aria-label="Progression de la mise à jour"></progress>`:''}
+     <p>${esc(message)}</p>
+     ${canAdvance(job)&&!paused?'<small>Gardez cet onglet ouvert jusqu’à la fin.</small>':''}
+     ${job.backup?`<small>Sauvegarde privée vérifiée · <code>${esc(job.backup)}</code></small>`:''}
+    </div>
+    ${pending?'<button type="button" data-release-cancel>Annuler la demande</button>':''}
+    ${paused?'<button type="button" class="button-confirm" data-release-resume>Reprendre la mise à jour</button>':''}
+    ${reload?`<button type="button" data-release-reload>${icon('refresh')} Actualiser le portail</button>`:''}
+   </div>`
+ }
+ function releaseMail(d){
+  if(!d.classic||!d.mail)return ''
+  const mail=d.mail
+  const note=mail.ready==='off'?'Envoi en pause. Activez le SMTP dans Services connectés.':
+   mail.ready==='missing'?'Envoi indisponible. Vérifiez la configuration de PHPMailer sur le serveur.':
+   'Un message individuel par administrateur actif, une seule fois par version pour chaque événement.'
+  const option=(type,label,help)=>{
+   const state=mail.notices?.[type]
+   const detail={failed:'Échec de l’envoi',partial:'Envoi partiel',sent:'Envoyé',sending:'Envoi non confirmé'}[state?.status]
+   return `<label><input type="checkbox" data-release-mail="${type}" ${mail[type]?'checked':''}>
+    <span><b>${label}</b><small>${help}</small>
+     ${detail?`<small class="${state.status==='sent'?'':'warn'}">${detail} · ${esc(state.version)}</small>`:''}</span></label>`
+  }
+  return `<fieldset class="release-mail">
+   <legend>Notifications par e-mail</legend>
+   <p>${note}</p>
+   <div>${option('available','Nouvelle version disponible',d.automatic?'En pause pendant les mises à jour automatiques.':'Quand l’installation automatique est désactivée.')}
+   ${option('installed','Mise à jour réussie','Après chaque installation, même automatique.')}</div>
+  </fieldset>`
+ }
+ function classic(d){
+  const available=d.available&&d.compatible&&!active
+  const command=d.workerCommand||'php /chemin/vers/copro-finance/bin/update.php --worker'
+  const manual=d.job?.to===d.latest&&['migration','customized'].includes(d.job?.status)
+  const ready=(d.workerReady||!d.webIssue)&&available&&d.offer&&!manual
+  return `${progress(d)}
+   ${d.unavailable?'<p class="warn">GitHub est momentanément inaccessible. Utilisez « Vérifier maintenant » pour réessayer.</p>':''}
+   ${!active&&d.classic&&d.available&&d.compatible&&!manual?`<div class="admin-line release-click">
+    <div><b>Mise à jour en un clic</b>
+     <p>${d.workerReady?'Le traitement en arrière-plan est actif. Vous pourrez fermer cet onglet.':
+      d.webIssue?esc(d.webIssue)+' Utilisez la commande de secours ou le traitement en arrière-plan.':
+      'Gardez cet onglet ouvert pendant la mise à jour.'}
+      Les exercices et les pièces seront sauvegardés et vérifiés avant le remplacement des fichiers.</p>
+     ${available&&!d.offer&&!d.unavailable?'<p>Utilisez « Vérifier maintenant » pour actualiser la version proposée.</p>':''}
+    </div>
+    ${ready?`<button type="button" class="button-confirm" data-release-install>${icon('refresh')} Mettre à jour vers ${esc(d.latest)}</button>`:''}
+   </div>`:''}
+   ${!active&&d.available&&!d.compatible?'<p>Cette nouvelle série demande une intervention manuelle.</p>':''}
+   ${d.classic?`<details class="release-worker">
+    <summary>Traitement en arrière-plan · facultatif</summary>
+    <p>Cette tâche permet de fermer l’onglet dès le lancement du correctif. La recherche de versions fonctionne indépendamment.</p>
+    <p>Dans les tâches planifiées de votre hébergement, programmez cette commande <b>toutes les minutes</b> avec le compte du portail et PHP 8.5.${d.workerCommand?'':' Remplacez le chemin par celui du dossier privé.'}</p>
+    <code data-worker-command>${esc(command)}</code>
+    <div class="actions">
+     <button type="button" data-worker-copy>${icon('document')} Copier la commande</button>
+     <button type="button" data-worker-refresh>${icon('refresh')} Vérifier la tâche</button>
+    </div>
+    <p>Sans demande, la tâche ne télécharge rien.${d.heartbeat?' Dernier passage le '+esc(when(d.heartbeat))+'.':''}</p>
+   </details>`:''}
+   <details class="release-guide">
+    <summary>Commande de secours et mise à jour manuelle</summary>
+    <p>Pour une installation Linux depuis le README, ouvrez le terminal dans le dossier public, à côté de <b>index.php</b>. Cette commande installe la dernière version stable compatible avec la base, après sauvegarde.</p>
+    <code data-release-command>(p=$(realpath ./index.php) &amp;&amp; cd "$(dirname "$p")/.." &amp;&amp; php bin/update.php --apply)</code>
+    <button type="button" data-release-copy>${icon('document')} Copier la commande</button>
+    <p>En cas de migration, conservez une copie complète de votre hébergement et suivez le guide.</p>
+    <a href="${project}/blob/main/docs/wiki/maintenance.md" target="_blank" rel="noopener noreferrer">Mise à jour manuelle et dépannage ↗</a>
+   </details>
+   <div class="admin-line">
+    <label><input type="checkbox" data-release-auto ${d.automatic?'checked':''}> Installer automatiquement les correctifs de la série ${esc(d.current.split('.').slice(0,2).join('.'))}.x</label>
+    <span class="admin-tag">${d.automatic?'Autorisé':'Désactivé'}</span>
+   </div>
+   <details class="release-daily" ${d.automatic?'open':''}><summary>Programmer les mises à jour automatiques</summary>
+    <p>Pour installer les correctifs sans intervention, cochez la case et ajoutez cette commande une fois par jour en adaptant le chemin. Chaque installation commence par une sauvegarde.</p>
+    <code>php /chemin/vers/copro-finance/bin/update.php --scheduled</code>
+   </details>
+   ${releaseMail(d)}
+   ${d.lastRun?`<p>Dernière exécution le ${esc(when(d.lastRun))} · ${esc(last[d.result]||'À vérifier')}</p>`:''}`
+ }
+ function render(d,advancing=false){
+  initialVersion??=d.current
+  active=Object.hasOwn(steps,d.job?.status)
+  paused=canAdvance(d.job)&&!advancing
+  releaseAlert(d)
   const release=d.latest?`<a href="${project}/releases/tag/v${esc(d.latest)}" target="_blank" rel="noopener noreferrer">Version ${esc(d.latest)} ↗</a>`:'Non vérifiée'
   info.innerHTML=`<div class="admin-period">
     <div><h3>Version installée · ${esc(d.current)}</h3><p>${d.docker?'Image Docker':'Installation classique'}</p></div>
-    <div><h3>${release}</h3><p>${d.checked?'Vérifiée le '+esc(when(d.checked)):'Lancez une première vérification.'}</p></div>
-    ${d.latest?`<span class="admin-tag">${d.available?'Mise à jour disponible':d.latest===d.current?'À jour':'Version locale plus récente'}</span>`:''}
+    <div><h3>${release}</h3><p>${d.checked?'Vérifiée le '+esc(when(d.checked)):'Aucune vérification récente.'}</p></div>
+    ${d.latest?`<span class="admin-tag">${active?'Mise à jour en cours':d.available?'Mise à jour disponible':d.latest===d.current?'À jour':'Version locale plus récente'}</span>`:''}
    </div>
+   ${d.classic?'<p class="release-frequency">Recherche automatique à la première visite d’un membre connecté, une fois par 24 h.</p>':''}
    ${d.docker?`<div class="admin-line"><p>Les mises à jour se font sur l’hôte Docker. Les volumes et la configuration sont conservés.</p>
-    <a href="${project}/blob/main/docs/docker.md" target="_blank" rel="noopener noreferrer">Mettre à jour l’image ↗</a></div>`:`
-    <details class="release-guide" ${d.available?'open':''}>
-     <summary>Préparer la mise à jour</summary>
-     <p>Consultez les notes de version et conservez une sauvegarde privée. Dans le terminal de l’hébergeur, placez-vous dans le dossier public du portail, à côté de son fichier <b>index.php</b>.</p>
-     <code data-release-command>(p=$(realpath ./index.php) &amp;&amp; cd "$(dirname "$p")/.." &amp;&amp; php bin/update.php --apply)</code>
-     <button type="button" data-release-copy>${icon('document')} Copier la commande</button>
-     <p>La commande Linux vérifie la dernière version stable sur GitHub et ses empreintes, puis installe la mise à jour si les fichiers et la base sont compatibles. Actualisez le portail pour vérifier la version.</p>
-     <a href="${project}/blob/main/docs/wiki/maintenance.md" target="_blank" rel="noopener noreferrer">Mise à jour manuelle et dépannage ↗</a>
-    </details>
-    <div class="admin-line">
-     <label><input type="checkbox" data-release-auto ${d.automatic?'checked':''}> Installer automatiquement les correctifs de la série ${esc(d.current.split('.').slice(0,2).join('.'))}.x</label>
-     <span class="admin-tag">${d.automatic?(d.lastRun?'Autorisé':'Tâche à configurer'):'Désactivé'}</span>
-    </div>
-    <p>${d.available&&!d.compatible?'Cette nouvelle série demande une intervention manuelle. ':''}Une sauvegarde précède chaque installation. Les changements de base de données restent manuels.</p>
-    ${d.lastRun?`<p>Dernière exécution le ${esc(when(d.lastRun))} · ${esc(last[d.result]||'À vérifier')}</p>`:''}
-    <details ${d.automatic&&!d.lastRun?'open':''}><summary>Programmer la tâche chez mon hébergeur</summary>
-    <p>Ajoutez cette commande aux tâches planifiées une fois par jour, en remplaçant le chemin par celui du portail. La case seule ne lance aucune installation.</p>
-    <code>php /chemin/vers/copro-finance/bin/update.php --scheduled</code>
-    <a href="${project}/blob/main/docs/wiki/maintenance.md" target="_blank" rel="noopener noreferrer">Guide de mise à jour ↗</a>
-    </details>`}
+    <a href="${project}/blob/main/docs/docker.md" target="_blank" rel="noopener noreferrer">Mettre à jour l’image ↗</a></div>`:classic(d)}
    ${S.data.authMode==='wordpress_oidc'?`<div class="admin-line"><p><b>Copro Finance Connect</b> · Dès la version 1.3.0, activez les mises à jour automatiques dans WordPress → Extensions installées. Pour une version antérieure, remplacez le ZIP une première fois sans désactiver l’extension.</p></div>`:''}`
-  const copy=info.querySelector('[data-release-copy]')
-  if(copy)copy.onclick=async()=>{
-   const command=info.querySelector('[data-release-command]')
+  const bind=(attr,fn)=>info.querySelector('['+attr+']')?.addEventListener('click',fn)
+  for(const key of ['release','worker'])bind('data-'+key+'-copy',async()=>{
+   const command=info.querySelector('[data-'+key+'-command]')
    try{
     await navigator.clipboard.writeText(command.textContent)
-    notice.textContent='Commande copiée. Collez-la dans le terminal de votre hébergement.'
+    notice.textContent=key==='worker'?'Commande copiée. Ajoutez-la aux tâches planifiées de votre hébergement.':'Commande copiée. Collez-la dans le terminal de votre hébergement.'
    }catch{
     const range=document.createRange()
     range.selectNodeContents(command)
@@ -103,27 +240,83 @@ function setupUpdates(root){
     selection.addRange(range)
     notice.textContent='Commande sélectionnée. Utilisez la fonction Copier de votre appareil.'
    }
-  }
+  })
+  bind('data-worker-refresh',()=>request('updates',null,'worker'))
+  bind('data-release-install',()=>request('updatesInstall',{version:d.latest,offer:d.offer}))
+  bind('data-release-resume',()=>request('updatesStep',{id:d.job.id,step:d.job.status}))
+  bind('data-release-cancel',()=>request('updatesCancel',{id:d.job.id}))
+  bind('data-release-reload',()=>location.reload())
   const toggle=info.querySelector('[data-release-auto]')
   if(toggle)toggle.onchange=()=>request('updatesMode',{automatic:toggle.checked})
+  const mail=[...info.querySelectorAll('[data-release-mail]')]
+  for(const field of mail)field.onchange=()=>request('updatesMail',Object.fromEntries(mail.map(f=>[f.dataset.releaseMail,f.checked])))
+  if(active)info.querySelectorAll('input').forEach(el=>el.disabled=true)
  }
- async function request(action,payload=null){
+ function follow(delay){
+  clearTimeout(timer)
+  if(!active||paused){deadline=0;return}
+  if(!deadline)deadline=Date.now()+20*60*1000
+  if(Date.now()>deadline){
+   notice.textContent='Le suivi est en pause. Actualisez le portail pour vérifier le résultat.'
+   return
+  }
+  timer=setTimeout(()=>{
+   if(!card.isConnected||card.closest('[hidden]')){loaded=false;return}
+   if(document.hidden){follow(10000);return}
+   request('updates',null,'follow')
+  },delay)
+ }
+ async function request(action,payload=null,reason=''){
   if(busy)return
   busy=true
+  clearTimeout(timer)
   const toggle=info.querySelector('[data-release-auto]')
-  if(toggle)toggle.disabled=true
-  check.disabled=true
-  notice.textContent=action==='updatesCheck'?'Vérification sur GitHub…':''
+  const buttons=card.querySelectorAll('button,input')
+  buttons.forEach(el=>el.disabled=true)
+  if(reason!=='follow')notice.textContent=action==='updatesCheck'?'Vérification sur GitHub…':''
+  let delay=5000
   try{
-   const data=await api(action,payload)
+   let data=action==='updates'&&discovery?await discovery:null
+   data??=await api(action,payload)
+   if(action==='updatesInstall'||action==='updatesStep'){
+    const id=data.job?.id
+    // Une étape validée par réponse. Sur perte de connexion, le suivi relit uniquement l’état.
+    for(let i=0;i<3&&canAdvance(data.job)&&data.job.id===id;i++){
+     render(data,true)
+     data=await api('updatesStep',{id,step:data.job.status})
+    }
+   }
    render(data)
-   notice.textContent=action==='updatesMode'?(data.automatic?'Autorisation enregistrée. Vérifiez la tâche planifiée chez votre hébergeur.':'Installation automatique désactivée.'):action==='updatesCheck'?'Vérification terminée.':''
+   notice.textContent=action==='updatesMode'?(data.automatic?'Autorisation enregistrée. Vérifiez la tâche planifiée chez votre hébergeur.':'Installation automatique désactivée.'):
+    reason==='worker'?(data.workerReady?'Traitement en arrière-plan actif.':'Tâche non détectée. Vérifiez la commande et attendez son premier passage.'):
+    action==='updatesMail'?'Préférences de notification enregistrées.':
+    action==='updatesCheck'?'Vérification terminée.':''
   }catch(e){
    if(toggle&&action==='updatesMode')toggle.checked=!payload.automatic
-   notice.textContent=e.message
-  }finally{busy=false;check.disabled=false;if(toggle)toggle.disabled=false}
+   if(action==='updatesMail')info.querySelectorAll('[data-release-mail]').forEach(el=>el.checked=el.defaultChecked)
+   if(e.maintenance){
+    active=true
+    paused=false
+    delay=15000
+    notice.textContent='Portail en maintenance. Le suivi reprendra automatiquement après la sauvegarde et l’installation.'
+   }else if(['updatesInstall','updatesStep','updatesCancel'].includes(action)||reason==='follow'){
+    paused=false
+    active=![401,403].includes(e.status)
+    notice.textContent=e.status?e.message:'Connexion interrompue. Vérification de l’état en cours…'
+   }else notice.textContent=e.message
+  }finally{
+   busy=false
+   buttons.forEach(el=>el.disabled=false)
+   check.disabled=active
+   const install=info.querySelector('[data-release-install]')
+   if(install)install.disabled=active
+   follow(delay)
+  }
  }
  check.onclick=()=>request('updatesCheck',{})
+ root.addEventListener('smtp-saved',()=>{
+  if(loaded&&!active&&!busy)request('updates')
+ })
  return ()=>{if(!loaded){loaded=true;request('updates')}}
 }
 
@@ -238,7 +431,7 @@ export function adminPage(){
   ['services','messagerie envoi courriels e-mails emails smtp serveur rappels notifications',mailCard()],
   ['services','intelligence artificielle ia mcp codex claude assistant accès lecture seule jeton révoquer connecter autoriser conseil délégation pdf kpi alertes diagnostic propositions écriture brouillon dépenses budgets actions questions contrats travaux économies',mcpReadAdmin()],
   ['services','intelligence artificielle ia mcp connecteur analyses suggestions reclassement destination service paramètres',mcpAdmin()],
-  ['system','mise à jour mises à jour automatique versions github docker wordpress correctifs tâche cron',updatesCard()],
+  ['system','mise à jour mises à jour automatique versions github docker wordpress correctifs tâche cron notifications e-mails',updatesCard()],
   ['system','technique état serveur sqlite mariadb base données php versions diagnostic imports',diagnosticsCard()],
   ['system','historique journal audit restaurations annuler corrections json',correctionsCard()]
  ]

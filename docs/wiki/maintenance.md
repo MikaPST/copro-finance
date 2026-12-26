@@ -48,15 +48,57 @@ Planifiez l’arrêt des écritures. Lisez les [notes de version](../../CHANGELO
 
 ### Portail classique
 
+#### Mise à jour en un clic
+
+Sur une installation classique issue du ZIP, **seuls les administrateurs voient la version proposée et peuvent installer un correctif de la même série depuis le portail**. PHP doit pouvoir écrire dans le dossier du logiciel et le stockage privé. La recherche et l’installation en un clic fonctionnent sans tâche planifiée (cron). Pour Docker, [mettez à jour l’image depuis l’hôte](../docker.md#mise-à-jour-de-limage).
+
+**Première mise à niveau.** Si votre portail ne propose pas encore cette fonction, utilisez la [commande de secours](#commande-de-secours) pour installer une version qui l’intègre. Si des fichiers ont été personnalisés ou qu’une migration est nécessaire, suivez les notes de version pour effectuer la mise à niveau manuellement.
+
+La première visite d’un membre connecté déclenche la recherche de la dernière version stable sur GitHub. Cette visite peut être celle d’un copropriétaire, du syndic, d’un membre du conseil ou d’un administrateur. Le résultat est commun à toute l’installation pendant **24 h**. Passé ce délai, la prochaine visite authentifiée relance la recherche. En cas d’échec, le serveur attend **15 minutes** avant de permettre un nouvel essai automatique. Sans visite, cette recherche reste en attente.
+
+La recherche seule ne lance aucune installation. GitHub voit l’adresse IP du serveur appelant. Aucun identifiant de résidence, cookie du portail ou document n’est transmis. Une notification signale la nouvelle version aux administrateurs.
+
+1. Ouvrez **Administration → Maintenance → Mises à jour**. Pour relancer la recherche manuellement, choisissez **Vérifier maintenant**.
+2. Lisez les notes de version et choisissez une période calme. Si le correctif proposé est compatible, cliquez sur **Mettre à jour vers…**. Votre accord porte sur cette version et ce ZIP uniquement.
+3. **Gardez l’onglet ouvert jusqu’à la fin.** Suivez la barre de progression pendant le téléchargement, la vérification des fichiers, la sauvegarde et l’installation. Le portail suspend brièvement les accès pendant la sauvegarde et le remplacement.
+4. Consultez le résultat et le nom de la sauvegarde. Actualisez le portail et contrôlez la version installée dans **Maintenance**.
+
+**Si vous fermez l’onglet pendant la préparation**, revenez dans **Mises à jour** et choisissez **Reprendre la mise à jour** dans les 15 minutes suivant la demande. Si la demande a expiré ou si l’empreinte du ZIP a changé, cliquez sur **Vérifier maintenant**, relisez les notes et choisissez à nouveau le correctif.
+
+**Si la sauvegarde échoue, aucun fichier du portail n’est remplacé.** Contrôlez l’espace libre, les droits d’écriture et l’intégrité des pièces. Avant chaque remplacement, le portail crée et vérifie une archive des exercices et des justificatifs dans `backups/` du stockage privé. Conservez aussi une [sauvegarde complète](#préparer-une-sauvegarde-complète) des comptes, fiches personnelles, secrets et réglages d’accès.
+
+#### E-mails aux administrateurs
+
+Avec la [messagerie SMTP activée et PHPMailer disponible](../exploitation.md#messagerie-smtp), le portail avertit par défaut les administrateurs actifs. Dans **Administration → Maintenance → Mises à jour**, vous pouvez activer ou désactiver séparément les deux envois.
+
+| Événement | Quand le portail envoie l’e-mail |
+|---|---|
+| Nouvelle version disponible | Dès que le portail la détecte, si l’installation automatique des correctifs est désactivée. |
+| Installation réussie | Après la réussite de la mise à jour, y compris si elle a été installée automatiquement. |
+
+Chaque administrateur reçoit au plus un e-mail par version et par événement. Les visites suivantes et les vérifications manuelles ne répètent pas l’annonce. Sans messagerie opérationnelle, consultez **Maintenance** pour vérifier la version et le résultat de l’installation.
+
+#### Traitement facultatif en arrière-plan
+
+Pour que l’hébergeur puisse traiter les demandes même après la fermeture de l’onglet, programmez la commande suivante **toutes les minutes** avec le compte du portail. Adaptez le chemin au dossier privé de cette installation. Utilisez PHP 8.5 en ligne de commande avec cURL, ZIP, PDO SQLite et les autres extensions du portail, ainsi que les mêmes variables de configuration privée.
+
+```sh
+php '/chemin/vers/copro-finance/bin/update.php' --worker
+```
+
+Si le panneau d’hébergement demande cinq champs pour la fréquence, indiquez `* * * * *` et collez la commande séparément. La tâche `--worker` traite uniquement les demandes lancées par un administrateur. Sans demande, elle ne contacte pas GitHub. Retrouvez le résultat dans **Maintenance**. Si la tâche ne passe pas, vérifiez le chemin, la fréquence, le journal PHP et les droits du compte utilisé.
+
+#### Commande de secours
+
 **Une commande depuis le dossier public** · Sauvegardez l’installation et vérifiez les notes GitHub. Si vous avez installé le portail avec la commande Linux du README, exécutez ceci depuis la racine publique du domaine. Le lien `index.php` permet de retrouver le répertoire privé sans recopier son chemin.
 
 ```bash
 (p=$(realpath ./index.php) && cd "$(dirname "$p")/.." && php bin/update.php --apply)
 ```
 
-Vous pouvez aussi lancer `php bin/update.php --check` puis `php bin/update.php --apply` directement depuis le répertoire privé. Après l’installation, actualisez la page et vérifiez la version dans **Administration → Maintenance**. Si un fichier est personnalisé, gardez sa copie et utilisez la procédure manuelle.
+Depuis le répertoire privé, `php bin/update.php --check` recherche la dernière version stable sans l’installer. La commande `php bin/update.php --apply` lance une installation ponctuelle après sauvegarde. Elle accepte aussi un changement de série si le schéma reste identique. Après l’installation, actualisez la page et vérifiez la version dans **Administration → Maintenance**. Si un fichier est personnalisé, gardez sa copie et utilisez la procédure manuelle.
 
-**Depuis 1.4.0** · La 1.4.1 conserve le schéma 021. Mettez aussi à jour Connect en 1.5.1 pour le [nettoyage des comptes WordPress](acces.md#départ-dun-membre-wordpress). Remplacez le ZIP du connecteur en place, en gardant la liaison active.
+**Depuis 1.4.0 ou 1.4.1** · La 1.4.2 conserve le schéma 021. Utilisez la [commande de secours](#commande-de-secours) pour cette première mise à niveau. Les correctifs compatibles suivants seront disponibles dans **Administration → Maintenance → Mises à jour**. Conservez Connect 1.5.1 si vous l’avez déjà installé. Pour une extension antérieure, installez cette version pour le [nettoyage des comptes WordPress](acces.md#départ-dun-membre-wordpress) en remplaçant son ZIP en place et en gardant la liaison active.
 
 **Passage de la série 1.3 à la 1.4.0** · La migration 021 ajoute le carnet de contacts. Le programme de mise à jour automatique refuse les changements de schéma. Pendant la maintenance, conservez une copie privée de la base complète, des comptes, du stockage, de la configuration et des secrets. Extrayez le [ZIP 1.4.0](https://github.com/MikaPST/copro-finance/releases/download/v1.4.0/Copro-Finance-1.4.0.zip) dans un nouveau dossier. Rattachez la configuration et le stockage existants. Depuis le nouveau dossier, avec le compte du portail, lancez ces deux commandes.
 
@@ -69,19 +111,24 @@ Sans terminal, utilisez une tâche ponctuelle PHP du panneau d’hébergement ou
 
 Pour passer de 1.1.0 à 1.2.0, faites une première installation manuelle du [ZIP du portail](https://github.com/MikaPST/copro-finance/releases/tag/v1.2.0) pendant une interruption planifiée. Conservez le stockage privé et `config/local.php` ou sa variante externe. Faites pointer le domaine sur le nouveau `public/`. Contrôlez `php bin/finance.php check` puis la connexion. Le schéma reste inchangé.
 
-1. Ouvrez **Administration → Maintenance → Mises à jour**. **Vérifier maintenant** interroge la dernière livraison stable du dépôt public. Seule la version du projet est recherchée. Le serveur GitHub voit l’adresse IP du serveur appelant. Aucun identifiant de résidence, cookie du portail ou document n’est transmis.
-2. Pour les correctifs de la même série, cochez **Installer automatiquement les correctifs**. Cette autorisation est désactivée initialement. Elle ne modifie aucun fichier du serveur web.
-3. Dans les tâches planifiées de votre hébergement, configurez une exécution quotidienne pendant une période calme, avec PHP 8.5 en ligne de commande et le compte du site. Adaptez ce chemin et conservez les mêmes variables de configuration privée que pour le portail.
+#### Correctifs automatiques quotidiens
+
+Cette option facultative permet d’installer les correctifs de la même série sans clic à chaque nouvelle version. Elle est désactivée par défaut et fonctionne indépendamment de `--worker`.
+
+1. Dans **Administration → Maintenance → Mises à jour**, cochez **Installer automatiquement les correctifs** pour autoriser ces installations.
+2. Dans les tâches planifiées de votre hébergement, configurez une exécution quotidienne pendant une période calme, avec PHP 8.5 en ligne de commande et le compte du site. Adaptez ce chemin et conservez les mêmes variables de configuration privée que pour le portail.
 
 ```sh
 php /chemin/vers/copro-finance/bin/update.php --scheduled
 ```
 
-Le mode `--check` recherche une version. Le mode `--apply` lance une installation ponctuelle depuis la dernière version stable, y compris pour une nouvelle série sans changement de schéma. Avec `--scheduled`, décocher la case suspend les recherches et les installations. Sans tâche planifiée disponible, utilisez le remplacement manuel.
+Décochez la case pour suspendre les recherches et installations de la tâche `--scheduled`. La vérification à l’ouverture du portail et la mise à jour en un clic restent disponibles.
+
+#### Contrôles et dépannage
 
 Le programme vérifie la provenance et les empreintes des ZIP courant et cible indiquées par GitHub. Il refuse les fichiers modifiés, les liens symboliques, les dépôts de développement et les changements de migration. La même source GitHub fournit les téléchargements et leur empreinte. Cette vérification repose sur le dépôt et les certificats HTTPS. Elle n’apporte pas de signature indépendante.
 
-Le portail doit pouvoir lire les fichiers après le remplacement. Le compte de maintenance doit pouvoir écrire dans le dossier du logiciel et le stockage privé. Gardez la vérification des horodatages du cache PHP active ou redémarrez PHP après une mise à niveau. En cas de consultation active, la tâche peut échouer et reprendre au passage suivant. Vérifiez la dernière exécution dans la carte de maintenance.
+Le portail doit pouvoir lire les fichiers après le remplacement. Le compte de maintenance doit pouvoir écrire dans le dossier du logiciel et le stockage privé. Gardez la vérification des horodatages du cache PHP active ou redémarrez PHP après une mise à niveau. Si le portail est occupé, une demande ponctuelle échouée exige un nouveau clic. La tâche quotidienne pourra reprendre lors de son prochain passage si elle reste activée.
 
 La sauvegarde applicative précédant le remplacement complète la copie privée décrite plus haut. Une erreur de remplacement déclenche la remise en place des fichiers antérieurs. Si le serveur s’arrête brutalement et que `.copro-updating` demeure, conservez la maintenance, restaurez le code antérieur depuis `.copro-previous.zip` dans un dossier neuf, rattachez la configuration et le stockage privés, puis vérifiez l’intégrité avant de rouvrir le service. Ne supprimez jamais le marqueur pour exposer une copie incomplète.
 

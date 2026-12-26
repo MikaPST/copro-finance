@@ -103,9 +103,11 @@ final class McpDrafts {
         $mode=self::allowed($s,$ctx,$year,$kind);
         $revision=$s->year($year)['rev'];
         if (array_key_exists('revisionAttendue',$args)) ensure(is_int($args['revisionAttendue']),'Révision numérique requise.');
-        $expected=$args['revisionAttendue']??$revision;
+        $expected=$args['revisionAttendue']??null;
         unset($args['revisionAttendue']);
         $data=self::fields($s,$ctx,$year,$kind,$args,$preview);
+        $extended=$kind==='expense' && array_intersect(['Provision','Régularisation'],array_column($data['lines'],'type'));
+        ensure(!$extended || $preview || $expected!==null,'Simulez le lot avec verifier_ajout et indiquez revisionAttendue.');
         $request=hash('sha256',encode([$ctx['grant'],$key]));
         $fingerprint=hash('sha256',encode([$year,$kind,$data]));
         $previous=$s->one('SELECT fingerprint,state FROM mcp_draft_requests WHERE request_key=?',[$request]);
@@ -114,11 +116,11 @@ final class McpDrafts {
             if (!$preview) return ['exercice'=>$year,'mode'=>$mode,'etat'=>$previous['state'],'dejaRecue'=>true];
         }
         $u=$ctx['user'];
-        ensure($revision===$expected,'Le brouillon a changé. Vérifiez à nouveau la saisie.',409);
+        ensure($expected===null || $revision===$expected,'Le brouillon a changé. Vérifiez à nouveau la saisie.',409);
         $same=$s->one("SELECT state FROM mcp_draft_requests WHERE admin=? AND fingerprint=? AND state IN ('pending','applied')",
             [$u->id,$fingerprint]);
         $direct=$mode==='direct';
-        if ($preview || (!$direct && Records::uniqueKey($kind,$data['lines'][0]??$data)!==null)) {
+        if ($preview || $extended || (!$direct && Records::uniqueKey($kind,$data['lines'][0]??$data)!==null)) {
             $check=McpChecks::compare($s,$ctx,$year,$kind,$data);
             if (!$preview) ensure(!$check['doublonsBloquants'],'Une ligne existe déjà ou figure dans vos propositions en attente. Vérifiez le lot.',409);
         }
@@ -155,6 +157,10 @@ final class McpDrafts {
             $data=decode($r['payload']);
             ensure(hash_equals($r['fingerprint'],hash('sha256',encode([$year,$r['kind'],$data]))),'Proposition modifiée.',409);
             McpDocuments::recheck($s,$ctx,$year,$data['lines']??[$data]);
+            if ($r['kind']==='expense' && array_column($data['lines'],'transferGroup')) {
+                // La décision est une nouvelle transaction. Une autre paire peut avoir été ajoutée depuis la proposition.
+                McpChecks::availableTransfers($s,$year,$data['lines']);
+            }
             self::create($portal,$year,$r['kind'],$data);
         }
         $s->run("UPDATE mcp_draft_requests SET state=?,payload='{}' WHERE id=?",[$accept?'applied':'rejected',$id]);

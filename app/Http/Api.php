@@ -7,7 +7,7 @@ final class Api {
     private const MAX_DOCUMENT_PAYLOAD=1048576;
 
     public function __construct(public Portal $portal,private array $cfg,private ?LocalAccounts $accounts=null,
-        private ?OidcAuth $oidc=null) {}
+        private ?OidcAuth $oidc=null,private mixed $updateGate=null) {}
     public function dispatch(string $action): mixed {
         $portal=$this->portal;
         $s=$portal->s;
@@ -15,7 +15,7 @@ final class Api {
         ensure((Access::mode($this->cfg)==='local')===$u->local,'Mode de connexion incohérent',403);
         ensure((Access::mode($this->cfg)==='wordpress_oidc')===$u->oidc,'Mode de connexion incohérent',403);
         $syndicAction=in_array($action,['syndicInbox','syndicReply','syndicPdf'],true);
-        ensure(in_array($action,['sessionActivity','contacts'],true) || $syndicAction===$u->syndic,'Accès refusé',403);
+        ensure(in_array($action,['sessionActivity','contacts','updatesDiscover'],true) || $syndicAction===$u->syndic,'Accès refusé',403);
         $transferUpload=in_array($action,['transferPreview','transferImport'],true);
         if (in_array($action,['branding','brandingSave'],true)) $u->administrator();
         if ($transferUpload || in_array($action,['transferCatalog','transferExport','smtpSettings','smtpSave'],true)) $u->administrator();
@@ -24,8 +24,9 @@ final class Api {
         }
         $post=$transferUpload || in_array($action,['sessionActivity','contactSave','save','create','transition','deleteExercise','record','upload','preview','import','undo','restore','export','preferences','seen','metadata','syndicReply','syndicManage','transferExport','smtpSave'],true);
         $manageLocal=in_array($action,['localUsers','localUserCreate','localUserUpdate','localUserReset'],true);
-        if (in_array($action,['updates','updatesCheck','updatesMode'],true)) {
-            $u->administrator();
+        $updates=in_array($action,['updates','updatesDiscover','updatesCheck','updatesMode','updatesMail','updatesInstall','updatesStep','updatesCancel'],true);
+        if ($updates) {
+            if ($action!=='updatesDiscover') $u->administrator();
             $post=$action!=='updates';
         }
         if (in_array($action,['reopenAccess','reopenAccessSave'],true)) {
@@ -89,9 +90,29 @@ final class Api {
                 $this->cfg['oidc']['issuer']??'');
             return $post?$contacts->save($p):$contacts->listing();
         }
-        if ($action==='updates') return Updates::info($s);
-        if ($action==='updatesCheck') return Updates::check($s);
-        if ($action==='updatesMode') return Updates::mode($s,$u,$p);
+        if ($updates) {
+            if (in_array($action,['updatesDiscover','updatesCheck'],true)) ensure($p===[],'Aucun paramètre attendu.');
+            $data=match($action) {
+                'updates'=>Updates::info($s),
+                'updatesDiscover'=>Updates::discover($s),
+                'updatesCheck'=>Updates::check($s),
+                'updatesMode'=>Updates::mode($s,$u,$p),
+                'updatesMail'=>Updates::mailSettings($s,$u,$p),
+                'updatesInstall'=>Updates::request($s,$u,$p),
+                'updatesStep'=>Updates::advance($s,$u,$p,$this->cfg['backup_public_key']??null,$this->updateGate),
+                'updatesCancel'=>Updates::cancel($s,$u,$p),
+            };
+            if ($action==='updatesStep' && $data['job']['status']==='installed' && is_resource($this->updateGate)) {
+                // Rouvrir le portail avant d’attendre le serveur SMTP.
+                flock($this->updateGate,LOCK_SH);
+            }
+            if ($data['classic'] && in_array($action,['updatesDiscover','updatesCheck','updatesStep'],true)) {
+                Updates::notify($s,$this->cfg,$data);
+            }
+            if (!$u->admin) return ['ok'=>true];
+            $data['mail']['ready']=UpdateMail::readiness($s,$this->cfg);
+            return $data;
+        }
         if ($action==='wordpressPluginStatus') {
             return ConnectPlugin::status($this->cfg['oidc']['issuer'],$this->oidc->connectVersion());
         }

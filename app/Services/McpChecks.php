@@ -46,9 +46,17 @@ final class McpChecks {
             'limite'=>'Seules les écritures liées à une page des PDF autorisés sont détaillées. Un montant important ne prouve pas une anomalie. Vérifier la pièce.'];
     }
 
+    public static function availableTransfers(Store $s,string $year,array $lines): void {
+        $groups=array_fill_keys(array_column($lines,'transferGroup'),true);
+        foreach ($s->all("SELECT data FROM records WHERE exercise=? AND kind='expense' AND deleted=0",[$year]) as $record) {
+            $group=decode($record['data'])['transferGroup']??null;
+            ensure($group===null || !isset($groups[$group]),'Ce groupe de transfert existe déjà dans l’exercice.',409);
+        }
+    }
+
     /** Les doublons certains utilisent les mêmes critères que la saisie manuelle. */
     public static function compare(Store $s,array $ctx,string $year,string $kind,array $data): array {
-        $known=$similar=$seen=$blocked=$review=$pending=$waiting=[];
+        $known=$similar=$seen=$blocked=$review=$pending=$waiting=$groups=$pendingGroups=[];
         $lines=$data['lines']??[$data];
         if ((McpDrafts::modes($ctx)[$kind]??null)==='propose') {
             // Une ligne peut déjà être proposée dans un lot différent, même si les deux empreintes diffèrent.
@@ -58,6 +66,7 @@ final class McpChecks {
                 foreach ($proposal['lines']??[$proposal] as $entry) {
                     $key=Records::uniqueKey($kind,$entry);
                     if ($key!==null) $pending[$key]=true;
+                    if (isset($entry['transferGroup'])) $pendingGroups[$entry['transferGroup']]=true;
                     $similar[self::similarity($kind,$entry)]=true;
                 }
             }
@@ -68,6 +77,7 @@ final class McpChecks {
             $d=decode($record['data']);
             $key=Records::uniqueKey($kind,$d);
             if ($key!==null) $known[$key]=true;
+            if (isset($d['transferGroup'])) $groups[$d['transferGroup']]=true;
             $visible=(int)$record['author']===$ctx['user']->id;
             if (!$visible && $source && empty($d['work']) && $d['type']!=='Provision') {
                 foreach ($d['references']??[] as $ref) {
@@ -80,17 +90,19 @@ final class McpChecks {
         foreach ($lines as $i=>$entry) {
             $key=Records::uniqueKey($kind,$entry);
             $near=self::similarity($kind,$entry);
-            if ($key!==null && isset($pending[$key])) {
+            $group=$entry['transferGroup']??null;
+            if (($key!==null && isset($pending[$key])) || ($group!==null && isset($pendingGroups[$group]))) {
                 $waiting[]=$i+1;
                 $blocked[]=$i+1;
-            } elseif ($key!==null && (isset($known[$key]) || isset($seen[$key]))) $blocked[]=$i+1;
+            } elseif (($key!==null && (isset($known[$key]) || isset($seen[$key]))) || ($group!==null && isset($groups[$group]))) $blocked[]=$i+1;
             elseif (isset($similar[$near])) $review[]=$i+1;
             if ($key!==null) $seen[$key]=true;
             $similar[$near]=true;
         }
         $amounts=array_column($lines,'amount');
         return ['nombre'=>count($lines),'totalCentimes'=>$amounts?array_sum($amounts):null,
-            'doublonsBloquants'=>$blocked,'lignesDejaProposees'=>$waiting,'ressemblancesAVerifier'=>$review];
+            'doublonsBloquants'=>$blocked,'lignesDejaProposees'=>$waiting,'ressemblancesAVerifier'=>$review]
+            +($kind==='expense'?McpEntries::impact($lines):[]);
     }
 
     private static function similarity(string $kind,array $d): string {

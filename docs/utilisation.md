@@ -529,13 +529,20 @@ L’administrateur peut choisir **Droits du conseil** pour autoriser certains me
 
 Pour examiner un écart, demandez par exemple « Quels mois expliquent le dépassement du poste d’entretien ? Indique les montants et les pages à relire. » Avec les seuls indicateurs, l’assistant peut décomposer le poste par mois. Pour lui permettre de citer une facture ou un avoir, sélectionnez les PDF concernés puis cochez **Expliquer les écarts facture par facture**. Il reçoit alors la date, le type, le montant et les références de page des lignes liées aux versions choisies. Il indique aussi combien de lignes restent hors du détail. Toute modification du choix des PDF demande de reconfirmer cette option.
 
-Avant une saisie, demandez à l’assistant de **simuler l’ajout**. Il peut vérifier le nombre de lignes, leur total et les doublons bloquants sans enregistrer de fiche. Il repère aussi une facture déjà proposée par votre compte dans un autre lot en attente. Une ressemblance mérite une vérification sur pièce. Deux factures distinctes peuvent avoir le même montant et la même date. Si le brouillon change avant l’ajout, refaites la simulation avec les chiffres à jour.
+Avant une saisie, demandez à l’assistant de **simuler l’ajout**. Il peut vérifier le nombre de lignes, leur total et les doublons bloquants sans enregistrer de fiche. Il repère aussi une facture déjà proposée par votre compte dans un autre lot en attente. Une ressemblance mérite une vérification sur pièce. Deux factures distinctes peuvent avoir le même montant et la même date.
 
-Chaque ligne se règle séparément. Vous pouvez lire la synthèse des contrats, soumettre les actions à validation et autoriser la rédaction directe de questions sans les envoyer au syndic. Les accès aux indicateurs et aux PDF restent indépendants. Consultez [l’exemple illustré](wiki/assistants.md).
+**Comment interpréter « Prov. » sur un relevé ?** Vérifiez la rubrique et la page du PDF. Dans les charges, une estimation de consommation est une **Régularisation**. Choisissez **Charge estimée** si elle augmente les charges ou **Estimation créditrice** si elle les réduit. Un appel de fonds collectif relève de **Provision**. Son montant positif reste en dehors du réalisé. Écartez les appels individuels et demandez une vérification au syndic si le libellé reste ambigu.
+
+Une **Ventilation interne** déplace un montant entre deux comptes sans changer le total des charges. Gardez les deux lignes dans le même lot, avec la même date, le même groupe de transfert et des montants opposés. Utilisez un groupe différent pour chaque paire de l’exercice.
+
+Pour les régularisations et les provisions, vérifiez le compte à huit chiffres, le fournisseur et la référence sur la pièce. Écartez les comptes de travaux commençant par 671. Comparez séparément l’effet sur les charges, les provisions et le nombre de paires. Pour proposer ou enregistrer ce lot, l’assistant doit reprendre la révision obtenue lors de la simulation. Si le brouillon change, refaites la simulation.
+
+Chaque fonctionnalité se règle séparément. Vous pouvez lire la synthèse des contrats, soumettre les actions à validation et autoriser la rédaction directe de questions sans les envoyer au syndic. Les accès aux indicateurs et aux PDF restent indépendants. Consultez [l’exemple illustré](wiki/assistants.md).
 
 | Fonctionnalité autorisée en proposition ou en écriture | Ce que l’assistant prépare |
 |---|---|
-| Dépenses et avoirs, budgets | Jusqu’à 25 lignes par lot, avec le PDF autorisé et la page de chaque montant. L’accès aux indicateurs est nécessaire. Les travaux et provisions sont exclus des charges courantes. Les indicateurs se recalculent après enregistrement. |
+| Dépenses et avoirs | Factures, avoirs, régularisations et provisions. Chaque lot comprend de 1 à 25 lignes d’un même PDF autorisé, avec la page de chaque montant. Les indicateurs sont requis. Les sous-totaux et les travaux sont exclus. |
+| Budgets | Jusqu’à 25 lignes par lot, avec la version du budget, le PDF autorisé et la page de chaque montant. Les indicateurs sont requis. |
 | Actions | Tâches à faire, uniquement sur un tableau sans partage actif. Vérifiez le contenu avant de partager le tableau par la suite. |
 | Questions au syndic et points d’AG | Questions privées à relire et points à présenter. Vous gardez la main sur les envois et les décisions. |
 | Contrats | Suivi du prestataire, des dates, du préavis et du renouvellement. |

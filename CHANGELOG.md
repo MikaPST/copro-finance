@@ -1,5 +1,11 @@
 # Historique des livraisons
 
+## Copro Finance 1.4.2
+
+- **Assistants IA** · `ajouter_depenses` accepte les régularisations, les ventilations internes par paire et les appels de fonds collectifs en plus des factures et avoirs. Pour ces nouveaux types, la simulation distingue les charges des provisions et compte les paires. [La proposition ou l’ajout direct exige la révision du brouillon](docs/api.md#simuler-et-vérifier-un-ajout).
+- **Administration → Maintenance** · Sur une installation ZIP compatible, un clic suffit pour installer un correctif. La barre de progression suit les étapes, dont la sauvegarde vérifiée des exercices et pièces. Les tâches planifiées restent facultatives pour le traitement en arrière-plan et l’installation sans intervention.
+- **Notifications** · La première visite authentifiée après 24 h déclenche la vérification pour tous les membres. Les administrateurs peuvent recevoir deux e-mails distincts, à la détection d’une version en mode manuel et après une installation réussie, même automatique.
+
 ## Copro Finance 1.4.1
 
 - **WordPress** · La vérification des jetons utilise une clé publique au format SPKI, y compris avec OpenSSL 1.1.1. Connect 1.5.1 signale les suppressions de compte. Une vérification authentifiée rattrape les départs manqués pendant une interruption.

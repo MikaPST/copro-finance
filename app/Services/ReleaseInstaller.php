@@ -4,9 +4,64 @@ namespace CoproFinance;
 
 use CoproFinance\Connect\GitHubRelease;
 
-/** Réservé à la tâche de l’hébergeur. Aucune extraction globale du ZIP dans le portail. */
+/** Moteur commun à la ligne de commande et au parcours web administrateur. */
 final class ReleaseInstaller {
     public function __construct(private readonly string $root,private readonly GitHubRelease $github) {}
+
+    public static function webIssue(): string {
+        $reason=Installer::prerequisiteError();
+        if ($reason!=='') return $reason;
+        if (!extension_loaded('curl') || !function_exists('curl_init')) return 'Activez cURL pour contacter GitHub.';
+        if (ini_get('opcache.enable') && !ini_get('opcache.validate_timestamps') && !function_exists('opcache_invalidate')) {
+            return 'Le cache PHP ne permet pas de recharger les fichiers.';
+        }
+        foreach (['','/app','/public','/public/assets','/bin'] as $dir) {
+            if (!is_writable(dirname(__DIR__,2).$dir)) return 'Le compte du serveur web ne peut pas modifier le portail.';
+        }
+        return '';
+    }
+
+    private function fetch(string $v,bool $installed,?string $approvedDigest): string {
+        ensure(ConnectPlugin::release($v)!==null,'Version invalide.');
+        $url=GitHubRelease::REPO."/releases/download/v$v/Copro-Finance-$v.zip";
+        $bytes=$this->github->download(false,$url,$installed?$v:null);
+        if (!$installed && $approvedDigest!==null) {
+            ensure(hash_equals($approvedDigest,hash('sha256',$bytes)),
+                'Le paquet a changé depuis la vérification. Vérifiez à nouveau la version.',409,['update'=>'changed']);
+        }
+        return $bytes;
+    }
+
+    private static function cache(Store $s,string $id,bool $installed): string {
+        ensure(preg_match('/\A[a-f0-9]{32}\z/',$id)===1,'Demande invalide.');
+        return $s->root.'/.portal-update-'.$id.($installed?'-base.zip':'-target.zip');
+    }
+
+    /** Un seul téléchargement par requête. Seul le serveur détermine le fichier et sa destination privée. */
+    public function prepare(Store $s,array $job,bool $installed): string {
+        $bytes=$this->fetch($installed?$job['from']:$job['to'],$installed,$job['digest']);
+        $file=self::cache($s,$job['id'],$installed);
+        ensure(!is_link($file) && file_put_contents($file,$bytes,LOCK_EX)===strlen($bytes),
+            'Écriture du paquet impossible.',503,['update'=>'storage']);
+        return hash('sha256',$bytes);
+    }
+
+    public static function discard(Store $s,array $job): void {
+        if (($job['mode']??null)!=='web') return;
+        foreach ([true,false] as $installed) {
+            $file=self::cache($s,$job['id'],$installed);
+            if (is_file($file) && !is_link($file)) unlink($file);
+        }
+    }
+
+    public function installWeb(Store $s,Identity $admin,array $job,?string $backupKey,mixed $gate,callable $progress): void {
+        $admin->administrator();
+        ensure($this->root===dirname(__DIR__,2) && is_resource($gate) && ($job['mode']??null)==='web'
+            && $job['status']==='packagesReady' && $job['from']===Updates::current()
+            && preg_match('/\A[a-f0-9]{64}\z/',$job['digest']??'') && preg_match('/\A[a-f0-9]{64}\z/',$job['baseDigest']??''),
+            'Préparation incomplète.',409);
+        $this->replace($s,$job['from'],$job['to'],$backupKey,false,$job['digest'],$progress,$job,$gate);
+    }
 
     private function inventory(string $path,string $version): array {
         $zip=new \ZipArchive();
@@ -48,17 +103,25 @@ final class ReleaseInstaller {
         $path=$this->root;
         foreach (explode('/',$file) as $part) {
             $path.='/'.$part;
-            ensure(!is_link($path),'Lien symbolique détecté. Mise à jour manuelle requise.');
+            ensure(!is_link($path),'Lien symbolique détecté. Mise à jour manuelle requise.',422,['update'=>'customized']);
         }
         ensure($hash===null ? !file_exists($path) : is_file($path) && hash_file('sha256',$path)===$hash,
-            'Un fichier du portail est absent ou personnalisé. Mise à jour manuelle requise.');
+            'Un fichier du portail est absent ou personnalisé. Mise à jour manuelle requise.',422,['update'=>'customized']);
     }
 
-    public function apply(Store $s,string $from,string $to,?string $backupKey,bool $scheduled): void {
-        ensure(PHP_SAPI==='cli' && !Updates::docker() && !file_exists($this->root.'/.git')
+    public function apply(Store $s,string $from,string $to,?string $backupKey,bool $scheduled,
+        ?string $approvedDigest=null,?callable $progress=null): void {
+        ensure(PHP_SAPI==='cli','Commande réservée à l’hébergeur.',403);
+        $this->replace($s,$from,$to,$backupKey,$scheduled,$approvedDigest,$progress);
+    }
+
+    private function replace(Store $s,string $from,string $to,?string $backupKey,bool $scheduled,
+        ?string $approvedDigest,?callable $progress,?array $web=null,mixed $sharedGate=null): void {
+        ensure(!Updates::docker() && !file_exists($this->root.'/.git')
             && !Environment::get('APP'),'Seule une installation classique du ZIP peut être modifiée.',403);
         ensure(ConnectPlugin::release($from)!==null && ConnectPlugin::release($to)!==null
-            && version_compare($to,$from,'>') && (!$scheduled || Updates::compatible($from,$to)),'Version non applicable.');
+            && version_compare($to,$from,'>') && ((!$scheduled && $approvedDigest===null) || Updates::compatible($from,$to)),
+            'Version non applicable.');
         $marker=$this->root.'/.copro-updating';
         ensure(!file_exists($marker) && !is_link($marker),'Une mise à jour interrompue nécessite une vérification.',409);
         $tmp=$this->root.'/.copro-stage-'.identifier();
@@ -68,16 +131,23 @@ final class ReleaseInstaller {
         $moved=$added=$prepared=[];
         try {
             foreach ([$from,$to] as $v) {
-                $url=GitHubRelease::REPO."/releases/download/v$v/Copro-Finance-$v.zip";
-                $bytes=$this->github->download(false,$url,$v===$from?$from:null);
-                ensure(file_put_contents("$tmp/$v.zip",$bytes)===strlen($bytes),'Écriture du paquet impossible.');
-                unset($bytes);
+                if ($web!==null) {
+                    $cache=self::cache($s,$web['id'],$v===$from);
+                    $expected=$v===$from?$web['baseDigest']:$approvedDigest;
+                    ensure(!is_link($cache) && is_file($cache) && filesize($cache)<=33554432
+                        && copy($cache,"$tmp/$v.zip") && hash_file('sha256',"$tmp/$v.zip")===$expected,
+                        'Le fichier préparé a changé. Vérifiez la version.',409,['update'=>'changed']);
+                } else {
+                    $bytes=$this->fetch($v,$v===$from,$approvedDigest);
+                    ensure(file_put_contents("$tmp/$v.zip",$bytes)===strlen($bytes),'Écriture du paquet impossible.');
+                    unset($bytes);
+                }
             }
             $old=$this->inventory("$tmp/$from.zip",$from);
             $new=$this->inventory("$tmp/$to.zip",$to);
             $schema=static fn(array $files)=>array_filter($files,static fn($name)=>str_starts_with($name,'migrations/'),ARRAY_FILTER_USE_KEY);
             ensure($schema($new)===$schema($old) && $old['app/update.lock']===$new['app/update.lock'],
-                'Cette version demande une migration ou une intervention manuelle.');
+                'Cette version demande une migration ou une intervention manuelle.',422,['update'=>'migration']);
             $zip=new \ZipArchive();
             ensure($zip->open("$tmp/$to.zip",\ZipArchive::RDONLY)===true,'ZIP indisponible.');
             foreach (array_diff_assoc($new,$old) as $name=>$hash) {
@@ -90,10 +160,24 @@ final class ReleaseInstaller {
             $zip->close();
             $zip=null;
             foreach ($old+$new as $name=>$_) $this->inspectPath($name,$old[$name]??null);
-            $gate=fopen($this->root.'/app/update.lock','rb');
-            ensure($gate && flock($gate,LOCK_EX|LOCK_NB),'Portail occupé. Réessayez plus tard.',409);
+            // Le POST conserve le verrou de maintenance CLI pendant toute la conversion.
+            if ($sharedGate!==null) ensure(flock($sharedGate,LOCK_UN),'Portail occupé.',409);
+            $gate=$sharedGate??fopen($this->root.'/app/update.lock','rb');
+            // Laisser finir une requête de suivi sans bloquer les nouveaux lecteurs indéfiniment.
+            $deadline=microtime(true)+($approvedDigest!==null?8:0);
+            while (!$gate || !flock($gate,LOCK_EX|LOCK_NB)) {
+                ensure($gate && microtime(true)<$deadline,'Portail occupé. Réessayez plus tard.',409,['update'=>'occupied']);
+                usleep(100000);
+            }
             ensure(!$scheduled || Updates::info($s)['automatic'],'Mises à jour automatiques suspendues.');
-            Backups::create($s,$backupKey);
+            ensure(!file_exists($marker) && !is_link($marker),'Vérification manuelle nécessaire.',409);
+            if ($web!==null) {
+                if (function_exists('ignore_user_abort')) ignore_user_abort(true);
+                if (function_exists('set_time_limit')) @set_time_limit(300);
+            }
+            if ($progress) $progress('backup');
+            $backup=Backups::create($s,$backupKey);
+            if ($progress) $progress('replacing',$backup['file']);
             $previous=$this->root.'/.copro-previous.zip';
             ensure(!is_link($previous) && rename("$tmp/$from.zip",$previous),'Conservation du paquet précédent impossible.');
             ensure(file_put_contents($marker,$from."\n".$to."\n",LOCK_EX)!==false,'Mode maintenance inaccessible.');
@@ -107,13 +191,23 @@ final class ReleaseInstaller {
                 foreach ($prepared as $name=>$file) {
                     $target=$this->root.'/'.$name;
                     $dir=dirname($target);
-                    ensure(is_dir($dir) || mkdir($dir,0755,true),'Création du dossier impossible.');
+                    if (!is_dir($dir)) {
+                        // Le serveur HTTP doit pouvoir traverser les nouveaux dossiers publics.
+                        $mask=umask(str_starts_with($name,'public/')?0022:0077);
+                        try {ensure(mkdir($dir,0755,true),'Création du dossier impossible.');}
+                        finally {umask($mask);}
+                    }
                     ensure(rename($file,$target),'Installation du fichier impossible.');
                     $added[]=$target;
                 }
                 clearstatcache();
                 foreach ($new as $name=>$hash) {
                     if ($name!=='app/update.lock') $this->inspectPath($name,$hash);
+                }
+                if (function_exists('opcache_invalidate')) {
+                    foreach (array_keys($moved) as $path) {
+                        if (str_ends_with($path,'.php')) @opcache_invalidate($path,true);
+                    }
                 }
                 ensure(unlink($marker),'Sortie du mode maintenance impossible.');
             } catch (\Throwable $e) {
@@ -126,7 +220,7 @@ final class ReleaseInstaller {
             }
         } finally {
             $zip=null;
-            if (is_resource($gate)) fclose($gate);
+            if (is_resource($gate) && $sharedGate===null) fclose($gate);
             if (!$retain) {
                 foreach (array_merge($prepared,array_values($moved),["$tmp/$from.zip","$tmp/$to.zip"]) as $file) {
                     if (is_file($file)) unlink($file);

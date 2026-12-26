@@ -24,7 +24,8 @@ for test in tests/*.mjs; do node "$test"; done
 php bin/package.php
 php tests/package.php
 php tests/updates.php
-python3 tests/compose.py dist/Copro-Finance-1.2.0.zip
+version="$(php -r 'echo require "app/version.php";')"
+python3 tests/compose.py "dist/Copro-Finance-$version.zip"
 ```
 
 Le [workflow de validation](https://github.com/MikaPST/copro-finance/actions/workflows/distributions.yml) vérifie aussi le contenu du dépôt et les empreintes des deux ZIP. Sur Linux amd64, il construit une image, l’exporte et la recharge. Il installe ensuite le portail avec SQLite et MariaDB avec la référence du registre et celle de l’image hors ligne.
@@ -46,7 +47,15 @@ Le [workflow de validation](https://github.com/MikaPST/copro-finance/actions/wor
 
 Sur un compte de test, autorisez les contrats en lecture seule, les actions en proposition et les questions en direct. Laissez les travaux désactivés. Avec `lire_synthese`, vérifiez l’absence de texte libre et de montants. Vérifiez la validation des actions, l’ajout de la question sans envoi et le refus des travaux. Recommencez sur un exercice publié et vérifiez que seule la lecture reste disponible.
 
-Simulez les ajouts avec `verifier_ajout`. Vérifiez les doublons, les conflits de révision et le rejet d’une pièce remplacée. Confirmez que les anciens accès ne donnent aucun droit supplémentaire. Révoquez l’accès de démonstration à la fin de l’essai.
+Simulez les ajouts avec `verifier_ajout`. Vérifiez les doublons, les conflits de révision et le rejet d’une pièce remplacée. Confirmez que les anciens accès ne donnent aucun droit sur une rubrique supplémentaire.
+
+### Contrôler un lot de dépenses
+
+1. Sur un brouillon vide couvrant mars 2041, autorisez les indicateurs, un PDF fictif de trois pages et les propositions de dépenses. Reprenez [les quatre lignes de l’exemple](api.md#ajouter-des-dépenses-ou-des-budgets). Vérifiez la présence d’une page, d’un compte et d’un couple fournisseur et référence distinct pour chaque ligne.
+2. Simulez sans `revisionAttendue`. Vérifiez `nombre` à 4, `totalCentimes` à 42 000, `impactChargesCentimes` à 12 000, `provisionsCentimes` à 30 000 et `pairesTransfert` à 1. Le brouillon et les propositions restent vides.
+3. Vérifiez le refus du lot sans révision à la création ou avec une révision périmée. Testez aussi le refus d’une provision nulle, d’une estimation créditrice positive, d’un compte commençant par 671 sur une régularisation et d’une paire incomplète ou déséquilibrée.
+4. Refaites la simulation du lot correct et transmettez sa révision. Contrôlez les quatre lignes et les pages avant acceptation, puis les 120 € de charges et les 300 € de provisions dans **Dépenses**. Avec `lire_mois`, vérifiez les 120 € du parking avant réaffectation, les −24 € de part garages et les 96 € nets. Vérifiez le refus de réutiliser le même groupe pour une autre paire dans cet exercice.
+5. Recommencez en écriture directe sur un autre brouillon fictif. Vérifiez aussi qu’un lot limité à une facture et un avoir reste accepté sans compte ni révision. Révoquez les accès de démonstration après l’essai.
 
 ## Avant la mise en service
 

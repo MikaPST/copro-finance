@@ -119,11 +119,40 @@
  .admin-banner{padding:15px}
 }
 @media (max-height:650px){.admin-rail{position:static}}
-.release-card .admin-period{justify-content:space-between;flex-wrap:wrap;gap:14px}
-.release-card .admin-line label{display:flex;align-items:center;gap:10px;font-weight:650}
+.release-card .admin-period{justify-content:space-between;flex-wrap:wrap;gap:14px;margin-top:16px}
+.release-card .admin-period>div{flex:1 1 190px}
+#rail [data-release-alert]{background:var(--nav-mint);color:var(--nav-bg);font-weight:700;margin:14px 0 0;justify-content:center}
+#rail [data-release-alert]:hover{background:var(--nav-heading)}
+.release-frequency{font-size:13px;color:var(--muted);margin:10px 0}
+.release-result progress{display:block;width:100%;height:9px;margin:12px 0;accent-color:var(--control-pine);border:0;border-radius:10px;background:var(--card);overflow:hidden}
+.release-result progress::-webkit-progress-bar{background:var(--card)}
+.release-result progress::-webkit-progress-value{background:var(--control-pine);border-radius:10px}
+.release-result progress::-moz-progress-bar{background:var(--control-pine)}
+.release-card [data-release-info]{min-width:0}
+.release-card .admin-line label{display:flex;flex-direction:row;align-items:center;gap:10px;font-weight:650}
+.release-card input[type=checkbox]{flex-shrink:0}
 .release-card details{margin-top:12px}
-.release-card .release-guide{padding:14px 16px;border:1px solid var(--edge);border-radius:12px;margin:12px 0}
-.release-card .release-guide p{margin:12px 0}
-.release-card .release-guide button{max-width:100%;white-space:normal}
+.release-card :is(.release-guide,.release-worker,.release-result){padding:14px 16px;border:1px solid var(--edge);border-radius:12px;margin:12px 0}
+.release-card details p{margin:12px 0}
+.release-card button{max-width:100%;white-space:normal}
+.release-card .release-click>div{flex:1 1 350px}
+.release-card .release-click p{max-width:76ch}
+.release-card .release-result small code{white-space:normal}
+.release-result{background:var(--control-mint);color:var(--control-pine)}
+.release-result.is-warning{background:var(--control-warm);border-color:var(--control-warm-edge);color:var(--control-warm-text)}
+.release-result p,.release-result small{color:inherit}
+.release-result small{display:block;margin-top:6px;overflow-wrap:anywhere}
+.release-worker .actions{justify-content:flex-start;flex-wrap:wrap}
+.release-card [data-release-notice]{color:var(--control-pine);font-weight:600}
+@container (max-width:520px){
+ .release-card .release-click button,.release-worker .actions button,.release-result button{width:100%}
+}
 .release-card details code{display:block;padding:12px;background:var(--soft);border-radius:8px;overflow-wrap:anywhere;margin:10px 0}
 .release-card [role=status]:empty{display:none}
+.release-mail{margin:18px 0 0;padding:14px 16px;min-width:0;border:1px solid var(--edge);border-radius:12px}
+.release-mail legend{padding:0 6px;font-weight:700}
+.release-mail>p{margin:0 0 12px}
+.release-mail>div{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:12px}
+.release-card .release-mail label{display:flex;flex-direction:row;align-items:flex-start;justify-content:flex-start;gap:10px;padding:12px;border-radius:10px;background:var(--soft);cursor:pointer}
+.release-mail input{margin-top:2px}
+.release-mail small{display:block;font-weight:400;margin-top:4px;line-height:1.45}

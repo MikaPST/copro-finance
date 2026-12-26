@@ -203,12 +203,16 @@ final class McpReadTools {
             $d=$r['data'];
             if (!empty($d['file']) && !in_array($d['file'],$d['restrictedFiles']??[],true)) $versions[$r['id']]=$d['file'];
         }
-        $groups=array_fill_keys(['budget','charges','travaux'],['total'=>0,'avecPage'=>0,'sansPage'=>0]);
+        $groups=array_fill_keys(['budget','charges','travaux','provisions'],['total'=>0,'avecPage'=>0,'sansPage'=>0]);
         foreach (['budget','expense'] as $kind) {
             foreach ($records[$kind]??[] as $r) {
                 $d=$r['data'];
-                if (($d['type']??'')==='Provision') continue;
-                $group=$kind==='budget'?'budget':(empty($d['work'])?'charges':'travaux');
+                $group=match(true) {
+                    $kind==='budget'=>'budget',
+                    ($d['type']??'')==='Provision'=>'provisions',
+                    !empty($d['work'])=>'travaux',
+                    default=>'charges',
+                };
                 $groups[$group]['total']++;
                 $linked=false;
                 foreach ($d['references']??[] as $ref) {

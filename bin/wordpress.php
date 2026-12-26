@@ -8,6 +8,7 @@ require dirname(__DIR__).'/app/bootstrap.php';
 try {
     if ($argc===2 && $argv[1]==='sync') {
         $cfg=configuration();
+        $lock=maintenanceLock($cfg['storage']);
         ensure(Access::mode($cfg)==='wordpress_oidc','Portail WordPress requis.');
         $s=new Store($cfg['storage'],database:$cfg['database']??null);
         $client=new OidcClient($cfg['oidc'],$cfg['portal']);

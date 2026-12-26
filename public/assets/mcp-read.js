@@ -124,6 +124,7 @@ function preparation(cfg,year){
   if(direct)request.push(`Écriture directe pour ${direct}. Ajoute uniquement les nouvelles fiches justifiées.`)
   request.push('Simule chaque ajout avec verifier_ajout et reprends revisionAttendue pour l’enregistrement. En cas de conflit, recommence la vérification. Écarte les doublons. Isole les ressemblances et incertitudes pour ma revue. N’invente ni montant, ni référence, ni décision.')
   if(writes(rights.expense)||writes(rights.budget))request.push('Distingue charges courantes et travaux, écarte les sous-totaux et justifie chaque montant par une page de PDF autorisée.')
+  if(writes(rights.expense))request.push('Réserve Provision aux appels de fonds hors réalisé. Pour une estimation du relevé, utilise Régularisation et précise sa nature. Réunis les deux côtés de chaque ventilation interne dans le même lot avec un groupeTransfert unique. Contrôle impactChargesCentimes, provisionsCentimes et pairesTransfert avant l’ajout.')
   if(cfg.kpi&&direct)request.push('Relance le diagnostic et compare les indicateurs avant et après les ajouts.')
   request.push('Termine par les ajouts, les propositions en attente et les points à vérifier. Laisse la validation, les envois et la publication à une personne habilitée.')
  }else request.push('Présente les points à vérifier sans créer de fiche.')
@@ -327,7 +328,7 @@ async function configure(memberId=null){
    for(const option of field.options)option.disabled=writes(option.value)&&!canWrite
    field.parentElement.dataset.mode=field.value
   }
-  find('[data-sources]').textContent=financial?'Dépenses et budgets par lots de 25 lignes maximum, avec un renvoi à la page de chaque montant.':'Pour proposer ou ajouter des dépenses et des budgets, autorisez les KPI et cochez au moins un PDF du brouillon.'
+  find('[data-sources]').textContent=financial?'Lots de 25 lignes maximum avec une page justificative par montant. Le droit « Dépenses et avoirs » couvre aussi les provisions, les régularisations et les transferts équilibrés.':'Pour proposer ou ajouter des dépenses et des budgets, autorisez les KPI et cochez au moins un PDF du brouillon.'
   find('[data-search]').hidden=available<6&&!q
   find('[data-hint]').textContent=!years.length?'Choisissez d’abord un exercice.':!available?'Aucun PDF disponible dans cette sélection.':
    !visible?'Aucun PDF ne correspond à la recherche.':'Cochez les PDF à partager, dans la limite de '+fileLimit+'. Les nouveaux PDF restent privés.'
@@ -340,7 +341,7 @@ async function configure(memberId=null){
   }
   const {payload,problem}=selection()
   find('[data-direct] span').textContent='J’autorise les ajouts sans validation préalable dans les brouillons pour '+namesFor(payload.featureModes,'direct')+'.'+
-   (direct.some(accounting)?' Les montants saisis modifieront immédiatement les indicateurs du brouillon.':'')
+   (direct.some(accounting)?' Les indicateurs du brouillon sont recalculés immédiatement. Les appels de fonds sont exclus du réalisé.':'')
   const limits=find('[data-limits]')
   limits.hidden=!Object.values(payload.featureModes).some(writes)
   limits.textContent='La revue finale, les envois et la publication restent à la charge des personnes habilitées.'+(writes(payload.featureModes.action)?' '+actionHelp:'')
@@ -402,9 +403,18 @@ async function mcpReview(id){
   return `<a href="${esc(href)}" target="_blank" rel="noopener">Ouvrir le PDF · p. ${esc(ref.page)}</a>`
  }
  const lines=item.data.lines
- const content=lines?`<strong>${esc(item.data.title)} · ${esc(money(lines.reduce((sum,r)=>sum+r.amount,0)))}</strong>
+ const expenseLines=lines&&item.kind==='expense'
+ const sumWhere=accept=>lines.reduce((sum,r)=>sum+(accept(r)?r.amount:0),0)
+ const totals=expenseLines?[
+  'Charges courantes · '+money(sumWhere(r=>r.type!=='Provision')),
+  lines.some(r=>r.type==='Provision')?'Provisions hors réalisé · '+money(sumWhere(r=>r.type==='Provision')):'',
+  lines.some(r=>r.transferGroup)?'Transferts équilibrés · '+new Set(lines.map(r=>r.transferGroup).filter(Boolean)).size:''
+ ].filter(Boolean):[]
+ const content=lines?`<strong>${esc(item.data.title)}${expenseLines?'':' · '+esc(money(sumWhere(()=>true)))}</strong>
+   ${totals.map(t=>`<div>${esc(t)}</div>`).join('')}
    <ul class="mcp-entries">${lines.map(r=>`<li><div><strong>${esc(r.category)}</strong>
-    <small>${esc([date(r.date),r.version||r.type,r.supplier,r.reference,r.accountCode].filter(Boolean).join(' · '))}</small>
+    <small>${esc([date(r.date),r.version||r.type,r.nature,r.supplier,r.reference,r.accountCode].filter(Boolean).join(' · '))}</small>
+    ${r.transferGroup?`<small>Groupe · ${esc(r.transferGroup)}${r.garageShare?' · Part des garages':''}</small>`:''}
     ${source(r)}</div><b>${esc(money(r.amount))}</b></li>`).join('')}</ul>`:
    `<dl class="mcp-review">${Object.entries(fields).filter(([k])=>item.data[k]!=null).map(([k,label])=>`<dt>${label}</dt><dd>${esc(value(k,item.data[k]))}</dd>`).join('')}</dl>${source(item.data)}`
  modal('Examiner la proposition',`<div class="mcp-panel mcp-read-panel">

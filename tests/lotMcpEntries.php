@@ -298,4 +298,176 @@ namespace CoproFinance;
     $decision($pending[0]);
     ok($summary($mixed,'expense',$first)['nombre']===$counts['expense']+1 && !McpDrafts::pending($admin,[]),
         'une seule dépense après validation avec le droit rétabli');
+
+    // L'appel de fonds est une fiche privée. Seules les écritures de charges alimentent le réalisé.
+    $provision=['type'=>'Provision','compte'=>'70100000','reference'=>'APPEL-1','poste'=>'Appels de fonds','montantCentimes'=>11000]+$invoice;
+    $regular=['type'=>'Régularisation','nature'=>'Charge','compte'=>'60201500','reference'=>'REG-1',
+        'poste'=>'Électricité du parking','montantCentimes'=>4000]+$invoice;
+    $estimate=['nature'=>'Charge estimée','reference'=>'REG-2','poste'=>'Eau','compte'=>'60100000','montantCentimes'=>350]+$regular;
+    $estimateCredit=['nature'=>'Estimation créditrice','reference'=>'REG-3','montantCentimes'=>-175]+$estimate;
+    $adjustment=['nature'=>'Régularisation créditrice','reference'=>'REG-4','montantCentimes'=>-75]+$estimate;
+    $out=['nature'=>'Ventilation interne','groupeTransfert'=>'vent-test-01','reference'=>'VENT-1','montantCentimes'=>-850]+$regular;
+    $in=['compte'=>'60203000','reference'=>'VENT-2','poste'=>'Électricité garages','montantCentimes'=>850,'page'=>2]+$out;
+    $rows=[['reference'=>'FAC-TEST','montantCentimes'=>1000]+$invoice,$in,$provision,$regular,$estimate,
+        $estimateCredit,$adjustment,$out,['reference'=>'AV-TEST','montantCentimes'=>-200]+$credit];
+    $proposal=['requete'=>'charges-et-appels','lignes'=>$rows]+$source;
+    $propose=fn($args)=>$call($mixed,'ajouter_depenses',$args)['structuredContent'];
+    $before=$call($mixed,'diagnostiquer_exercice',$year)['structuredContent'];
+    $count=fn()=>$summary($mixed,'expense',$first)['nombre'];
+    $initialCount=$count();
+    $revision=['revisionAttendue'=>$before['exercice']['rev']];
+    rejects(422,fn()=>$call($onlyKpi,'ajouter_depenses',$revision+$proposal),'les indicateurs seuls ne permettent aucune régularisation');
+    $direct=$byFeature(['expense'=>'direct'],['grant'=>$onlyKpi['settings']['grant'],'kpi'=>true,'documents'=>[$d1],'confirmDirect'=>true]);
+    $directSource=['document'=>$code($direct)]+$year;
+    $sendDirect=fn($args)=>$call($direct,'ajouter_depenses',$args+$directSource)['structuredContent'];
+    $inspect=fn($rows)=>$simulate('ajouter_depenses',['lignes'=>$rows]+$proposal);
+    $schema=array_column(McpTools::catalog($s,$mixedCtx),'inputSchema','name')['ajouter_depenses'];
+    $items=$schema['properties']->lignes['items'];
+    ok(!array_diff(['Facture','Avoir','Provision','Régularisation'],$items['properties']['type']['enum'])
+        && !array_diff(array_column([$regular,$estimate,$estimateCredit,$adjustment,$out],'nature'),$items['properties']['nature']['enum'])
+        && isset($items['properties']['groupeTransfert']) && !$items['additionalProperties']
+        && !array_intersect(['nature','compte','groupeTransfert'],$items['required']) && !in_array('revisionAttendue',$schema['required'],true),
+        'catalogue des types et traitements, compatible avec les factures et avoirs sans compte ni révision');
+    foreach ([$provision,$regular] as $entry) {
+        foreach (['compte','fournisseur','reference'] as $field)
+            rejects(422,fn()=>$inspect([array_diff_key($entry,[$field=>1])]),$entry['type'].' sans '.$field);
+        foreach (['6020150','602015000','60201A00',60201500] as $account)
+            rejects(422,fn()=>$inspect([['compte'=>$account]+$entry]),$entry['type'].' avec compte invalide');
+        rejects(422,fn()=>$sendDirect(['requete'=>'sans-revision','lignes'=>[$entry]]),$entry['type'].' sans révision à la création');
+    }
+    foreach ([$invoice,$credit,$provision] as $entry)
+        rejects(422,fn()=>$inspect([['nature'=>'Charge']+$entry]),'nature interdite sur '.$entry['type']);
+    foreach ([$invoice,$credit,$provision,$regular] as $entry)
+        rejects(422,fn()=>$inspect([['groupeTransfert'=>'vent-test-01']+$entry]),'groupe hors ventilation sur '.$entry['type']);
+    foreach ([$invoice,$credit,$provision,$regular] as $entry) {
+        rejects(422,fn()=>$inspect([['compte'=>'67100100']+$entry]),$entry['type'].' sur compte de travaux');
+        rejects(422,fn()=>$inspect([['poste'=>'671 · Travaux']+$entry]),$entry['type'].' sur poste de travaux');
+    }
+    foreach ([$provision,$regular,$estimate,$estimateCredit,$adjustment] as $entry)
+        foreach ([0,-$entry['montantCentimes']] as $amount)
+            rejects(422,fn()=>$inspect([['montantCentimes'=>$amount]+$entry]),'montant nul ou signe inversé · '.($entry['nature']??$entry['type']));
+    rejects(422,fn()=>$inspect([array_diff_key($regular,['nature'=>1])]),'régularisation sans traitement comptable');
+    rejects(422,fn()=>$inspect([['nature'=>'Autre']+$regular]),'traitement comptable inconnu');
+    foreach (['garageShare'=>true,'transferGroup'=>'vent-test-01','work'=>'test','matched'=>true,'share'=>true] as $field=>$value)
+        rejects(422,fn()=>$inspect([[$field=>$value]+$out,$in]),'champ interne interdit · '.$field);
+    $otherOut=['groupeTransfert'=>'vent-test-02','reference'=>'VENT-3','montantCentimes'=>-310]+$out;
+    $otherIn=['groupeTransfert'=>'vent-test-02','reference'=>'VENT-4','montantCentimes'=>310,'compte'=>'60200000']+$in;
+    $invalidPairs=[
+        'groupe absent'=>[array_diff_key($out,['groupeTransfert'=>1]),array_diff_key($in,['groupeTransfert'=>1])],
+        'ligne isolée'=>[$out],
+        'groupes distincts'=>[$out,['groupeTransfert'=>'vent-test-02']+$in],
+        'même compte'=>[$out,['compte'=>$out['compte']]+$in],
+        'dates différentes'=>[$out,['date'=>'2041-11-19']+$in],
+        'montants nuls'=>[['montantCentimes'=>0]+$out,['montantCentimes'=>0]+$in],
+        'écart d’un centime'=>[$out,['montantCentimes'=>851]+$in],
+        'même signe'=>[$out,['montantCentimes'=>-850]+$in],
+        'trois lignes équilibrées'=>[$out,['montantCentimes'=>540]+$in,['groupeTransfert'=>'vent-test-01']+$otherIn],
+        'solde global nul mais groupes déséquilibrés'=>[$out,['montantCentimes'=>310]+$in,$otherOut,['montantCentimes'=>850]+$otherIn],
+    ];
+    foreach ($invalidPairs as $label=>$pair) {
+        rejects(422,fn()=>$inspect($pair),'simulation de ventilation · '.$label);
+        rejects(422,fn()=>$sendDirect(['requete'=>'lot-invalide','lignes'=>[$provision,...$pair]]+$revision),'lot direct indivisible · '.$label);
+    }
+    foreach (['',42,"vent\ntest",str_repeat('x',81)] as $group)
+        rejects(422,fn()=>$inspect([['groupeTransfert'=>$group]+$out,['groupeTransfert'=>$group]+$in]),'identifiant de ventilation invalide');
+    $balanced=$inspect([$otherIn,$out,$otherOut,$in]);
+    ok($balanced['recevable'] && $balanced['pairesTransfert']===2 && $balanced['impactChargesCentimes']===0
+        && $balanced['provisionsCentimes']===0,'deux ventilations entrelacées contrôlées par groupe');
+    $check=$inspect($rows);
+    ok($check['recevable'] && $check['mode']==='propose' && $check['revisionAttendue']===$revision['revisionAttendue']
+        && $check['totalCentimes']===15900 && $check['impactChargesCentimes']===4900 && $check['provisionsCentimes']===11000
+        && $check['pairesTransfert']===1 && !McpDrafts::pending($admin,[]),'simulation du lot mixte, montant brut et effet sur le réalisé');
+    rejects(422,fn()=>$propose($proposal),'révision obligatoire même si la première ligne reste une facture');
+    foreach ([null,true,(string)$revision['revisionAttendue']] as $invalidRevision)
+        rejects(422,fn()=>$propose(['revisionAttendue'=>$invalidRevision]+$proposal),'révision attendue entière pour le lot mixte');
+    rejects(403,fn()=>$propose(['document'=>$directSource['document']]+$revision+$proposal),'pièce liée à une autre clé');
+
+    $funds=['requete'=>'appel-direct','lignes'=>[['reference'=>'APPEL-2']+$provision]]+$directSource;
+    $check=$call($direct,'verifier_ajout',['outil'=>'ajouter_depenses','arguments'=>$funds])['structuredContent'];
+    ok($check['recevable'] && $check['impactChargesCentimes']===0 && $check['provisionsCentimes']===11000
+        && $check['pairesTransfert']===0,'appel de fonds seul sans effet sur les charges');
+    $funds+=['revisionAttendue'=>$check['revisionAttendue']];
+    ok($sendDirect($funds)['etat']==='applied' && $sendDirect($funds)['dejaRecue'],'appel direct idempotent avec la révision initiale');
+    $diagnose=fn()=>$call($direct,'diagnostiquer_exercice',$year)['structuredContent'];
+    $afterFunds=$diagnose();
+    $coverage=$before['justificatifs'];
+    ++$coverage['lignes']['provisions']['avecPage'];
+    ++$coverage['lignes']['provisions']['total'];
+    ok($afterFunds['indicateurs']===$before['indicateurs'] && $afterFunds['justificatifs']===$coverage
+        && $count()===$initialCount+1,'provision enregistrée une seule fois, hors KPI et couverture des charges');
+    rejects(409,fn()=>$propose($revision+$proposal),'révision obsolète après ajout d’une provision');
+    $proposal+=['revisionAttendue'=>$inspect($rows)['revisionAttendue']];
+    $result=$propose($proposal);
+    ok($result['etat']==='pending' && $result['nombre']===9 && $propose($proposal)['dejaRecue']
+        && $inspect($rows)['lignesDejaProposees']===range(1,9),'un seul lot en attente, toutes les lignes protégées contre les doublons');
+    $modified=$rows;
+    $modified[3]['nature']='Charge estimée';
+    rejects(409,fn()=>$propose(['lignes'=>$modified]+$proposal),'même requête avec une nature modifiée');
+    $pending=McpDrafts::pending($admin,[]);
+    ok(count($pending)===1 && $diagnose()['indicateurs']===$before['indicateurs'],'aucune régularisation avant décision');
+    rejects(403,fn()=>$s->tx(fn()=>McpDrafts::decide($member,$cfg,['id'=>$pending[0]['id'],'confirm'=>true,'accept'=>true])),
+        'le conseiller ne peut pas valider son lot');
+    $removePdf(1);
+    rejects(403,fn()=>$decision($pending[0]),'retrait du PDF avant décision sur la ventilation');
+    $removePdf(0);
+    $setPolicy($changed);
+    rejects(403,fn()=>$decision($pending[0]),'changement de droits avant décision sur la ventilation');
+    $setPolicy($saved);
+    $decision($pending[0]);
+    rejects(409,fn()=>$decision($pending[0]),'une seule décision sur le lot mixte');
+    $after=$diagnose();
+    $kpi=$after['indicateurs'];
+    ok($propose($proposal)['etat']==='applied' && !McpDrafts::pending($admin,[]) && $count()===$initialCount+10
+        && $kpi['depenses']===$before['indicateurs']['depenses']+4900 && $kpi['ecritures']===$before['indicateurs']['ecritures']+8
+        && $after['controles']['postes']['concordant'] && $after['controles']['mois']['concordant']
+        && $after['justificatifs']['lignes']['charges']['avecPage']===$before['justificatifs']['lignes']['charges']['avecPage']+8,
+        'réalisé du lot validé conforme à la simulation, hors provisions et sans double compte');
+    ok($after['justificatifs']['lignes']['provisions']['avecPage']===$afterFunds['justificatifs']['lignes']['provisions']['avecPage']+1,
+        'lien de la provision contrôlé séparément des charges courantes');
+    ok($kpi['parkingAvant']===4000 && $kpi['partGarages']===-850 && $kpi['parkingNet']===3150 && $kpi['electriciteResidence']===4000,
+        'réaffectation du parking vers les garages sans variation de l’électricité de la résidence');
+    $entries=fn()=>array_column(array_column($admin->view($first)['records']['expense'],'data'),null,'reference');
+    $stored=$entries();
+    ok($stored['VENT-1']['garageShare'] && !$stored['VENT-2']['garageShare'] && !empty($stored['VENT-1']['transferGroup'])
+        && $stored['VENT-1']['transferGroup']===$stored['VENT-2']['transferGroup'] && !isset($stored['APPEL-1']['nature']),
+        'groupe conservé et marquage automatique de la seule ligne négative du compte parking');
+    foreach ($rows as $item) {
+        $entry=$stored[$item['reference']];
+        ok($entry['type']===$item['type'] && ($entry['nature']??null)===($item['nature']??null)
+            && ($entry['accountCode']??null)===($item['compte']??null) && $entry['amount']===$item['montantCentimes']
+            && !$entry['share'] && $entry['references'][0]===['document'=>$d1['id'],'page'=>$item['page'],'file'=>$d1['file']],
+            'écriture privée, signée en centimes et liée à la page autorisée · '.$item['reference']);
+    }
+    $reuse=['requete'=>'groupe-reutilise','lignes'=>[['groupeTransfert'=>'vent-test-01']+$otherOut,['groupeTransfert'=>'vent-test-01']+$otherIn]]+$directSource;
+    $check=$call($direct,'verifier_ajout',['outil'=>'ajouter_depenses','arguments'=>$reuse])['structuredContent'];
+    ok(!$check['recevable'] && $check['doublonsBloquants']===[1,2],'groupe déjà utilisé malgré deux références inédites');
+    rejects(409,fn()=>$sendDirect(['revisionAttendue'=>$check['revisionAttendue']]+$reuse),'réutilisation du groupe dans le même exercice');
+
+    $refusal=['requete'=>'ventilation-refusee','revisionAttendue'=>$after['exercice']['rev'],'lignes'=>[$otherOut,$otherIn]]+$source;
+    $propose($refusal);
+    $pending=McpDrafts::pending($admin,[]);
+    $s->tx(fn()=>McpDrafts::decide($admin,$cfg,['id'=>$pending[0]['id'],'confirm'=>true,'accept'=>false]));
+    ok($propose($refusal)['etat']==='rejected' && !McpDrafts::pending($admin,[]) && $diagnose()['indicateurs']===$kpi,
+        'le refus vaut pour les deux lignes, même après renvoi de la proposition');
+    $transfer=['requete'=>'autre-ventilation','revisionAttendue'=>$after['exercice']['rev']];
+    rejects(409,fn()=>$sendDirect(['lignes'=>[$otherOut,['reference'=>'VENT-2']+$otherIn]]+$transfer),'doublon sur la deuxième ligne de ventilation');
+    ok($diagnose()['exercice']['rev']===$transfer['revisionAttendue'] && !isset($entries()['VENT-3']),'aucune demi-ventilation après conflit');
+
+    // Deux personnes retiennent le même groupe avant que l'administrateur ne statue.
+    $propose(['requete'=>'ventilation-concurrente','lignes'=>[['reference'=>'VENT-5']+$otherOut,['reference'=>'VENT-6']+$otherIn]]+$transfer+$source);
+    $pending=McpDrafts::pending($admin,[]);
+    $transfer+=['lignes'=>[$otherOut,$otherIn]];
+    $check=$simulate('ajouter_depenses',$transfer+$source);
+    ok(!$check['recevable'] && $check['lignesDejaProposees']===[1,2] && $check['doublonsBloquants']===[1,2],
+        'le groupe d’une proposition du même membre bloque les deux lignes, même avec des références différentes');
+    rejects(409,fn()=>$propose($transfer+$source),'réutilisation du groupe dans une seconde proposition');
+    $check=$call($direct,'verifier_ajout',['outil'=>'ajouter_depenses','arguments'=>$transfer+$directSource])['structuredContent'];
+    ok($check['recevable'] && !$check['lignesDejaProposees'],'les groupes en attente d’une autre clé restent privés');
+    $sendDirect($transfer);
+    rejects(409,fn()=>$decision($pending[0]),'groupe utilisé par un autre compte entre proposition et décision');
+    $stored=$entries();
+    ok(!isset($stored['VENT-5']) && !isset($stored['VENT-6']) && $count()===$initialCount+12
+        && count(McpDrafts::pending($admin,[]))===1,'la proposition en conflit reste en attente sans écriture partielle');
+    ok(!$stored['VENT-3']['garageShare'] && $diagnose()['indicateurs']['partGarages']===-850,
+        'une autre destination du compte parking ne crée pas de part garages');
 })($root);

@@ -21,6 +21,7 @@ try {
     ensure(is_array($lot),'Objet JSON attendu');
     $cfg=is_file(Installer::path())?configuration():null;
     $database=$cfg && $cfg['storage']===$root?($cfg['database']??null):null;
+    $lock=maintenanceLock($root);
     $portal=new Portal(new Store($root,database:$database),new Identity((int)$actor,['administrator']));
     echo encode(AnnualImport::run($portal,$lot,$folder,$token)),PHP_EOL;
 } catch (\Throwable $e) {
