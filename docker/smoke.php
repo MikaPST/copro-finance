@@ -3,9 +3,14 @@ declare(strict_types=1);
 // Vérification explicite. Exécuter dans le service web uniquement.
 if (PHP_SAPI!=='cli') exit(1);
 require __DIR__.'/health.php';
-require_once dirname(__DIR__).'/app/Services/Smtp.php';
-\CoproFinance\Smtp::loadMailer([]);
-healthCheck(class_exists(\PHPMailer\PHPMailer\SMTP::class),'Transport SMTP fourni');
+// Avant l’installation, la sonde de santé n’a pas encore chargé le portail.
+try {
+    require_once dirname(__DIR__).'/app/bootstrap.php';
+    \CoproFinance\Smtp::loadMailer([]);
+    healthCheck(class_exists(\PHPMailer\PHPMailer\SMTP::class),'Transport SMTP fourni');
+} catch (Throwable) {
+    healthCheck(false,'Chargement du transport SMTP fourni');
+}
 healthCheck(!is_writable(__DIR__.'/../public/index.php'),'Code en lecture seule');
 healthCheck(!is_writable(__DIR__.'/../public'),'Racine publique en lecture seule');
 healthCheck(!is_readable('/run/secrets/root'),'Isolation du compte SQL de maintenance');
