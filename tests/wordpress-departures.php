@@ -12,6 +12,7 @@ if ($driver!==false) {
         && $installed['storage']===realpath(Environment::get('STORAGE'))
         && $installed['database']['driver']===$driver,'Conteneur de recette attendu.');
     $s=new Store($installed['storage'],database:$installed['database']);
+    new LocalAccounts($s); // Rattacher la base des comptes dans ce nouveau processus SQLite.
     ensure(array_column($s->all('SELECT email FROM accounts.users'),'email')===['admin@example.test']
         && array_column($s->all('SELECT id FROM exercises'),'id')===['2040-2041']
         && !$s->one('SELECT id FROM oidc_accounts LIMIT 1') && !$s->one('SELECT id FROM records LIMIT 1'),
