@@ -66,6 +66,8 @@ Le choix **WordPress** utilise exclusivement **Copro Finance Connect**. Il assur
 
 Le partage des fiches personnelles du carnet avec des comptes WordPress nécessite **Connect 1.5.0** ou ultérieur. Le portail vérifie les profils auprès du connecteur sans lui transmettre les coordonnées. Si la vérification est indisponible, la diffusion des fiches personnelles aux groupes est suspendue.
 
+À partir du portail 1.4.1, installez **Connect 1.5.1** pour synchroniser les [départs de membres](wiki/acces.md#départ-dun-membre-wordpress). Vérifiez d’abord les exclusions, qui entraînent la suppression des fiches personnelles concernées. Après remplacement de l’extension active, connectez-vous et ouvrez le carnet.
+
 **À partir de Connect 1.3.0**, ouvrez **Extensions → Extensions installées → Copro Finance Connect**. Cliquez sur **Activer les mises à jour auto** si cette option est disponible sur le site. WordPress utilise ses contrôles périodiques et le ZIP standard de la dernière livraison stable du projet. Le connecteur doit rester actif pour enregistrer son service de mise à jour. Pour vérifier manuellement, ouvrez **Tableau de bord → Mises à jour → Vérifier à nouveau**.
 
 **Avec une version plus ancienne**, remplacez l’extension une première fois par le [ZIP officiel](https://github.com/MikaPST/copro-finance/releases/download/v1.4.0/copro-finance-connect.zip) ou par le ZIP du portail à jour. Conservez une sauvegarde de WordPress. Le remplacement en place préserve les options de liaison déjà enregistrées. Les adresses préremplies d’un ZIP personnalisé ne sont pas redistribuées.

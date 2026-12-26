@@ -1,5 +1,12 @@
 # Historique des livraisons
 
+## Copro Finance 1.4.1
+
+- **WordPress** · La vérification des jetons utilise une clé publique au format SPKI, y compris avec OpenSSL 1.1.1. Connect 1.5.1 signale les suppressions de compte. Une vérification authentifiée rattrape les départs manqués pendant une interruption.
+- **Carnet** · Les membres du conseil et les administrateurs peuvent préciser leur fonction sur leur fiche. La recherche porte aussi sur cette fonction. Une exclusion du portail retire désormais la fiche personnelle et les accès associés.
+- **Apparence** · Les logos PNG transparents s’affichent directement sur la couleur du thème. Le bouton de copie du code iframe est espacé du champ.
+- **Installation classique** · Le passage depuis une distribution 1.4.0 intacte conserve le schéma 021. Consultez les [instructions de mise à jour](docs/releases/1.4.1.md).
+
 ## Copro Finance 1.4.0
 
 - Le carnet de la résidence propose des fiches personnelles avec des destinataires au choix. Les administrateurs peuvent consulter, corriger ou supprimer toutes les fiches. Les fiches du syndic sont visibles par tous les profils connectés. Le syndic peut consulter les fiches des artisans et professionnels que gèrent le conseil et les administrateurs.

@@ -12,6 +12,10 @@ Le type `syndic` est visible par tous les profils connectés. Le type `professio
 
 Avec Connect 1.5.0, l’appel serveur authentifié `membership` accepte `purpose=contacts` et `accounts`, au plus 64 couples d’identifiant WordPress et de sujet déjà connus. Il renvoie uniquement le sujet, le profil et la révision d’autorisation des comptes encore valides. Une absence de réponse exploitable suspend le partage personnel. Les coordonnées restent dans le portail.
 
+Avec Connect 1.5.1, `purpose=departures` reprend ces couples et ajoute un `challenge` aléatoire de 64 caractères hexadécimaux. Le portail vérifie le défi retourné et la liste `retired` avant tout retrait. Une réponse vide, périmée ou étrangère au lot ne constitue jamais une preuve de départ.
+
+Le point d’entrée serveur `POST /?action=wordpressDeparture` accepte uniquement une notification JSON authentifiée de la liaison configurée. Le corps contient `time`, `wp_id` et `sub`. Le portail contrôle la signature de la requête, sa fraîcheur et le couple identifiant et sujet pour cette installation. Il répond 204 même si le départ avait déjà été traité. Les fiches et les coordonnées ne transitent pas par ce canal.
+
 ## Accès au portail
 
 Point d’entrée `/?v=1&exercise=2040-2041&action=state`. Exercice fictif. La page racine charge une coque sans données métier. Pour les anciennes routes read, save et pdf, v reste facultatif. En pratique utiliser l’exercice explicite des années renvoyées. Une action inconnue est refusée. Le serveur choisit une seule source d’identité selon sa configuration privée.

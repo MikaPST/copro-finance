@@ -156,6 +156,7 @@
 .task-sync::before { content:''; width:8px; height:8px; border-radius:50%; background:currentColor; }
 .task-embed h3 strong { min-width:0; }
 .task-embed-code { resize:vertical; width:100%; min-height:115px; font:13px/1.5 monospace; overflow-wrap:anywhere; }
+.task-embed .task-copy-embed { margin-top:12px; }
 .task-live p { overflow-wrap:anywhere; }
 .task-guest.task-embedded { padding:8px; }
 .task-embedded .task-public { margin:0 auto 10px; }

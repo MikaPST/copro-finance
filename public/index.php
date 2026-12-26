@@ -50,6 +50,11 @@ try {
     if ($financeAction==='mcp') CoproFinance\McpServer::serve($financeConfig,$financeBearer);
     Access::localOrigin($financeConfig);
     $financeStore=new Store($financeConfig['storage'],database:$financeConfig['database']??null);
+    if ($financeMode==='wordpress_oidc' && $financeAction==='wordpressDeparture') {
+        CoproFinance\WordPressDepartures::receive($financeStore,$financeConfig);
+        http_response_code(204);
+        exit;
+    }
     $financeAccounts=$financeMode==='local'?new LocalAccounts($financeStore):null;
     $financeAuth=$financeAccounts?new LocalAuth($financeStore,$financeAccounts):new CoproFinance\OidcAuth($financeStore);
     $financeUser=$financeAuth->current($financeConfig,$financeAction);

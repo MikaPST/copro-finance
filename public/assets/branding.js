@@ -165,7 +165,7 @@ export function brandingCard(){
      <label>Nom de la résidence<input name="residence" autocomplete="off" required placeholder="${esc(defaultResidence)}"></label>
      <div class="brand-file">
       <label data-brand-drop>
-       ${icon('upload')}<span><b>Choisir un logo</b><small>ou déposer un PNG ou JPEG</small></span>
+       ${icon('upload')}<span><b>Choisir un logo</b><small>Déposez un PNG ou un JPEG. La transparence des PNG est conservée.</small></span>
        <input type="file" name="logo" accept="image/png,image/jpeg" aria-label="Choisir un logo">
       </label>
       <button type="button" data-brand-remove aria-label="Retirer le logo" hidden>${icon('trash')} Retirer</button>

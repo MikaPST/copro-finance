@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Copro Finance Connect
  * Description: Relie un portail Copro Finance à WordPress par OpenID Connect. Autorisations individuelles ou par rôle et exclusions par compte.
- * Version: 1.5.0
+ * Version: 1.5.1
  * Requires at least: 6.4
  * Requires PHP: 8.2
  * License: GPL v2 or later
@@ -16,6 +16,7 @@ defined('ABSPATH') || exit;
 
 require_once __DIR__.'/includes/Link.php';
 require_once __DIR__.'/includes/Access.php';
+require_once __DIR__.'/includes/Departures.php';
 require_once __DIR__.'/includes/Grants.php';
 require_once __DIR__.'/includes/Provider.php';
 require_once __DIR__.'/includes/RoleDirectory.php';
@@ -43,6 +44,11 @@ register_deactivation_hook(__FILE__, static function (): void {
 });
 
 add_action('copro_finance_connect_cleanup', [Grants::class, 'cleanup']);
+add_action('delete_user', [Departures::class, 'remember'], 5, 1);
+add_action('wpmu_delete_user', [Departures::class, 'remember'], 5, 1);
+add_action('deleted_user', [Departures::class, 'deleted'], 10, 1);
+add_action('make_spam_user', [Departures::class, 'suspended'], 10, 1);
+add_action('profile_update', [Departures::class, 'suspended'], 10, 1);
 add_filter('option_default_role', [Access::class, 'defaultRole']);
 foreach (['add', 'update', 'delete'] as $event) {
     add_action($event.'_option_users_can_register', [RoleDirectory::class, 'registrationChanged'], 10, $event === 'update' ? 2 : 0);

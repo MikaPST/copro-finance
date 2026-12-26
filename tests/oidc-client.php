@@ -39,6 +39,13 @@ function curl_getinfo(object $handle,int $option): mixed {
     return match ($option) {CURLINFO_RESPONSE_CODE=>$handle->status,CURLINFO_CONTENT_TYPE=>$handle->mime};
 }
 
+// Les lecteurs PEM stricts attendent SubjectPublicKeyInfo. Vérifier le format
+// fourni au lecteur de PHP avant toute conversion par la bibliothèque locale.
+function openssl_pkey_get_public(string $pem): \OpenSSLAsymmetricKey|false {
+    $GLOBALS['publicPem']=$pem;
+    return \openssl_pkey_get_public($pem);
+}
+
 $count=0;
 function check(bool $valid,string $label): void {
     if (!$valid) throw new \RuntimeException($label);
@@ -157,6 +164,7 @@ check(str_starts_with($url,$base.'authorize&') && $query===['copro_finance'=>'au
 check(!str_contains($url,$verifier) && !str_contains($url,$config['client_secret']),'Aucun secret dans la redirection');
 $before=time();
 $result=$exchange();
+check($publicPem===openssl_pkey_get_details($private)['key'],'Clé publique au format SPKI identique à celle du fournisseur');
 check($result['expires']>=$before+1800 && $result['expires']<=time()+1800 && $result===['profile'=>$profile,
     'token'=>$token,'expires'=>$result['expires']],'Signature, échéance absolue et profil sans courriel');
 check($mcp()===$admin+['version'=>$version] && $remind()===$admin+['email'=>$email],

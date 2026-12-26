@@ -186,6 +186,30 @@ class OidcClient {
         return $bindings;
     }
 
+    /** Un lot borné et lié à une demande fraîche. Une absence dans l'annuaire n'est pas une suppression. */
+    public function departures(#[\SensitiveParameter] array $subjects): array {
+        ensure($subjects && count($subjects)<=64,self::UNAVAILABLE,502);
+        $pairs=[];
+        foreach ($subjects as $id=>$sub) {
+            ensure(is_int($id) && $id>0 && $id<Identity::LOCAL_MIN && self::hex($sub,32),self::UNAVAILABLE,502);
+            $pairs[]=$id.':'.$sub;
+        }
+        $challenge=bin2hex(random_bytes(32));
+        $data=$this->request('membership',$this->basic(),[
+            'purpose'=>'departures','accounts'=>implode(',',$pairs),'challenge'=>$challenge,
+        ]);
+        $list=$data['retired']??null;
+        ensure(($data['challenge']??null)===$challenge && is_array($list) && array_is_list($list)
+            && count($list)<=count($subjects),self::UNAVAILABLE,502);
+        $result=[];
+        foreach ($list as $sub) {
+            $id=array_search($sub,$subjects,true);
+            ensure($id!==false && !isset($result[$id]),self::UNAVAILABLE,502);
+            $result[$id]=$sub;
+        }
+        return $result;
+    }
+
     public function membership(int $wpId,#[\SensitiveParameter] string $sub,string $purpose): array {
         ensure($wpId>0 && $wpId<Identity::LOCAL_MIN && self::hex($sub,32)
             && in_array($purpose,['mcp','mcp_council','reminder'],true),self::DENIED,403);
@@ -272,11 +296,16 @@ class OidcClient {
             && ($jwk['e']??null)==='AQAB',self::INVALID,401);
         $n=self::bytes($jwk['n']??null);
         ensure(in_array(strlen($n),[256,384,512],true) && ord($n[0])>=128 && (ord($n[-1])&1)===1,self::INVALID,401);
-        // Encodage DER RSAPublicKey (PKCS #1) pour OpenSSL. Module positif et exposant 65537.
+        // Module positif et exposant 65537. Les tailles admises ci-dessus utilisent
+        // toutes deux octets de longueur DER pour le module et les trois conteneurs.
         $integers="\x02\x82".pack('n',strlen($n)+1)."\x00".$n."\x02\x03\x01\x00\x01";
-        $der="\x30\x82".pack('n',strlen($integers)).$integers;
-        $key=@openssl_pkey_get_public("-----BEGIN RSA PUBLIC KEY-----\n".chunk_split(base64_encode($der),64,"\n")
-            ."-----END RSA PUBLIC KEY-----\n");
+        $rsa="\x30\x82".pack('n',strlen($integers)).$integers;
+        // PEM_read_bio_PUBKEY attend SubjectPublicKeyInfo, y compris sur OpenSSL 1.1.
+        $algorithm=hex2bin('300d06092a864886f70d0101010500'); // rsaEncryption et NULL
+        $spki=$algorithm."\x03\x82".pack('n',strlen($rsa)+1)."\x00".$rsa;
+        $der="\x30\x82".pack('n',strlen($spki)).$spki;
+        $key=@openssl_pkey_get_public("-----BEGIN PUBLIC KEY-----\n".chunk_split(base64_encode($der),64,"\n")
+            ."-----END PUBLIC KEY-----\n");
         ensure($key!==false,self::INVALID,401);
         return $key;
     }

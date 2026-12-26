@@ -33,6 +33,10 @@ Chaque groupe sélectionné reçoit l’ensemble des coordonnées saisies. Les m
 
 ![Carnet de contacts avec cinq fiches fictives](../captures/portail/contacts.png)
 
+### Préciser sa fonction au conseil
+
+Dans **Contacts → Ma fiche**, les membres du conseil syndical et les administrateurs peuvent renseigner **Fonction au conseil syndical**. Le texte est libre et facultatif, par exemple « Présidente », « Vice-président » ou « Suivi des travaux ». Il s’affiche et se recherche avec la fiche, dans les limites du partage choisi. Il ne donne aucun droit. Lors d’un changement de profil, l’ancienne fonction et les autorisations de partage sont retirées.
+
 ## Ajouter une agence ou un artisan
 
 Dans **Contacts → Ajouter un contact**, le conseil et les administrateurs choisissent **Syndic** ou **Artisan / Professionnel**. Renseignez le cabinet ou l’entreprise, la fonction ou le métier et les coordonnées professionnelles. Créer une fiche ne crée aucun compte de connexion.
@@ -53,6 +57,14 @@ Le carnet suit le compte de la personne d’un exercice à l’autre. Avec WordP
 Quand un membre entre au conseil ou en sort, changez son rôle dans WordPress en conservant le même compte. Connect invalide son ancienne autorisation. À la prochaine consultation, la fiche disparaît des groupes de partage. Elle reste accessible aux administrateurs avec la mention **Profil à confirmer**. La prochaine connexion applique la règle du nouveau rôle, conserve les coordonnées et remet le partage à zéro. La personne peut ouvrir **Ma fiche** pour choisir ses nouveaux destinataires. Un rôle sans règle ou des profils incompatibles demandent une intervention de l’administrateur.
 
 Le partage des fiches personnelles avec WordPress demande **Copro Finance Connect 1.5.0** ou ultérieur. Dans WordPress, utilisez **Extensions → Ajouter une extension → Téléverser une extension**, choisissez le nouveau ZIP puis confirmez **Remplacer l’extension actuelle**. Conservez la liaison existante.
+
+## Départ d’un membre WordPress
+
+Utilisez le portail 1.4.1 ou ultérieur avec Connect 1.5.1 ou ultérieur. **Si la personne quitte la résidence**, supprimez son compte dans WordPress. Pour lui retirer uniquement l’accès au portail, utilisez **Gérer les accès WordPress → Comptes → Exclure**. Ces deux opérations entraînent la suppression de sa fiche personnelle et de ses accès dans le portail. Une réadmission repart avec une fiche vierge.
+
+Le portail supprime les sessions, les préférences, les rappels, les relectures PDF en cours, les accès MCP et les délégations correspondantes. Les écritures et les décisions du conseil sont conservées. Les mentions d’auteur du compte dans les journaux deviennent « Ancien membre ». Les anciennes sauvegardes, fichiers PDF et textes saisis librement restent à examiner séparément.
+
+**Si la liaison était interrompue**, ouvrez le carnet après reconnexion pour lancer le rattrapage. Une vérification a aussi lieu lors de l’utilisation du portail. Pour une résidence peu active, vous pouvez programmer `php bin/wordpress.php sync` dans le dossier privé. En cas d’indisponibilité de WordPress, réessayez après rétablissement de la liaison. Une erreur réseau ne vaut jamais confirmation de départ.
 
 ## Créer un accès local
 

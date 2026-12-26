@@ -15,8 +15,12 @@ final class Contacts {
     /** Ne jamais transférer un consentement d'un mandat à l'autre. */
     public static function withdraw(Store $s,int $id,?string $role): void {
         if ($s->hasTable('portal_contacts')) {
-            $s->run('UPDATE portal_contacts SET kind=?,share_council=0,share_owners=0,share_syndic=0,binding=NULL,rev=rev+1 WHERE account_id=?',
-                [self::profileKind($role),$id]);
+            $row=$s->one('SELECT details FROM portal_contacts WHERE account_id=?',[$id]);
+            if (!$row) return;
+            $details=decode($row['details']);
+            unset($details['position']);
+            $s->run('UPDATE portal_contacts SET kind=?,details=?,share_council=0,share_owners=0,share_syndic=0,binding=NULL,rev=rev+1 WHERE account_id=?',
+                [self::profileKind($role),encode($details),$id]);
         }
     }
 
@@ -94,6 +98,9 @@ final class Contacts {
                 if ($mine && $kind!==$out['personalKind']) $current=false;
             }
             $item=['kind'=>$mine?$out['personalKind']:$kind,'details'=>decode($row['details'])];
+            if ($account!==null && (!self::council($item['kind']) || $item['kind']!==$row['kind'])) {
+                unset($item['details']['position']);
+            }
             if ($mine || $u->admin || ($account===null && $u->edit)) {
                 $item+=['id'=>$row['id'],'rev'=>(int)$row['rev'],'share'=>[]];
                 if (!$mine && $account!==null) $item['member']=true;
@@ -107,13 +114,20 @@ final class Contacts {
         return $out;
     }
 
-    private static function details(mixed $input,bool $personal): array {
+    private static function council(string $kind): bool {
+        return in_array($kind,['council','admin'],true);
+    }
+
+    private static function details(mixed $input,bool $personal,string $kind): array {
         $fields=['firstName'=>120,'lastName'=>120,'mobile'=>32,'phone'=>32,'email'=>254];
         if (!$personal) $fields+=['company'=>180,'position'=>120];
+        elseif (self::council($kind)) $fields['position']=120;
         ensure(is_array($input) && !array_diff_key($input,$fields),'Champs de contact inconnus.');
         $data=[];
         foreach ($fields as $key=>$max) {
-            $v=plain($input[$key]??'',$max,false);
+            $position=$personal && $key==='position';
+            $v=plain($input[$key]??'',$position?4*$max:$max,false);
+            if ($position) ensure(mb_strlen($v,'UTF-8')<=$max,'La fonction est limitée à 120 caractères.');
             ensure(!preg_match('/[\p{Cc}\p{Cf}]/u',$v),'Utilisez une seule ligne par champ.');
             $data[$key]=trim($v);
         }
@@ -153,7 +167,6 @@ final class Contacts {
         $allowed=$u->edit?self::AUDIENCES:['council','syndic'];
         ensure(is_array($share) && array_is_list($share) && count($share)<=count($allowed),'Partage invalide.');
         foreach ($share as $a) ensure(in_array($a,$allowed,true),'Destinataire interdit.',403);
-        $details=$delete?null:self::details($p['details']??null,$personal);
         $binding=null;
         if ($personal && $share && $u->oidc) {
             $binding=$this->bindings(false)[$u->id]['version']??null;
@@ -163,7 +176,10 @@ final class Contacts {
             if ($s->isMaria()) $s->schema();
             else $s->tx(fn()=>$s->schema());
         }
-        return $s->tx(function() use ($s,$u,$id,$kind,$rev,$personal,$member,$delete,$details,$share,$binding) {
+        return $s->tx(function() use ($s,$u,$id,$kind,$rev,$personal,$member,$delete,$p,$share,$binding) {
+            if ($personal && $u->oidc) {
+                ensure($s->one('SELECT 1 FROM oidc_accounts WHERE id=? AND issuer=?',[$u->id,$this->issuer])!==null,self::PRIVATE,403);
+            }
             if ($id!=='') {
                 $row=$s->one('SELECT account_id,kind,rev FROM portal_contacts WHERE id=?',[$id]);
                 ensure($row && match(true) {
@@ -180,6 +196,7 @@ final class Contacts {
             if ($delete) {
                 $s->run('DELETE FROM portal_contacts WHERE id=?',[$id]);
             } else {
+                $details=self::details($p['details']??null,$personal,$kind);
                 $args=[$kind,encode($details),(int)in_array('council',$share,true),
                     (int)in_array('owners',$share,true),(int)in_array('syndic',$share,true),$binding,$id];
                 if ($rev===0) {

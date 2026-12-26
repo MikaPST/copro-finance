@@ -48,6 +48,16 @@ Planifiez l’arrêt des écritures. Lisez les [notes de version](../../CHANGELO
 
 ### Portail classique
 
+**Une commande depuis le dossier public** · Sauvegardez l’installation et vérifiez les notes GitHub. Si vous avez installé le portail avec la commande Linux du README, exécutez ceci depuis la racine publique du domaine. Le lien `index.php` permet de retrouver le répertoire privé sans recopier son chemin.
+
+```bash
+(p=$(realpath ./index.php) && cd "$(dirname "$p")/.." && php bin/update.php --apply)
+```
+
+Vous pouvez aussi lancer `php bin/update.php --check` puis `php bin/update.php --apply` directement depuis le répertoire privé. Après l’installation, actualisez la page et vérifiez la version dans **Administration → Maintenance**. Si un fichier est personnalisé, gardez sa copie et utilisez la procédure manuelle.
+
+**Depuis 1.4.0** · La 1.4.1 conserve le schéma 021. Mettez aussi à jour Connect en 1.5.1 pour le [nettoyage des comptes WordPress](acces.md#départ-dun-membre-wordpress). Remplacez le ZIP du connecteur en place, en gardant la liaison active.
+
 **Passage de la série 1.3 à la 1.4.0** · La migration 021 ajoute le carnet de contacts. Le programme de mise à jour automatique refuse les changements de schéma. Pendant la maintenance, conservez une copie privée de la base complète, des comptes, du stockage, de la configuration et des secrets. Extrayez le [ZIP 1.4.0](https://github.com/MikaPST/copro-finance/releases/download/v1.4.0/Copro-Finance-1.4.0.zip) dans un nouveau dossier. Rattachez la configuration et le stockage existants. Depuis le nouveau dossier, avec le compte du portail, lancez ces deux commandes.
 
 ```sh

@@ -122,5 +122,8 @@
 .release-card .admin-period{justify-content:space-between;flex-wrap:wrap;gap:14px}
 .release-card .admin-line label{display:flex;align-items:center;gap:10px;font-weight:650}
 .release-card details{margin-top:12px}
+.release-card .release-guide{padding:14px 16px;border:1px solid var(--edge);border-radius:12px;margin:12px 0}
+.release-card .release-guide p{margin:12px 0}
+.release-card .release-guide button{max-width:100%;white-space:normal}
 .release-card details code{display:block;padding:12px;background:var(--soft);border-radius:8px;overflow-wrap:anywhere;margin:10px 0}
 .release-card [role=status]:empty{display:none}

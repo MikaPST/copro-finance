@@ -44,7 +44,7 @@ foreach ([...$templates,'docs/import-annuel.md','bin/annual-import.php','bin/imp
           'public/assets/task-carry.js','public/assets/task-carry.css','public/assets/task-public.js',
           'public/assets/receipt-image.js','public/assets/native-statement.js','public/assets/statement-review.js','public/assets/intake-period.js',
           'public/index.php','public/.htaccess','app/Http/Api.php','config/example.php','migrations/003.sql','migrations/004.sql',
-          'app/Auth/Access.php','app/Auth/LocalAccounts.php','app/Auth/LocalAuth.php',
+          'app/Auth/Access.php','app/Auth/LocalAccounts.php','app/Auth/LocalAuth.php','app/Auth/WordPressDepartures.php',
           'app/Auth/SessionPolicy.php','app/Auth/OidcAuth.php','app/Auth/OidcFlow.php','app/Auth/OidcClient.php','app/Services/ConnectPlugin.php',
           'migrations/015.sql','migrations/mariadb/015.sql',
           'migrations/016.sql','migrations/mariadb/016.sql','public/assets/redaction-memory.js',

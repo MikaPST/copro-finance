@@ -88,6 +88,9 @@ final class Access {
                 throw new \RuntimeException('Réactivation refusée.');
             }
         }
+        // Une levée d'exclusion ne réattribue jamais la fiche et les droits supprimés,
+        // même si le portail était hors ligne pendant toute l'exclusion.
+        if (self::subject($id)) self::replaceSubject($id);
         if (!delete_user_meta($id, $key, $client) || self::excluded($id, $client)) {
             throw new \RuntimeException('Réactivation non confirmée.');
         }
@@ -123,7 +126,7 @@ final class Access {
     }
 
     private static function grant(int $id, string $client, string $role, ?string $rule = null): void {
-        // Attribué une seule fois à ce compte, conservé en cas de retrait ou de nouvelle liaison.
+        // Stable lors d'un changement de rôle ou de liaison. Renouvelé après une exclusion.
         // La suppression du compte WordPress efface ses métadonnées, même si son numéro est réutilisé.
         $key = self::meta('subject');
         if (get_user_meta($id, $key, true) === '') add_user_meta($id, $key, bin2hex(random_bytes(16)), true);
@@ -136,7 +139,14 @@ final class Access {
         }
     }
 
-    private static function subject(int $id): ?string {
+    public static function replaceSubject(int $id): void {
+        $new = bin2hex(random_bytes(16));
+        if (!update_user_meta($id, self::meta('subject'), $new) || self::subject($id) !== $new) {
+            throw new \RuntimeException('Renouvellement de l’identité impossible.');
+        }
+    }
+
+    public static function subject(int $id): ?string {
         $subject = get_user_meta($id, self::meta('subject'), true);
         return is_string($subject) && preg_match('/\A[0-9a-f]{32}\z/', $subject) ? $subject : null;
     }

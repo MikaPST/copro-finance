@@ -36,6 +36,14 @@ Suivez le [guide de liaison](installation.md#copro-finance-connect). Copro Finan
 
 Seuls `local` et `wordpress_oidc` sont admis. Le portail utilise ses propres sessions et rejette une configuration absente ou inconnue. WordPress gère l’authentification de ses membres, y compris les éventuels facteurs supplémentaires.
 
+### Retrait du compte et conservation des écritures
+
+Avec Connect 1.5.1, une suppression WordPress confirmée déclenche une notification HTTPS authentifiée par HMAC. Sa clé dédiée, dérivée lors d’un échange authentifié, est chiffrée côté WordPress. Le contrôle lie les deux sites, le client et le corps de la requête, avec cinq minutes de tolérance. La révocation dans le portail vise uniquement le compte lié à cet émetteur, cet identifiant et ce sujet.
+
+Le rattrapage authentifié couvre les départs antérieurs, les exclusions explicites dans Connect, les indicateurs natifs de suspension reconnus et les retraits confirmés d’un sous-site. Une déconnexion, une erreur de lecture ou un changement de rôle ne déclenchent pas le nettoyage. Une suspension propre à une extension tierce peut nécessiter une exclusion explicite.
+
+Le traitement transactionnel préserve les montants, leurs statuts de contrôle et les publications. Les documents, les textes libres et les anciennes sauvegardes peuvent toujours contenir des noms. Le [guide des accès](wiki/acces.md#départ-dun-membre-wordpress) précise la portée du retrait.
+
 ## Matrice effective
 
 | Capacité | Administrateur | Conseil | Copropriétaire | Syndic |

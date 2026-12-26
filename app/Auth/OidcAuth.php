@@ -221,6 +221,7 @@ final class OidcAuth {
                         $this->discard();
                         self::page('','Liaison rétablie. Reconnectez-vous puis vérifiez les rôles et les exclusions dans Administration.');
                     }
+                    WordPressDepartures::refresh($this->s,$client,$settings['issuer'],true,$grant['profile']['wp_id']);
                     try {$this->register($settings,$grant);}
                     catch (\Throwable $e) {self::revoke($client,$grant);throw $e;}
                     $location='/';
@@ -242,6 +243,10 @@ final class OidcAuth {
         }
         try {
             [$account,$profile]=$this->session($client,$settings,$action,$post);
+            if (in_array($action,['','state','contacts','syndicInbox','wordpressAccess','reopenAccess','mcpReadSettings'],true)) {
+                WordPressDepartures::refresh($this->s,$client,$settings['issuer'],$action==='contacts');
+                ensure($this->s->one('SELECT id FROM oidc_accounts WHERE id=?',[$account])!==null,'Compte retiré',401);
+            }
             return new Identity($account,[$profile['copro_role']],$profile['name'],oidc:true,
                 oidcVersion:$profile['version']??null);
         } catch (Problem $e) {
@@ -250,7 +255,12 @@ final class OidcAuth {
                 http_response_code(503);
                 self::page('Impossible de vérifier vos droits auprès de WordPress. Réessayez dans quelques instants.');
             }
-            if ($cookie!=='') $this->discard();
+            if ($cookie!=='') {
+                $linked=$this->s->one('SELECT a.wp_id FROM oidc_sessions s JOIN oidc_accounts a ON s.account=a.id
+                    WHERE digest=? AND a.issuer=?',[hash('sha256',$cookie),$settings['issuer']]);
+                $this->discard();
+                if ($linked) WordPressDepartures::refresh($this->s,$client,$settings['issuer'],true,(int)$linked['wp_id']);
+            }
             ensure($action==='' && !$post,'Session expirée ou accès modifié. Reconnectez-vous.',401);
             self::page('', $cookie!==''?'La session a expiré ou vos droits ont changé.':'');
         }

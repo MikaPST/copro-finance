@@ -28,7 +28,7 @@ export function contactsPage(syndic=false){
   <div class="ct-alert" role="status"></div>
   <div class="ct-toolbar" hidden>
    <div class="ct-filters" role="group" aria-label="Filtrer par type de contact"></div>
-   <div class="ct-tools"><label class="ct-search">${icon('search')}<input type="search" autocomplete="off" placeholder="Nom, entreprise, métier…" aria-label="Rechercher un contact"></label>
+   <div class="ct-tools"><label class="ct-search">${icon('search')}<input type="search" autocomplete="off" placeholder="Nom, fonction, entreprise…" aria-label="Rechercher un contact"></label>
     <button type="button" data-ct="refresh" title="Actualiser le carnet" aria-label="Actualiser le carnet">${icon('refresh')}</button></div>
   </div>
   <div class="ct-list" aria-live="polite"><p>Ouverture du carnet…</p></div>
@@ -59,9 +59,9 @@ function card(item,index){
  </article>`
 }
 
-function field(d,key,label,required=false,type='text',limit=120){
+function field(d,key,label,required=false,type='text',limit=120,placeholder=''){
  return `<label class="ct-${key}">${label}${required?' *':''}
- <input name="${key}" type="${type}" value="${esc(d[key])}" maxlength="${limit}" ${required?'required':''} autocomplete="off"></label>`
+ <input name="${key}" type="${type}" value="${esc(d[key])}" maxlength="${limit}" ${placeholder?'placeholder="'+esc(placeholder)+'"':''} ${required?'required':''} autocomplete="off"></label>`
 }
 
 function clearOnClose(){
@@ -85,6 +85,7 @@ function edit(data,contact,personal,reload){
   <div class="ct-fields">
   ${personal?'':field(d,'company','Cabinet ou entreprise',true,'text',180)+field(d,'position','Fonction ou métier')}
   ${field(d,'firstName','Prénom',personal)}${field(d,'lastName','Nom',personal)}
+  ${personal&&['admin','council'].includes(kind)?field(d,'position','Fonction au conseil syndical (facultatif)',false,'text',120,'Ex. Président, vice-présidente, secrétaire…'):''}
   </div>
   <h3>${managed?'Coordonnées du membre':personal?'Mes coordonnées':'Coordonnées professionnelles'}</h3>
   <p>Indiquez au moins un numéro ou une adresse e-mail.</p>

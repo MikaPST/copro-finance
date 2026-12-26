@@ -60,7 +60,8 @@ body:has([data-contacts]) :is(#year,#sync){display:none}
 .ct-form p{margin:0 0 8px;color:var(--muted);font-size:13px}
 .ct-kind{flex-wrap:wrap;margin-bottom:12px}
 .ct-fields{display:grid;gap:10px 14px;grid-template-columns:repeat(2,minmax(0,1fr))}
-.ct-fields .ct-email{grid-column:1/-1}
+.ct-fields .ct-email,.ct-admin .ct-position,.ct-council .ct-position{grid-column:1/-1}
+.ct-admin .ct-identity p,.ct-council .ct-identity p{font-weight:600;color:var(--ink);overflow-wrap:anywhere}
 .ct-fields label{margin:0;display:grid;gap:5px;align-content:end}
 .ct-fields input{margin:0}
 .ct-choice{display:flex;flex-wrap:wrap;gap:8px;padding:0;border:0;margin:0 0 14px;min-width:0}

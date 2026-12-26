@@ -121,9 +121,13 @@ check(byKind($staff,'council')[0]['id']===$mine['id'],'Changement de mandat visi
 $promoted=new Contacts(new Portal($s,LocalAccounts::identity($accounts->user(Identity::LOCAL_MIN+1))));
 $now=$promoted->listing()['mine'];
 check($now['kind']==='council' && $now['id']===$mine['id'] && !$now['share'],'Promotion locale sans transfert de partage');
-$promoted->save(editRef($now)+['share'=>['owners']]+$person);
+$mandate=['details'=>['position'=>'Vice-présidente']+$person['details']]+$person;
+$promoted->save(editRef($now)+['share'=>['owners']]+$mandate);
+check($promoted->listing()['mine']['details']['position']==='Vice-présidente','Fonction du conseil conservée');
+refused(fn()=>$b->save($mandate),422);
 $update(ProfileIds::OWNER);
 check($a->listing()['mine']['kind']==='owner' && !$a->listing()['mine']['share'],'Retour copropriétaire');
+check(!isset($a->listing()['mine']['details']['position']),'Fin de mandat sans ancienne fonction');
 $a->save(editRef($a->listing()['mine'])+['share'=>['syndic']]+$person);
 $update(ProfileIds::OWNER,false);
 check(byKind($staff,'inactive')[0]['id']===$mine['id'],'Désactivation locale et maintien pour administration');

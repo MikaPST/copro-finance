@@ -35,7 +35,7 @@
 :root[data-brand] #crumb{min-width:0;white-space:pre-wrap;line-height:1.35}
 :root[data-brand] :is(.brand img,.mobile-logo,.print-brand img,.brand-sample img){object-fit:contain}
 :root[data-brand] :is(.brand img,.mobile-logo,.print-brand img,.brand-sample img)[src^="data:"]{
- background-color:#fff;padding:3px;border-radius:8px
+ background:transparent;padding:0;border-radius:0
 }
 :root[data-brand] .login-location{overflow-wrap:anywhere}
 :root[data-brand] .print-brand img{flex:none}

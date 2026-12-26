@@ -148,6 +148,9 @@ final class Provider {
         if (!preg_match('/\A([a-zA-Z0-9]{16,80}):([a-zA-Z0-9]{48,128})\z/', $credentials, $parts)
             || !hash_equals($settings['client_id'], $parts[1])
             || !hash_equals($settings['secret_hash'], Link::digest($parts[2]))) throw $failure;
+        try { Departures::prepare($settings, $parts[2]); } catch (\Throwable) {
+            // Le contrôle par lots reste disponible même sans enregistrement de la clé de notification.
+        }
     }
 
     private static function authorize(array $params, array $settings): Reply {
@@ -265,10 +268,12 @@ final class Provider {
 
     /** Vérification ciblée de comptes déjà liés par le portail. Aucune recherche par nom ou adresse. */
     private static function membership(array $params, array $settings): Reply {
-        if (($params['purpose'] ?? '') === 'contacts') {
+        $departure = ($params['purpose'] ?? '') === 'departures';
+        if ($departure || ($params['purpose'] ?? '') === 'contacts') {
             // Le client authentifié doit déjà connaître chaque couple identifiant / sujet.
             // Ni annuaire, ni coordonnées, ni création de droit à la consultation du carnet.
-            if (count($params) !== 2 || !isset($params['accounts'])) throw new ProtocolError();
+            if (count($params) !== ($departure ? 3 : 2) || !isset($params['accounts'])
+                || ($departure && !preg_match(self::HEX, $params['challenge'] ?? ''))) throw new ProtocolError();
             $pairs = explode(',', $params['accounts']);
             if (count($pairs) > 64) throw new ProtocolError();
             $subjects = [];
@@ -276,6 +281,13 @@ final class Provider {
                 if (!preg_match('/\A([1-9][0-9]{0,11}):([a-f0-9]{32})\z/', $pair, $m)
                     || isset($subjects[$m[1]])) throw new ProtocolError();
                 $subjects[(int)$m[1]] = $m[2];
+            }
+            if ($departure) {
+                $retired = [];
+                foreach ($subjects as $id => $subject) {
+                    if (Departures::retired($id, $subject, $settings['client_id'])) $retired[] = $subject;
+                }
+                return new Reply(body: ['retired'=>$retired, 'challenge'=>$params['challenge']]);
             }
             $bindings = [];
             foreach ($subjects as $id => $subject) {

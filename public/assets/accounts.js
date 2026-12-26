@@ -602,7 +602,7 @@ async function wordpressAccess(initial='roles'){
    `<h3>${exclude?'Exclure ce compte du portail ?':'Lever l’exclusion du portail ?'}</h3>
    <div class="wp-intro"><b>${esc(member.name)} · #${esc(member.id)}</b>
     <p>${esc(member.roles.map(label).join(' · ')||'Sans rôle')}</p></div>
-   <p>${exclude?'L’accès à Copro Finance sera refusé dès la prochaine vérification, même si le rôle change. Le compte WordPress reste intact.':
+   <p>${exclude?'L’accès sera révoqué. Avec Connect 1.5.1 ou ultérieur, la fiche personnelle, les partages et les brouillons de relecture de cette personne seront définitivement supprimés. Son compte WordPress reste intact.':
     'Le compte devra se reconnecter. Son accès dépendra de ses droits individuels et des règles en vigueur.'}</p>`}
    <div class="wp-actions"><button type="button" data-back>Retour</button>
     <button type="button" class="${exclude?'wp-exclude':'button-confirm'}" data-apply>${action}</button></div>`

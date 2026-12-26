@@ -45,7 +45,7 @@ function updatesCard(){
  return `<article class="release-card" data-releases>
   <div class="admin-flex">
    <span class="admin-icon">${icon('history')}</span>
-   <div><h2>Mises à jour</h2><p>Versions stables de Copro Finance sur GitHub.</p></div>
+   <div><h2>Mises à jour</h2><p>Versions stables du <a href="https://github.com/MikaPST/copro-finance/releases" target="_blank" rel="noopener noreferrer">dépôt GitHub de Copro Finance ↗</a></p></div>
    <button type="button" class="button-confirm" data-release-check>Vérifier maintenant</button>
   </div>
   <div data-release-info></div>
@@ -69,6 +69,14 @@ function setupUpdates(root){
    </div>
    ${d.docker?`<div class="admin-line"><p>Les mises à jour se font sur l’hôte Docker. Les volumes et la configuration sont conservés.</p>
     <a href="${project}/blob/main/docs/docker.md" target="_blank" rel="noopener noreferrer">Mettre à jour l’image ↗</a></div>`:`
+    <details class="release-guide" ${d.available?'open':''}>
+     <summary>Préparer la mise à jour</summary>
+     <p>Consultez les notes de version et conservez une sauvegarde privée. Dans le terminal de l’hébergeur, placez-vous dans le dossier public du portail, à côté de son fichier <b>index.php</b>.</p>
+     <code data-release-command>(p=$(realpath ./index.php) &amp;&amp; cd "$(dirname "$p")/.." &amp;&amp; php bin/update.php --apply)</code>
+     <button type="button" data-release-copy>${icon('document')} Copier la commande</button>
+     <p>La commande Linux vérifie la dernière version stable sur GitHub et ses empreintes, puis installe la mise à jour si les fichiers et la base sont compatibles. Actualisez le portail pour vérifier la version.</p>
+     <a href="${project}/blob/main/docs/wiki/maintenance.md" target="_blank" rel="noopener noreferrer">Mise à jour manuelle et dépannage ↗</a>
+    </details>
     <div class="admin-line">
      <label><input type="checkbox" data-release-auto ${d.automatic?'checked':''}> Installer automatiquement les correctifs de la série ${esc(d.current.split('.').slice(0,2).join('.'))}.x</label>
      <span class="admin-tag">${d.automatic?(d.lastRun?'Autorisé':'Tâche à configurer'):'Désactivé'}</span>
@@ -81,6 +89,21 @@ function setupUpdates(root){
     <a href="${project}/blob/main/docs/wiki/maintenance.md" target="_blank" rel="noopener noreferrer">Guide de mise à jour ↗</a>
     </details>`}
    ${S.data.authMode==='wordpress_oidc'?`<div class="admin-line"><p><b>Copro Finance Connect</b> · Dès la version 1.3.0, activez les mises à jour automatiques dans WordPress → Extensions installées. Pour une version antérieure, remplacez le ZIP une première fois sans désactiver l’extension.</p></div>`:''}`
+  const copy=info.querySelector('[data-release-copy]')
+  if(copy)copy.onclick=async()=>{
+   const command=info.querySelector('[data-release-command]')
+   try{
+    await navigator.clipboard.writeText(command.textContent)
+    notice.textContent='Commande copiée. Collez-la dans le terminal de votre hébergement.'
+   }catch{
+    const range=document.createRange()
+    range.selectNodeContents(command)
+    const selection=window.getSelection()
+    selection.removeAllRanges()
+    selection.addRange(range)
+    notice.textContent='Commande sélectionnée. Utilisez la fonction Copier de votre appareil.'
+   }
+  }
   const toggle=info.querySelector('[data-release-auto]')
   if(toggle)toggle.onchange=()=>request('updatesMode',{automatic:toggle.checked})
  }

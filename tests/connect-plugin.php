@@ -219,6 +219,18 @@ foreach (['1','', $contactQuery['accounts'].','.$contactQuery['accounts']] as $i
     check(membership(['accounts'=>$invalid]+$contactQuery)->status===400,'Paire invalide ou dupliquée');
 }
 check(membership(['extra'=>'x']+$contactQuery)->status===400,'Refus des paramètres de contact supplémentaires');
+$departure=['purpose'=>'departures','challenge'=>bin2hex(random_bytes(32))]+$contactQuery;
+check(membership($departure)->body===['retired'=>[],'challenge'=>$departure['challenge']],'Identité active conservée');
+check(membership(['challenge'=>'incorrect']+$departure)->status===400,'Défi indispensable au rattrapage');
+check(membership(['accounts'=>implode(',',array_fill(0,65,$contactQuery['accounts']))]+$departure)->status===400,'Lot trop grand refusé');
+check(membership(['accounts'=>'1:'.$account['sub'].',1:'.$account['sub']]+$departure)->status===400,'Départ en double refusé');
+check(callProvider('membership',$departure)->status===401,'Aucun contrôle de départ sans authentification');
+$connectUsers[1]->user_status=1;
+check(membership($departure)->body['retired']===[$account['sub']],'Suspension reconnue');
+$connectUsers[1]->user_status=0;
+$wpdb->last_error='lecture indisponible';
+check(!\CoproFinance\Connect\Departures::retired(1,str_repeat('f',32),$client),'Échec de lecture sans suppression');
+$wpdb->last_error='';
 check(callProvider('membership', $lookup)->status === 401, 'Authentification du service');
 check(membership($selector + ['purpose' => 'mcp'])->status === 403, 'Ancien portail sans contrôle de version refusé');
 check(membership(['binding' => 'other'] + $lookup)->status === 403, 'Contrat de version inconnu');
@@ -433,7 +445,8 @@ $denyDeleteFor = 2;
 $deleteReply = 'exception';
 foreach (['set_user_role','add_user_role','remove_user_role','remove_user_from_blog','delete_user'] as $hook) {
     $previous = Access::profile(2, $client)['version'];
-    ($connectHooks[$hook][0])(2);
+    check(in_array([Access::class, 'revoke'], $connectHooks[$hook], true), 'Révocation enregistrée sur '.$hook);
+    Access::revoke(2);
     check(Access::blocked(2) && !Access::profile(2, $client), 'Retrait non confirmé par '.$hook);
     $denyDeleteFor = 0;
     Access::allow(2, $client, 'copro_finance_conseil_syndical');

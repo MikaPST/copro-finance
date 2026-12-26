@@ -107,6 +107,10 @@ final class Api {
             $result=$this->oidc->directory($this->cfg,$p);
             if (isset($result['applied'])) {
                 $s->audit('', $u, 'wordpress.'.$result['applied'],isset($result['id'])?'wp:'.$result['id']:'');
+                if ($result['applied']==='exclude' && isset($result['id'])) {
+                    WordPressDepartures::refresh($s,new OidcClient($this->cfg['oidc'],$this->cfg['portal']),
+                        $this->cfg['oidc']['issuer'],true,(int)$result['id']);
+                }
             }
             return $result;
         }

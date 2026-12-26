@@ -100,6 +100,7 @@ final class Link {
         if (self::settings() && !delete_option(self::OPTION)) {
             throw new \RuntimeException('Désactivation impossible.');
         }
+        Departures::clear();
         Grants::clear();
     }
 
