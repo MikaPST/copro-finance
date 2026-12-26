@@ -9,6 +9,7 @@ final class OidcAuth {
     private const FLAGS=['secure'=>true,'httponly'=>true,'samesite'=>'Lax','path'=>'/'];
 
     private ?string $directoryToken=null;
+    private ?array $directoryActor=null;
     private ?string $connectVersion=null;
     private bool $renewable=false;
 
@@ -16,8 +17,9 @@ final class OidcAuth {
     public function connectVersion(): ?string {return $this->connectVersion;}
 
     public function directory(array $cfg,array $request): array {
-        ensure($this->directoryToken!==null,'Accès WordPress refusé.',403);
-        return (new OidcClient($cfg['oidc'],$cfg['portal']))->directory($this->directoryToken,$request,$this->connectVersion);
+        ensure($this->directoryToken!==null && $this->directoryActor!==null,'Accès WordPress refusé.',403);
+        return WordPressAuthority::directory($this->s,new OidcClient($cfg['oidc'],$cfg['portal']),$cfg['oidc']['issuer'],
+            $this->directoryToken,$this->directoryActor,self::nonce('wordpress-review'),$request);
     }
 
     public function __construct(private readonly Store $s) {}
@@ -54,6 +56,7 @@ final class OidcAuth {
         SessionPolicy::prepare($this->s);
         $cookie=bin2hex(random_bytes(32));
         $profile=$grant['profile'];
+        WordPressAuthority::check($this->s,$settings['issuer'],$profile);
         $secret=self::seal($grant,time(),self::key($cookie,$settings['client_secret']));
         $until=min(time()+SessionPolicy::MAX_AGE,$grant['until']??$grant['expires']);
         $this->s->tx(function() use ($profile,$settings,$until,$cookie,$secret) {
@@ -142,6 +145,7 @@ final class OidcAuth {
         } finally {if (is_resource($lock)) fclose($lock);}
         ensure($grant['expires']>time(),'Session expirée',401);
         $profile=$client->profile($grant['token']);
+        WordPressAuthority::check($this->s,$settings['issuer'],$profile);
         ensure(hash_equals($row['subject'],$profile['sub']) && (int)$row['wp_id']===$profile['wp_id']
             && ProfileIds::current($row['role'])===$profile['copro_role'],'Accès modifié',403);
         ensure((int)$row['expires']>time(),'Session expirée',401);
@@ -153,6 +157,7 @@ final class OidcAuth {
         $this->connectVersion=$profile['connectVersion']??null;
         if ($action==='wordpressAccess' && $post && $profile['copro_role']==='administrator') {
             $this->directoryToken=$grant['token'];
+            $this->directoryActor=$profile;
         }
         return [(int)$row['account'],$profile];
     }
@@ -168,11 +173,14 @@ final class OidcAuth {
         $settings=OidcClient::settings($cfg['oidc']??[]);
         $row=$s->one('SELECT wp_id,subject FROM oidc_accounts WHERE id=? AND issuer=?',[$id,$settings['issuer']]);
         ensure($row!==null,'Compte non lié',403);
-        return (new OidcClient($settings,$cfg['portal']))->membership((int)$row['wp_id'],$row['subject'],$purpose);
+        $profile=(new OidcClient($settings,$cfg['portal']))->membership((int)$row['wp_id'],$row['subject'],$purpose);
+        WordPressAuthority::check($s,$settings['issuer'],$profile);
+        return $profile;
     }
 
     public function current(array $cfg,string $action): Identity {
         $this->directoryToken=null;
+        $this->directoryActor=null;
         $this->connectVersion=null;
         $this->renewable=false;
         $portal=Access::localOrigin($cfg);

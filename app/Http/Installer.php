@@ -154,6 +154,7 @@ final class Installer {
         ensure(in_array($mode,Access::MODES,true),
             'Choisissez les comptes locaux ou WordPress avec Copro Finance Connect.',422);
         $flow=null;
+        $identity=null;
         if ($connect || $mode==='wordpress_oidc') {
             try {
                 ensure($secure && $mode==='wordpress_oidc' && ($p['portal']??null)===$portal,
@@ -175,7 +176,7 @@ final class Installer {
                     echo encode(['ok'=>true]+$data);
                     return;
                 }
-                $flow->receipt($settings,$p['csrf'],true);
+                $flow->receipt($settings,$p['csrf'],true,$identity);
             } catch (Problem $e) {
                 throw new Problem($e->getCode(),$e->getMessage(),['field'=>'oidc']);
             }
@@ -197,7 +198,7 @@ final class Installer {
         ensure($lock && flock($lock,LOCK_EX|LOCK_NB),'Une autre installation est en cours.',409);
         try {
             self::fresh();
-            $reply=self::check($p,$portal,$apply);
+            $reply=self::check($p,$portal,$apply,$identity);
             if ($apply) {
                 try {$flow?->clear();} catch (\Throwable) { /* La preuve expire et l’assistant est déjà verrouillé. */ }
                 setcookie($cookie,'',$flags+['expires'=>1]);
@@ -243,7 +244,7 @@ final class Installer {
         ensure(is_int($db['port']),'Port MariaDB incorrect.');
         return $db;
     }
-    private static function check(#[\SensitiveParameter] array $p,string $portal,bool $apply): array {
+    private static function check(#[\SensitiveParameter] array $p,string $portal,bool $apply,?array $identity=null): array {
         ensure(is_string($p['portal']??null) && rtrim($p['portal'],'/')===$portal,'L’adresse doit correspondre au portail actuellement ouvert.');
         $error=self::prerequisiteError();
         ensure($error==='',$error,503);
@@ -279,6 +280,9 @@ final class Installer {
                 $store->installSchema();
             }
             if ($mode==='local') LocalAccounts::installAdmin($store,$p['admin_email'],$p['admin_name'],$p['admin_password']);
+            if ($mode==='wordpress_oidc' && ($identity['authority']??null)==='principal') {
+                WordPressAuthority::install($store,$cfg['oidc']['issuer'],$identity);
+            }
             $store->audit('',null,'installation',$mode.' · '.$db['driver']);
             self::writeOnce($path.'.installed',now()."\n");
             ensure(!file_exists($path) && !is_link($path) && rename($pending,$path),'Configuration non activée. Vérifiez les fichiers privés.',503);

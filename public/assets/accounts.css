@@ -162,7 +162,35 @@
 .wp-list{padding:0 5px;margin:0;list-style:none;overflow-y:auto;max-height:43dvh;scroll-padding:8px}
 .wp-list li{padding:12px 0;border-top:1px solid var(--edge)}
 .wp-grid,.wp-member{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(100px,.6fr) minmax(200px,1fr);align-items:center;gap:10px}
-.wp-member{grid-template-columns:minmax(0,1.3fr) minmax(160px,1fr) 153px}
+.wp-member,.wp-member-labels{display:grid;align-items:center;gap:12px;grid-template-columns:minmax(0,1.2fr) minmax(140px,.92fr) minmax(190px,1fr)}
+.wp-member>.wp-exclude,.wp-member>[data-member]{justify-self:end}
+.wp-assign{min-width:0;display:grid;gap:6px}
+.wp-assign select{font-size:13px;font-weight:550;padding-left:9px;text-overflow:ellipsis}
+.wp-assign [data-transfer]{border:0;background:transparent;color:var(--action);font-size:12px;text-decoration:underline;text-underline-offset:3px;padding:4px;min-height:32px}
+.wp-policy-summary,.wp-proof h3,.wp-proof-methods,.wp-proof-field{display:flex;align-items:center;gap:10px}
+.wp-policy-summary{align-items:flex-start;padding:18px}
+.wp-policy-summary>svg{margin-top:1px}
+.wp-policy-form{display:grid;grid-template-columns:minmax(0,1fr) minmax(200px,32%);gap:12px;align-items:center;margin-top:20px}
+.wp-policy-form p,.wp-proof p,.wp-policy p{font-size:13px;margin:6px 0}
+.wp-policy-form label{margin:0}
+.wp-directory label:has(input[type=checkbox]){gap:9px;justify-content:flex-end;align-items:flex-start;cursor:pointer}
+.wp-directory input[type=checkbox]{width:18px;flex:none;margin:1px 0 0}
+.wp-policy-notify{padding-top:12px;border-top:1px solid var(--edge)}
+.wp-policy button[data-claim]{margin-top:8px}
+.wp-policy .wp-actions{margin-top:18px}
+.wp-proof{border:1px solid var(--edge);background:var(--soft);border-radius:var(--radius-md);padding:16px}
+.wp-proof h3{font-size:15px}
+.wp-proof-methods{gap:6px;margin-block:12px}
+.wp-proof-methods button{min-height:36px;border-color:transparent;background:var(--card);color:var(--muted)}
+.wp-proof-methods [aria-pressed=true]{color:var(--control-pine-text);background:var(--control-pine)}
+.wp-proof [data-download]{margin:4px 0}
+.wp-proof [role=alert]{color:var(--warn)}
+.wp-proof small{display:block;font-size:12px;margin-top:8px}
+.wp-proof-field button{min-width:90px}
+.wp-proof input:not([type=checkbox]),.wp-proof code{font:13px/1.5 ui-monospace,Consolas,monospace}
+.wp-proof code{padding:3px 6px;background:var(--card);color:var(--action);border-radius:5px}
+.wp-proof [data-proof-field]>label{margin-bottom:5px}
+.wp-sensitive>h3:focus{outline:none}
 .wp-list div>small:last-child,.wp-member b+.accounts-state{display:block;width:fit-content;margin-top:3px}
 .wp-heading{font-size:12px;letter-spacing:.03em;font-weight:650;color:var(--muted);padding:10px 5px}
 .wp-lock{font-size:12px;flex-wrap:nowrap}
@@ -185,11 +213,29 @@
 @media(max-width:640px){
  .wp-grid,.wp-grid.wp-subscriber,.wp-member{grid-template-columns:minmax(0,1fr) auto;gap:8px}
  .wp-grid>:last-child,.wp-member>div:nth-child(2){grid-column:1/-1}
- .wp-member>:last-child{grid-column:2;grid-row:1;max-width:122px}
+ .wp-member>:last-child:not(.wp-assign){grid-column:2;grid-row:1;max-width:122px}
+ .wp-member>.wp-assign{grid-column:1/-1}
+ .wp-directory [data-results] .wp-list{max-height:none;overflow:visible}
+ .wp-member>.wp-assign select{min-height:44px}
+ .wp-member>.wp-assign [data-transfer]{min-height:40px}
  .wp-heading{display:none}
  .wp-menu{gap:4px}
  .wp-menu [data-tab]{font-size:12px;padding-inline:8px}
  .wp-menu [data-refresh]{margin-left:auto;min-height:30px}
  .wp-directory .accounts-tools{grid-template-columns:minmax(0,1fr)}
+ .wp-policy-form{grid-template-columns:1fr}
+ .wp-policy button,.wp-sensitive .wp-actions button{width:100%}
+ .wp-policy-summary,.wp-proof{padding:12px}
+ .wp-proof [data-download]{width:100%}
+ .wp-proof [data-download] span{min-width:0}
+ .wp-proof-methods{flex-wrap:wrap}
+ .wp-proof-methods button{flex:1 1 98px;font-size:12px}
+ .wp-proof-field{gap:6px}
+ .wp-proof-field button{min-width:72px;font-size:12px;padding-inline:4px}
+ .wp-menu>div{justify-content:space-between}
  .wp-list{max-height:51dvh}
+}
+@media(max-width:425px){
+ .wp-menu>div{flex:1 1 100%;display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+ .wp-menu button[data-tab=admins]{grid-column:1/-1}
 }

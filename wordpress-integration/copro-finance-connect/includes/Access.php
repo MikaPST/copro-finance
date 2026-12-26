@@ -36,7 +36,7 @@ final class Access {
         return '_copro_finance_connect_'.get_current_blog_id().'_'.$field;
     }
 
-    private static function eligibleUser(int $id): ?object {
+    public static function eligibleUser(int $id): ?object {
         if ($id < 1 || $id >= 1000000000000) return null;
         $user = get_userdata($id);
         if (!$user || $user->ID !== $id || !empty($user->spam) || !empty($user->deleted)
@@ -103,6 +103,8 @@ final class Access {
         $user = self::eligibleUser($id);
         if (!$user) return ['source' => 'unavailable'];
         $grant = get_user_meta($id, self::meta('access'), true);
+        $assigned = Authority::decision($user, $client, $grant);
+        if ($assigned !== null) return $assigned;
         if (is_array($grant) && ($grant['client'] ?? '') === $client && !isset($grant['rule'])) {
             $role = self::directRole($user);
             if (!$role || !is_string($grant['role'] ?? null) || $role !== ProfileIds::current($grant['role']) || !self::subject($id)
@@ -115,7 +117,8 @@ final class Access {
     }
 
     public static function allow(int $id, string $client, string $role): void {
-        if (!self::canManage($id) || self::role($id) !== $role || $client !== (Link::settings()['client_id'] ?? null)) {
+        if (!self::canManage($id) || self::role($id) !== $role || $client !== (Link::settings()['client_id'] ?? null)
+            || ($role === 'administrator' ? ($id !== get_current_user_id() || !Authority::isPrincipal($id)) : !Authority::canEditOrdinary($id))) {
             throw new \RuntimeException('Autorisation refusée.');
         }
         // Ne jamais réutiliser l’ancienne version après un retrait incertain, même lors d’une nouvelle liaison.
@@ -125,18 +128,28 @@ final class Access {
         self::grant($id, $client, $role);
     }
 
-    private static function grant(int $id, string $client, string $role, ?string $rule = null): void {
+    public static function ensureSubject(int $id): string {
         // Stable lors d'un changement de rôle ou de liaison. Renouvelé après une exclusion.
         // La suppression du compte WordPress efface ses métadonnées, même si son numéro est réutilisé.
         $key = self::meta('subject');
         if (get_user_meta($id, $key, true) === '') add_user_meta($id, $key, bin2hex(random_bytes(16)), true);
-        if (!self::subject($id)) throw new \RuntimeException('Identifiant indisponible.');
+        return self::subject($id) ?? throw new \RuntimeException('Identifiant indisponible.');
+    }
+
+    /** Pour les délégations, le droit préparé ne vaut qu’après validation de sa règle dans la liaison. */
+    public static function prepareGrant(int $id, string $client, string $role, ?string $rule): void {
+        self::ensureSubject($id);
         $grant = ['client' => $client, 'role' => $role, 'version' => bin2hex(random_bytes(16))];
         if ($rule !== null) $grant['rule'] = $rule;
         if (!update_user_meta($id, self::meta('access'), $grant)
-            || self::profile($id, $client, $grant['version']) === null) {
+            || get_user_meta($id, self::meta('access'), true) !== $grant) {
             throw new \RuntimeException('Autorisation indisponible.');
         }
+    }
+
+    private static function grant(int $id, string $client, string $role, ?string $rule = null): void {
+        self::prepareGrant($id, $client, $role, $rule);
+        if (self::profile($id, $client) === null) throw new \RuntimeException('Autorisation indisponible.');
     }
 
     public static function replaceSubject(int $id): void {

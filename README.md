@@ -81,7 +81,9 @@ Pour une **première installation**, les commandes ci-dessous choisissent la der
 
 **SQLite suffit pour les deux installations** sur un serveur unique avec disque local. **MariaDB est facultative** et convient aux saisies simultanées fréquentes. [Comparer les deux modes de stockage](docs/stockage.md)
 
-> **Déjà en 1.3.x ?** Le carnet nécessite la migration 021. Sauvegardez vos données et suivez la [mise à niveau du portail](docs/wiki/maintenance.md#mettre-à-jour-une-installation) ou la [procédure Docker](docs/docker.md#mise-à-jour-de-limage). Avec WordPress, remplacez l’extension en place par Connect 1.5.1 en la gardant active.
+> **WordPress en 1.5.0** · Le compte qui crée puis confirme une nouvelle liaison avec Connect 1.6.0 devient administrateur principal. Les autres administrateurs WordPress sont sans accès par défaut. Sur une installation existante, [désignez le titulaire depuis le portail](docs/wiki/acces.md#administrateur-principal).
+
+> **Déjà en 1.3.x ?** Le carnet nécessite la migration 021. Sauvegardez vos données et suivez la [mise à niveau du portail](docs/wiki/maintenance.md#mettre-à-jour-une-installation) ou la [procédure Docker](docs/docker.md#mise-à-jour-de-limage). Avec WordPress, remplacez l’extension en place par Connect 1.6.0 en la gardant active.
 
 ### Installation classique
 
@@ -338,7 +340,7 @@ La résidence peut personnaliser le nom, le logo et les couleurs. Vous utilisez 
 <details>
 <summary>Découvrir le carnet de contacts</summary>
 
-Le [carnet de la résidence](docs/wiki/acces.md#partager-ses-coordonnées) conserve une fiche par personne quand elle change de mandat. Les administrateurs ont accès à toutes les fiches. Chacun choisit les autres destinataires et peut retirer son accord. Tous les profils connectés voient les fiches du syndic. Le conseil et les administrateurs gèrent les fiches des artisans et professionnels. Le syndic peut les consulter en lecture seule. Les administrateurs et le conseil peuvent indiquer leur fonction. Utilisez Connect 1.5.1 pour le [nettoyage des comptes WordPress](docs/wiki/acces.md#départ-dun-membre-wordpress).
+Le [carnet de la résidence](docs/wiki/acces.md#partager-ses-coordonnées) conserve une fiche par personne quand elle change de mandat. Les administrateurs ont accès à toutes les fiches. Chacun choisit les autres destinataires et peut retirer son accord. Tous les profils connectés voient les fiches du syndic. Le conseil et les administrateurs gèrent les fiches des artisans et professionnels. Le syndic peut les consulter en lecture seule. Les administrateurs et le conseil peuvent indiquer leur fonction. Utilisez Connect 1.6.0 pour le [nettoyage des comptes WordPress](docs/wiki/acces.md#départ-dun-membre-wordpress).
 
 [![Carnet de la résidence avec des fiches fictives](docs/captures/portail/contacts.png)](docs/captures/portail/contacts.png)
 
@@ -360,6 +362,6 @@ Un assistant autorisé à lire un PDF peut en recevoir **l’intégralité**. S�
 - **Conseil syndical** · [Premiers pas](docs/wiki/demarrer.md) · [Import et publication](docs/wiki/import-et-publication.md) · [Questions fréquentes](docs/wiki/questions.md)
 - **Administration** · [Exploitation et sauvegardes](docs/exploitation.md) · [Sécurité](docs/securite.md) · [Modèles d’import](docs/import-annuel.md)
 - **Développement** · [Contribuer](CONTRIBUTING.md) · [API](docs/api.md) · [Modèle de données](docs/modele.md) · [Signaler un problème de sécurité](SECURITY.md)
-- **Vie du projet** · [Notes de la version 1.4.2](docs/releases/1.4.2.md) · [Tests et distributions](https://github.com/MikaPST/copro-finance/actions/workflows/distributions.yml) · [Signaler une anomalie avec un exemple fictif](https://github.com/MikaPST/copro-finance/issues)
+- **Vie du projet** · [Notes de la version 1.5.0](docs/releases/1.5.0.md) · [Tests et distributions](https://github.com/MikaPST/copro-finance/actions/workflows/distributions.yml) · [Signaler une anomalie avec un exemple fictif](https://github.com/MikaPST/copro-finance/issues)
 
 Le portail est sous [GNU AGPL version 3](LICENSE). L’extension WordPress est sous [GNU GPL version 2 ou ultérieure](wordpress-integration/copro-finance-connect/LICENSE.txt). Consultez les [crédits et licences des composants](NOTICE.md).

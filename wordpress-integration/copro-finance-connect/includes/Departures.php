@@ -31,7 +31,7 @@ final class Departures {
         }
     }
 
-    private static function absent(int $id): bool {
+    public static function absent(int $id): bool {
         global $wpdb;
         // Une erreur SQL, un filtre ou un profil non autorisé ne prouvent jamais un départ.
         $count = $wpdb->get_var($wpdb->prepare("SELECT COUNT(*) FROM {$wpdb->users} WHERE ID = %d", $id));
@@ -44,7 +44,10 @@ final class Departures {
         unset(self::$pending[$site][$id]);
         if (!$sub) return;
         try {
-            if (self::absent($id)) self::notify($id, $sub);
+            if (self::absent($id)) {
+                Authority::retire($id, $sub);
+                self::notify($id, $sub);
+            }
         } catch (\Throwable) {
             // Le portail rattrape une notification manquée par la liaison authentifiée.
         }
@@ -62,6 +65,7 @@ final class Departures {
             if (!$sub) return;
             Access::revoke($id);
             Access::replaceSubject($id);
+            Authority::retire($id, $sub, Access::subject($id));
             self::notify($id, $sub);
         } catch (\Throwable) {
             // Le rattrapage vérifie aussi le statut si la notification n'a pas abouti.

@@ -22,7 +22,7 @@ $files=[...$dockerOnly,'README.md','CHANGELOG.md','config/example.php',
     'docs/captures/portail/vue-ensemble.png','docs/captures/portail/depenses.png','docs/captures/portail/documents.png',
     'docs/captures/portail/actions.png','docs/captures/portail/mobile.png','docs/captures/portail/installation.png',
     'bin/update.php','app/update.lock','app/Services/Updates.php','app/Services/UpdateMail.php','app/Services/ReleaseInstaller.php',
-    'bin/install.php','bin/wordpress.php','app/Auth/WordPressRecovery.php','app/Http/Installer.php','app/Repositories/MariaDb.php','app/Services/MariaSnapshot.php',
+    'bin/install.php','bin/wordpress.php','bin/owner.php','app/Auth/WordPressAuthority.php','app/Auth/WordPressRecovery.php','app/Http/Installer.php','app/Repositories/MariaDb.php','app/Services/MariaSnapshot.php',
     'app/Views/brand.php','app/Views/install.php','app/Views/landscape.php','app/Services/Branding.php','app/Services/Environment.php',
     'public/assets/branding.css','public/assets/install.css','public/assets/patrimoine.css','public/assets/meeting.css',
     'public/assets/compare.css','public/assets/review.css','public/assets/assembly.css',
@@ -97,4 +97,19 @@ foreach ([$target,$plugin] as $package) {
     $line=$sum.'  '.basename($package)."\n";
     if (file_put_contents($package.'.sha256',$line)!==strlen($line)) throw new RuntimeException('Erreur empreinte');
     echo $line;
+}
+
+// Activation locale uniquement. Les installations du portail ne transportent ni ce réglage ni le dépôt Git.
+$local = $root.'/.tools/reprise-locale.json';
+if (is_file($local)) {
+    $job = json_decode(file_get_contents($local), true, 8, JSON_THROW_ON_ERROR);
+    $python = $job['python'] ?? '';
+    if (!is_string($python) || !is_file($python) || !is_file($root.'/reprise/archives.py')) {
+        throw new RuntimeException('ZIP créés. Vérifiez la configuration de la sauvegarde de développement.');
+    }
+    $run = proc_open([$python, '-I', '-X', 'utf8', $root.'/reprise/archives.py', 'release'],
+        [0=>STDIN, 1=>STDOUT, 2=>STDERR], $pipes, $root, null, ['bypass_shell'=>true]);
+    if (!is_resource($run) || proc_close($run) !== 0) {
+        throw new RuntimeException('ZIP créés. Sauvegarde de la livraison non confirmée. Relancez la commande de reprise release.');
+    }
 }

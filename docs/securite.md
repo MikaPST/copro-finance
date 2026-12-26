@@ -1,5 +1,13 @@
 # Sécurité, permissions et modes de connexion
 
+## Administrateur principal WordPress
+
+Pour une nouvelle liaison avec Connect 1.6.0, l’assistant vérifie deux fois le compte qui crée la liaison et confirme la connexion. Le portail associe le titulaire à l’émetteur, au numéro WordPress et au sujet stable. Les anciens portails conservent leurs autorisations jusqu’à [désignation explicite](wiki/acces.md#administrateur-principal). Se connecter le premier après une mise à jour ne donne aucun privilège supplémentaire.
+
+Le portail conserve sa décision dans `.wordpress-authority.json` dans le stockage privé. Incluez ce fichier dans la sauvegarde complète de l’hébergement. Protégez aussi l’accès à WordPress, à sa base et aux extensions installées. L’autorité d’identité demeure WordPress. Un opérateur capable de modifier son code ou d’usurper une session relève d’un autre niveau de confiance.
+
+Une modification sensible exige un aperçu de cinq minutes lié à la session, une confirmation explicite et une preuve privée à usage unique de dix minutes. Le serveur du portail vérifie et consomme `administrator.key` sans l’envoyer au connecteur. La vérification de l’identité reste active sur les sessions et les accès MCP. Une suppression du titulaire ne transfère aucun droit à son successeur.
+
 ## Source des comptes
 
 La configuration privée fixe un mode unique. En mode local le processus ne charge aucun code WordPress. En mode WordPress les routes d’administration des comptes locaux sont fermées. Une erreur de configuration ne déclenche aucun repli sur un autre fournisseur. Voir la [procédure de bascule](installation.md#changer-de-fournisseur).

@@ -35,6 +35,11 @@ final class Link {
         return is_array($settings) ? $settings : null;
     }
 
+    /** La requête a pu lire l’option en cache avant la fin d’une autre validation. */
+    public static function refresh(): void {
+        wp_cache_delete(self::OPTION, 'options');
+    }
+
     /** Un ZIP personnalisé ne transporte que deux URL publiques. Aucun paramètre de confiance implicite. */
     public static function preset(): ?array {
         $file = dirname(__DIR__).'/preset.json';
@@ -70,6 +75,7 @@ final class Link {
         }
         $client = bin2hex(random_bytes(16));
         [$settings, $secret] = self::credentials($issuer, $portal, $client);
+        $settings['administration'] = Authority::initial($adminId);
         if (!add_option(self::OPTION, $settings, '', false)) {
             throw new \RuntimeException('Liaison déjà créée.');
         }
@@ -84,24 +90,38 @@ final class Link {
 
     public static function rotate(): string {
         $previous = self::settings();
-        if (!$previous || $previous['issuer'] !== self::issuer()) {
+        if (!$previous || $previous['issuer'] !== self::issuer() || !Authority::canConfigure()) {
             throw new \RuntimeException('Liaison à recréer.');
         }
         [$settings, $secret] = self::credentials($previous['issuer'], $previous['portal'], $previous['client_id']);
-        if (!update_option(self::OPTION, $settings, false)) {
-            throw new \RuntimeException('Renouvellement impossible.');
-        }
-        // Le nouveau kid isole déjà les nouveaux jetons, y compris pendant une requête concurrente.
-        Grants::clear();
+        $settings['administration'] = $previous['administration'];
+        RoleDirectory::locked(static function () use ($previous, $settings) {
+            if (self::settings() !== $previous || !Authority::canConfigure()) throw new \RuntimeException('Liaison modifiée.');
+            if (!update_option(self::OPTION, $settings, false)) throw new \RuntimeException('Renouvellement impossible.');
+            // Le nouveau kid isole déjà les nouveaux jetons, y compris pendant une requête concurrente.
+            Grants::clear();
+        });
         return $secret;
     }
 
     public static function disable(): void {
-        if (self::settings() && !delete_option(self::OPTION)) {
-            throw new \RuntimeException('Désactivation impossible.');
+        $previous = self::settings();
+        RoleDirectory::locked(static function () use ($previous) {
+            if (!$previous || self::settings() !== $previous || !Authority::canConfigure() || !delete_option(self::OPTION)) {
+                throw new \RuntimeException('Désactivation impossible.');
+            }
+            Departures::clear();
+            Grants::clear();
+        });
+    }
+
+    /** Conserver le titulaire et la politique dans la même option que la liaison. */
+    public static function saveAuthority(array $current, array $policy): void {
+        if (self::settings() !== $current) throw new ProtocolError('stale', 409);
+        $current['administration'] = $policy;
+        if (!update_option(self::OPTION, $current, false) || self::settings() !== $current) {
+            throw new \RuntimeException('Enregistrement des autorisations non confirmé.');
         }
-        Departures::clear();
-        Grants::clear();
     }
 
     private static function credentials(string $issuer, string $portal, string $client): array {

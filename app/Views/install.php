@@ -214,6 +214,7 @@ $secret = static function(string $name, string $label, string $autocomplete = 'o
         <h3 id="connect-link"><span>2</span> Installer et créer la liaison <em>WordPress</em></h3>
         <p>Dans un autre onglet, ouvrez <b>Extensions → Ajouter une extension → Téléverser une extension</b>. Sélectionnez le ZIP, installez-le et activez-le.</p>
         <p>Dans <b>Réglages → Copro Finance Connect</b>, vérifiez les deux adresses, autorisez votre compte à administrer le portail puis cliquez sur <b>Créer la liaison</b>.</p>
+        <p>Avec Connect 1.6 ou ultérieur, utilisez ce même compte pour confirmer la première connexion. Il devient automatiquement <b>administrateur principal</b>. Les autres administrateurs WordPress restent sans accès au portail par défaut.</p>
         <p class="connect-reminder">Gardez cet onglet ouvert. Le secret client s’affiche une seule fois.</p>
        </section>
        <fieldset id="oidc-controls" class="connect-step" aria-labelledby="oidc-fields-title">
@@ -235,7 +236,7 @@ $secret = static function(string $name, string $label, string $autocomplete = 'o
         </div>
         <details>
          <summary>Autoriser les autres comptes après l’installation</summary>
-         <p>Dans le portail, ouvrez <b>Administration → Utilisateurs et connexion → Gérer les accès WordPress</b>. Associez les rôles aux profils et vérifiez les exclusions avant de valider. Un administrateur supplémentaire doit être autorisé sur sa fiche WordPress.</p>
+         <p>Dans le portail, ouvrez <b>Administration → Utilisateurs et connexion → Gérer les comptes</b>. Vérifiez les exclusions avant de valider. Avec Connect 1.6 ou ultérieur, seul le titulaire peut autoriser un autre administrateur WordPress dans cette fenêtre.</p>
         </details>
        </section>
       </div>

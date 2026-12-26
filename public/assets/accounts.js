@@ -86,7 +86,7 @@ export function accountsAdmin(){
     <section><b>Comptes locaux</b>${local?active:''}
      <p>${modes.local[2]} L’administrateur gère les profils ici.</p></section>
     <section><b>WordPress</b>${known&&!local?active:''}
-     <p>L’extension <b>Copro Finance Connect</b> relie votre site au portail via OpenID Connect. Les droits d’administration restent individuels.</p></section>
+     <p>L’extension <b>Copro Finance Connect</b> relie votre site au portail via OpenID Connect. Vérifiez les profils du portail dans « Gérer les comptes ».</p></section>
    </div>
    <small>${icon('lock')} L’assistant fixe le mode de connexion à l’installation. La connexion WordPress exige que les deux sites utilisent HTTPS.</small>
    ${button('prepareAuth','Préparer une installation','admin')}
@@ -102,12 +102,13 @@ const adminPassword=`<label class="accounts-verify">Votre mot de passe administr
 // Les données du répertoire et les secrets restent dans cette fenêtre uniquement.
 function showPanel(title,body,submit,label){
  const dialog=$('#dialog')
- for(const field of dialog.querySelectorAll('[name=adminPassword],[name=secret]'))field.value=''
+ for(const field of dialog.querySelectorAll('[name=adminPassword],[name=secret],[name=proof]'))field.value=''
  modal(title,body,submit,label)
  const clear=dialog.onclose
  dialog.onclose=()=>{
   clear()
   if(!dialog.open){
+   for(const field of dialog.querySelectorAll('[name=proof]'))field.value=''
    dialog.replaceChildren()
    dialog.onclose=null
   }
@@ -398,6 +399,88 @@ async function wordpressPlugin(){
  setTimeout(()=>URL.revokeObjectURL(url),30000)
 }
 
+// La preuve de contrôle de l’hébergement ne quitte cette fenêtre qu’à la confirmation.
+function hostingProof(panel,submit){
+ panel.innerHTML=`<h3>${icon('lock')} Confirmer avec l’hébergement de Copro Finance</h3>
+  <div class="wp-proof-methods" role="group" aria-label="Obtenir le code de confirmation">
+   <button type="button" data-method="file" aria-pressed="true">Fichier .key</button>
+   <button type="button" data-method="ssh" aria-pressed="false">Terminal SSH</button>
+  </div>
+  <div data-file>
+   <p>Déposez <b>administrator.key</b> dans le dossier privé contenant <b>local.php</b>, hors de la racine publique du site. Conservez le nom exact du fichier.</p>
+   <button type="button" data-download>${icon('export')}<span>Générer et télécharger administrator.key</span></button>
+   <p role="alert" hidden></p>
+  </div>
+  <p data-ssh hidden>Depuis le dossier privé du portail, lancez <code>php bin/owner.php</code>, puis collez le code de 64 caractères.</p>
+  <div data-proof-field hidden>
+   <label for="wp-proof-value">Code à usage unique</label>
+   <div class="wp-proof-field">
+    <input id="wp-proof-value" type="password" maxlength="120" name="proof" autocomplete="one-time-code" spellcheck="false" autocapitalize="off" readonly>
+    <button type="button" data-reveal>Afficher</button>
+   </div>
+   <label data-deposited>J’ai déposé le fichier dans le dossier privé du portail.<input type="checkbox"></label>
+  </div>
+  <small>Confirmez sous 5 minutes. Le code reste valable 10 minutes. Gardez-le confidentiel et supprimez la copie téléchargée après utilisation.</small>`
+ const find=s=>panel.querySelector(s)
+ const field=find('[data-proof-field]'),input=find('[name=proof]'),reveal=find('[data-reveal]'),download=find('[data-download]')
+ const deposited=find('[data-deposited]'),ready=deposited.querySelector('input'),error=find('[role=alert]')
+ const toggle=hidden=>{
+  input.type=hidden?'password':'text'
+  reveal.textContent=hidden?'Afficher':'Masquer'
+ }
+ const valid=()=>!field.hidden&&/^[a-f0-9]{64}$/i.test(input.value.trim())&&(!input.readOnly||ready.checked)
+ const update=()=>{submit.disabled=!valid()}
+ const reset=()=>{
+  input.value=''
+  ready.checked=false
+  toggle(true)
+  update()
+ }
+ for(const option of panel.querySelectorAll('[data-method]'))option.onclick=()=>{
+  if(option.getAttribute('aria-pressed')==='true')return
+  reset()
+  for(const item of panel.querySelectorAll('[data-method]'))item.setAttribute('aria-pressed',String(item===option))
+  const file=option.dataset.method==='file'
+  input.readOnly=field.hidden=find('[data-ssh]').hidden=file
+  deposited.hidden=find('[data-file]').hidden=!file
+  error.hidden=true
+  download.querySelector('span').textContent='Générer et télécharger administrator.key'
+  if(!file)input.focus()
+ }
+ download.onclick=()=>{
+  let url
+  try{
+   if(field.hidden){
+    const bytes=window.crypto.getRandomValues(new Uint8Array(32))
+    input.value=Array.from(bytes,n=>n.toString(16).padStart(2,'0')).join('')
+    bytes.fill(0)
+   }
+   url=URL.createObjectURL(new Blob([input.value],{type:'application/octet-stream'}))
+   const link=document.createElement('a')
+   link.href=url
+   link.download='administrator.key'
+   panel.append(link)
+   try{link.click()}finally{link.remove()}
+   field.hidden=false
+   error.hidden=true
+   download.querySelector('span').textContent='Télécharger à nouveau le même fichier'
+   ready.focus()
+  }catch{
+   error.textContent='Téléchargement impossible. Utilisez un navigateur récent en HTTPS ou le terminal SSH.'
+   error.hidden=false
+  }finally{if(url)setTimeout(()=>URL.revokeObjectURL(url),10000)}
+ }
+ reveal.onclick=()=>toggle(input.type!=='password')
+ input.oninput=ready.onchange=update
+ update()
+ return ()=>{
+  if(!valid())return ''
+  const code=input.value.trim().toLowerCase()
+  reset()
+  return code
+ }
+}
+
 // Afficher les comptes uniquement à la demande. Pas de copie dans l’état partagé.
 async function wordpressAccess(initial='roles'){
  const actor=S.data.user?.id,opener=$('[data-act=wordpressAccess]')
@@ -423,12 +506,19 @@ async function wordpressAccess(initial='roles'){
  const source={rule:'Par rôle',manual:'Individuel',excluded:'Exclu du portail',none:'Aucune règle',admin:'Autorisation individuelle requise',
   conflict:'Rôles incompatibles',blocked:'Retrait à vérifier',unavailable:'Compte indisponible'}
  const name=value=>profile(value)?.[1]||'Aucune règle'
+ const adminName=value=>value==='administrator'?'Administrateur secondaire':value===''?'Aucun accès':profile(value)?.[1]||'À vérifier'
+ const adminOptions=[['','Aucun accès'],...roles.map(([id])=>[id,adminName(id)])]
+ const adminCount=()=>catalog.roles.find(r=>r.slug==='administrator')?.count
+ const principal=()=>catalog.authority?.state==='principal'
+ const isOwner=m=>m.principal===true||principal()&&m.id===catalog.authority.self
+ const canAssign=m=>principal()&&m.wpAdmin===true&&m.canAssign===true&&!isOwner(m)
  const label=slug=>catalog.roles.find(r=>r.slug===slug)?.label||slug
  const form=showPanel('Accès WordPress',`<div class="wp-directory">
   <div class="wp-menu">
    <div role="group" aria-label="Vue des accès">
     <button type="button" data-tab="roles">Rôles WordPress</button>
     <button type="button" data-tab="members">Comptes <span>${esc(catalog.total)}</span></button>
+    <button type="button" data-tab="admins" ${catalog.authority?'':'hidden'}>Administrateurs</button>
    </div>
    <button type="button" data-refresh>Actualiser</button>
   </div>
@@ -449,7 +539,7 @@ async function wordpressAccess(initial='roles'){
    if(valid()&&seq===requestId){
     error.textContent=e.message
     if(p.op==='apply')find('[data-apply]').disabled=true
-    else for(const b of body.querySelectorAll('button:disabled'))b.disabled=false
+    else for(const b of body.querySelectorAll('[data-member]:disabled,[data-review]:disabled'))b.disabled=false
    }
   }finally{if(seq===requestId)form.removeAttribute('aria-busy')}
  }
@@ -458,6 +548,8 @@ async function wordpressAccess(initial='roles'){
   pending.clear()
   if(!catalog.roles.some(r=>r.slug===role))role=''
   find('[data-tab=members] span').textContent=catalog.total
+  find('[data-tab=admins]').hidden=!catalog.authority
+  if(tab==='admins'&&!catalog.authority)tab='members'
   display(tab,text)
  })
  const counts=n=>`${esc(n)} compte${n>1?'s':''}`
@@ -492,7 +584,8 @@ async function wordpressAccess(initial='roles'){
    const available=roles.filter(([key])=>key!=='administrator'&&(!r.dedicated||(r.dedicatedProfile||r.slug)===key))
    const next=pending.get(r.slug)??r.profile
    return `<li class="wp-grid">${roleLabel(r)}<span class="wp-count">${counts(r.count)}</span>
-    ${locked&&!r.profile?`<small class="wp-lock">${icon('lock')}${locked}</small>`:
+    ${r.lock==='admin'&&catalog.authority?`<button type="button" data-admin-settings>${icon('lock')}Gérer les administrateurs</button>`:
+    locked&&!r.profile?`<small class="wp-lock">${icon('lock')}${locked}</small>`:
      `<select data-mapping="${i}" aria-label="Profil pour ${esc(r.label)}">${choices([['','Aucune règle'],...(locked?[[r.profile,'Désactivé · rôle protégé']]:available)],next)}</select>`}</li>`
   }).join('')}</ul>
   <div class="wp-actions"><small data-pending></small>
@@ -502,6 +595,7 @@ async function wordpressAccess(initial='roles'){
    find('[data-pending]').textContent=n?`${n} changement${n>1?'s':''} à valider`:'Les personnes ayant plusieurs rôles peuvent être comptées plusieurs fois.'
    find('[data-review]').disabled=!n
   }
+  for(const item of body.querySelectorAll('[data-admin-settings]'))item.onclick=()=>display('admins')
   const subscriber=catalog.roles.find(r=>r.slug==='subscriber')
   if(subscriber){
    find('[data-subscribers]').onclick=()=>{
@@ -536,26 +630,166 @@ async function wordpressAccess(initial='roles'){
   }
   update()
  }
+ function administratorSettings(){
+  const {state,self,revision,defaultProfile,notify}=catalog.authority
+  const legacy=state==='legacy'
+  const count=adminCount()
+  body.innerHTML=`<section class="wp-policy" aria-labelledby="wp-policy-title">
+   <div class="wp-intro wp-policy-summary ${legacy?'wp-warning':''}">
+    ${icon('lock')}
+    <div><h3 id="wp-policy-title">${legacy?'Désigner l’administrateur principal':principal()?'Vous êtes administrateur principal':'Vous êtes administrateur secondaire'}</h3>
+     <p>${legacy?'Choisissez votre propre compte pour gérer les accès des administrateurs WordPress. Vous devrez confirmer avec l’hébergement de Copro Finance.':
+      'Seul l’administrateur principal peut modifier les accès des autres administrateurs WordPress ou transmettre cette responsabilité.'}</p>
+    </div>
+   </div>
+   ${legacy?`<h3>Votre compte · n° ${esc(self)}</h3>
+    <p>Les autres administrateurs WordPress perdront leur accès au portail. Vous pourrez ensuite leur attribuer un profil dans « Comptes ». Les rôles sur le site WordPress resteront inchangés.</p>
+    <button class="button-confirm" type="button" data-claim>Devenir administrateur principal</button>`:
+    `<div class="wp-policy-form">
+     <div><h3>Accès par défaut au portail</h3>
+      <p>Ce réglage concerne les administrateurs WordPress actuels et futurs sans choix individuel. Les profils attribués dans « Comptes » restent prioritaires.</p>
+     </div>
+     <label>Profil dans Copro Finance
+      <select name="defaultProfile" ${principal()?'':'disabled'}>${choices(adminOptions.filter(([v])=>v!=='copro_finance_syndic'),defaultProfile)}</select>
+     </label>
+    </div>
+    <div class="wp-intro wp-warning" role="note" data-policy-warning hidden>Les administrateurs WordPress qui suivent ce réglage pourront gérer les exercices, les publications et les paramètres du portail.</div>
+    <label class="wp-policy-notify">Prévenir l’administrateur principal par e-mail quand WordPress ajoute un administrateur
+     <input type="checkbox" name="notify" ${notify?'checked':''} ${principal()?'':'disabled'}>
+    </label>
+    ${principal()?'<button type="button" data-policy-review class="button-confirm" disabled>Vérifier le réglage</button>':''}`}
+   <div class="wp-actions">
+    <small>${Number.isInteger(count)?`${counts(count)} avec le rôle Administrateur dans WordPress`:'Les rôles du site WordPress restent inchangés.'}</small>
+    <button type="button" data-view-admins>Voir les comptes ${icon('arrow')}</button>
+   </div>
+  </section>`
+  find('[data-view-admins]').onclick=()=>{
+   role=catalog.roles.some(r=>r.slug==='administrator')?'administrator':''
+   page=1
+   search=''
+   display('members')
+  }
+  if(legacy)find('[data-claim]').onclick=()=>reviewAdmin({op:'claim',revision})
+  if(!principal())return
+  const choice=find('[name=defaultProfile]'),email=find('[name=notify]'),review=find('[data-policy-review]')
+  const update=()=>{
+   review.disabled=choice.value===defaultProfile&&email.checked===notify
+   find('[data-policy-warning]').hidden=choice.value!=='administrator'
+  }
+  choice.onchange=email.onchange=update
+  review.onclick=()=>reviewAdmin({op:'adminPolicy',revision,defaultProfile:choice.value,notify:email.checked})
+  update()
+ }
+ function adminMember(m,i){
+  const {defaultProfile,self}=catalog.authority,own=isOwner(m)
+  const label=own?'Administrateur principal':adminName(m.profile)
+  const inherited=m.adminChoice==='inherit'
+  const badge=m.id===self?'Votre compte':own?'Individuel':['blocked','unavailable','excluded'].includes(m.source)?source[m.source]:
+   m.formerAdmin?'Ancien administrateur':catalog.authority.state==='legacy'?source[m.source]||'À vérifier':inherited?'Par défaut':'Choix individuel'
+  const settings=canAssign(m)?m.formerAdmin?`<button type="button" data-restore-roles="${i}">Revenir aux rôles</button>`:`<div class="wp-assign">
+    <select data-admin-choice="${i}" aria-label="Profil Copro Finance de ${esc(m.name)} · n° ${esc(m.id)}">
+     ${choices([['inherit','Par défaut · '+adminName(defaultProfile)],...adminOptions],m.adminChoice)}
+    </select>
+    <button type="button" class="button-confirm" data-admin-review="${i}" hidden>Vérifier le profil</button>
+    ${m.adminChoice==='administrator'?`<button type="button" data-transfer="${i}">Transférer la responsabilité</button>`:''}
+   </div>`:`<small class="wp-lock">${icon('lock')}${own?'Profil protégé':catalog.authority.state==='legacy'?'Désignation à confirmer':'Modification réservée'}</small>`
+  return `<div><b>${esc(label)}</b><span class="accounts-state ${m.profile?'':'is-off'}">${esc(badge)}</span></div>${settings}`
+ }
+ function reviewAdmin(request){
+  if(form.hasAttribute('aria-busy'))return
+  if(pending.size){
+   error.textContent='Validez ou annulez les changements dans « Rôles WordPress » avant de modifier les administrateurs.'
+   error.scrollIntoView({block:'nearest'})
+   return
+  }
+  run(request,result=>{
+   const {op,member,review}=result
+   const transfer=op==='transfer',claim=op==='claim',policy=op==='adminPolicy'
+   if(op!==request.op||!review||(!policy&&!claim&&member?.id!==request.id)){
+    error.textContent='La sélection a changé. Actualisez les comptes avant de réessayer.'
+    return
+   }
+   const {self,defaultProfile}=catalog.authority
+   const current=claim?'Votre compte WordPress · n° '+esc(self):policy?'Administrateurs sans choix individuel':esc(member.name)+' · n° '+esc(member.id)
+   const heading=claim?'Devenir administrateur principal ?':policy?'Vérifier les accès par défaut':transfer?'Transmettre l’administration du portail ?':'Vérifier le changement de profil'
+   const restore=member?.formerAdmin&&request.profile==='inherit'
+   const next=restore?null:request.profile==='inherit'?defaultProfile:request.profile
+   const action=claim?'Devenir administrateur principal':policy?'Enregistrer le réglage':transfer?'Transférer et me déconnecter':'Confirmer le profil'
+   const detail=claim?'Vous seul administrerez le portail. Les autres administrateurs WordPress n’auront plus accès à Copro Finance.':
+    transfer?'Ce compte deviendra administrateur principal. Vous perdrez votre accès au portail et serez déconnecté.':
+    restore?'La restriction de cet ancien administrateur sera levée. Ses rôles WordPress actuels détermineront son accès au portail.':
+    policy?`${esc(adminName(defaultProfile))} → <b>${esc(adminName(request.defaultProfile))}</b>. Notifications par e-mail ${request.notify?'activées':'désactivées'}.`:
+    `${esc(adminName(member.profile))} → <b>${esc(adminName(next))}</b> · ${request.profile==='inherit'?'Suit le réglage par défaut':'Choix individuel'}.`
+   const elevated=policy?request.defaultProfile==='administrator':next==='administrator'
+   message('')
+   body.innerHTML=`<section class="wp-sensitive">
+    <h3 tabindex="-1">${heading}</h3>
+    <div class="wp-intro ${claim||transfer||elevated?'wp-warning':''}">
+     <b>${current}</b><p>${detail}</p>
+     ${elevated?'<p>Un administrateur secondaire peut gérer les exercices, les publications et les paramètres du portail.</p>':''}
+     ${policy?'<p>Le changement concerne tous les comptes actuels et futurs qui suivent le réglage par défaut.</p>':''}
+     <p>Les rôles WordPress restent inchangés.${policy&&request.defaultProfile===defaultProfile?'':' Les comptes concernés seront déconnectés et leurs accès MCP révoqués.'}</p>
+    </div>
+    <div class="wp-proof"></div>
+    <div class="wp-actions"><button type="button" data-back>Retour</button>
+     <button type="submit" class="${transfer?'button-danger':'button-confirm'}" data-admin-apply disabled>${action}</button></div>
+   </section>`
+   const submit=find('[data-admin-apply]'),read=hostingProof(find('.wp-proof'),submit)
+   find('[data-back]').onclick=()=>display(tab)
+   form.onsubmit=async e=>{
+    e.preventDefault()
+    if(submit.disabled||form.hasAttribute('aria-busy')||!valid())return
+    const proof=read()
+    if(!proof)return
+    const controls=form.querySelectorAll('button,input,select')
+    for(const element of controls)element.disabled=true
+    form.setAttribute('aria-busy','true')
+    try{
+     const saved=await api('wordpressAccess',{op:'apply',review,confirm:true,proof})
+     if(saved.applied!==op)throw new Error('Résultat inattendu. Actualisez vos accès.')
+     if(transfer){location.replace('/');return}
+     if(!valid())return
+     const feedback=claim?'Désignation enregistrée. Les autres administrateurs WordPress sont sans accès au portail.':policy?'Réglage enregistré.':'Profil enregistré dans Copro Finance.'
+     body.innerHTML='<p>Actualisation des accès…</p>'
+     form.onsubmit=e=>e.preventDefault()
+     for(const el of controls)el.disabled=false
+     await refresh(feedback)
+    }catch(e){
+     if(!valid())return
+     for(const el of controls)el.disabled=false
+     form.onsubmit=e=>e.preventDefault()
+     find('.wp-proof').replaceChildren()
+     submit.hidden=true
+     error.textContent=e.message+' Revenez à la liste et vérifiez de nouveau le changement avant de confirmer.'
+     find('[data-back]').focus()
+    }finally{form.removeAttribute('aria-busy')}
+   }
+   find('.wp-sensitive h3').focus()
+   $('#dialog').scrollTop=0
+  })
+ }
  function memberList(){
   body.innerHTML=`<div class="accounts-tools">
-    <label>Rechercher un compte<input name="search" type="search" maxlength="60" autocomplete="off" placeholder="Nom affiché ou n° WordPress" value="${esc(search)}"></label>
+    <label>Rechercher un compte<input name="search" type="search" maxlength="60" autocomplete="off" placeholder="Nom ou n° WordPress" value="${esc(search)}"></label>
     <label>Rôle WordPress<select name="role">${choices([['','Tous les rôles'],...catalog.roles.map(r=>[r.slug,r.label])],role)}</select></label>
     <button class="button-confirm" type="submit">Rechercher</button>
    </div>
-   <p class="wp-hint">${pending.size?'Les changements de rôle en attente ne sont pas encore appliqués. ':''}Les exclusions concernent uniquement ce portail. Le compte WordPress reste actif.</p>
+   ${catalog.authority?.state==='legacy'?`<div class="wp-intro wp-warning">Désignez d’abord l’administrateur principal dans « Administrateurs » pour modifier les accès des autres administrateurs WordPress.</div>`:''}
+   <p class="wp-hint">${pending.size?'Les changements de rôle en attente ne sont pas encore appliqués. ':''}Les changements concernent uniquement Copro Finance. Le compte WordPress reste actif.${!catalog.authority?' Pour gérer ici les administrateurs WordPress, installez Connect 1.6.0 ou ultérieur.':''}</p>
    <div data-results aria-live="polite"></div>`
   const load=()=>{
    find('[data-results]').innerHTML='<p>Lecture des comptes WordPress…</p>'
    run({op:'members',search,role,page},({members,more})=>{
-    find('[data-results]').innerHTML=`${members.length?`<ul class="wp-list" aria-label="Comptes WordPress">${members.map((m,i)=>{
+    find('[data-results]').innerHTML=`${members.length?`<div class="wp-member-labels wp-heading"><span>Compte et rôle WordPress</span><span>Accès actuel au portail</span><span>Gestion du profil</span></div>
+     <ul class="wp-list" aria-label="Comptes WordPress">${members.map((m,i)=>{
      const excluded=m.source==='excluded'
      return `<li class="wp-member">
       <div><b>${esc(m.name)}</b> <small>#${esc(m.id)}</small><small>${esc(m.roles.map(label).join(' · ')||'Sans rôle')}</small></div>
-      <div>${m.profile?`<b>${esc(name(m.profile))}</b>`:''}
+      ${catalog.authority&&m.wpAdmin?adminMember(m,i):`<div>${m.profile?`<b>${esc(name(m.profile))}</b>`:''}
        <span class="accounts-state ${excluded?'is-excluded':m.profile?'':'is-off'}">${esc(Object.hasOwn(source,m.source)?source[m.source]:'À vérifier')}</span>
       </div>
       ${m.canEdit?`<button type="button" data-member="${i}" class="${excluded?'':'wp-exclude'}">${excluded?'Lever l’exclusion':'Exclure'}</button>`:
-       `<small class="wp-lock">${icon('lock')}Géré dans WordPress</small>`}
+       `<small class="wp-lock">${icon('lock')}Géré dans WordPress</small>`}`}
      </li>`
     }).join('')}</ul>`:'<p>Aucun compte trouvé pour cette recherche.</p>'}
     <div class="wp-actions"><small>Page ${page}</small>
@@ -566,6 +800,20 @@ async function wordpressAccess(initial='roles'){
      const m=members[b.dataset.member]
      b.disabled=true
      run({op:'exception',id:m.id,stamp:m.stamp,exclude:m.source!=='excluded'},preview)
+    }
+    for(const restore of body.querySelectorAll('[data-restore-roles]'))restore.onclick=()=>{
+     const {id,stamp}=members[restore.dataset.restoreRoles]
+     reviewAdmin({op:'adminProfile',id,stamp,profile:'inherit'})
+    }
+    for(const select of body.querySelectorAll('[data-admin-choice]')){
+     const m=members[select.dataset.adminChoice],{id,stamp}=m
+     const review=select.parentElement.querySelector('[data-admin-review]'),transfer=select.parentElement.querySelector('[data-transfer]')
+     select.onchange=()=>{
+      review.hidden=select.value===m.adminChoice
+      if(transfer)transfer.hidden=!review.hidden
+     }
+     review.onclick=()=>reviewAdmin({op:'adminProfile',id,stamp,profile:select.value})
+     if(transfer)transfer.onclick=()=>reviewAdmin({op:'transfer',id,stamp})
     }
     if(find('[data-prev]'))find('[data-prev]').onclick=()=>{page--;load()}
     if(find('[data-next]'))find('[data-next]').onclick=()=>{page++;load()}
@@ -627,6 +875,7 @@ async function wordpressAccess(initial='roles'){
   for(const button of form.querySelectorAll('[data-tab]'))button.setAttribute('aria-pressed',String(button.dataset.tab===tab))
   message(text)
   if(tab==='roles')roleList()
+  else if(tab==='admins'&&catalog.authority)administratorSettings()
   else memberList()
   $('#dialog').scrollTop=0
  }

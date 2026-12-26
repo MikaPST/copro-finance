@@ -1,6 +1,16 @@
 <?php
 declare(strict_types=1);
 namespace CoproFinance\Connect {
+    function wp_cache_delete(int|string $key, string $group): bool {
+        return $group==='options' || \wp_cache_delete($key,$group);
+    }
+    function user_can(object $user, string $cap, ...$args): bool {
+        return ($cap === 'manage_options' && $user->ID === ($GLOBALS['connectElevated'] ?? null)) || \user_can($user,$cap,...$args);
+    }
+    function wp_mail(string $to, string $subject, string $message): bool {
+        $GLOBALS['connectMail'][] = compact('to','subject','message');
+        return true;
+    }
     function error_log(string $message): bool {$GLOBALS['connectLog'][] = $message; return true;}
     // Double du seul fichier facultatif. Le ZIP et l’extension de travail restent intacts.
     function fakePreset(string $path): bool {
@@ -14,7 +24,7 @@ namespace CoproFinance\Connect {
     }
 }
 namespace {
-use CoproFinance\Connect\{Access, Admin, Grants, Link, Provider, Reply};
+use CoproFinance\Connect\{Access, Admin, Authority, Grants, Link, Provider, Reply};
 
 require __DIR__.'/connect-plugin-fixture.php';
 require_once __DIR__.'/../app/Services/ConnectPlugin.php';
@@ -48,7 +58,7 @@ function screen(): string {
 }
 function callProvider(string $endpoint, array $params = [], string $auth = '', array $server = [], string $extra = ''): Reply {
     $form = http_build_query($params, '', '&', PHP_QUERY_RFC3986).$extra;
-    $post = in_array($endpoint, ['token', 'revoke', 'membership','directory'], true);
+    $post = in_array($endpoint, ['token', 'revoke', 'membership','directory','principal'], true);
     $uri = '/wordpress/?copro_finance='.$endpoint.(!$post && $form !== '' ? '&'.$form : '');
     return Provider::handle($server + [
         'HTTP_X_COPRO_FINANCE_PROFILES'=>'2',
@@ -202,7 +212,7 @@ $account = userinfo($token)->body;
 $version = Access::profile(1, $client)['version'];
 check(preg_match('/\A[0-9a-f]{32}\z/', $version) && $account === ['sub' => $claims['sub'], 'wp_id' => 1,
     'name' => 'Compte fictif 1', 'copro_role' => 'administrator', 'version' => $version,
-    'copro_connect_version' => \CoproFinance\ConnectPlugin::VERSION], 'Version de l’extension et habilitation administrateur distinctes, sans cookie ni courriel');
+    'copro_connect_version' => \CoproFinance\ConnectPlugin::VERSION, 'copro_authority'=>'principal'], 'Version de l’extension et habilitation administrateur distinctes, sans cookie ni courriel');
 check(!isset($metadata['copro_connect_version']),'Aucun numéro de connecteur dans la découverte publique');
 check(callProvider('userinfo')->status === 401 && callProvider('userinfo', ['access_token' => $token])->status === 400,
     'Bearer uniquement dans l’en-tête');
@@ -236,7 +246,7 @@ check(membership($selector + ['purpose' => 'mcp'])->status === 403, 'Ancien port
 check(membership(['binding' => 'other'] + $lookup)->status === 403, 'Contrat de version inconnu');
 check(membership($lookup)->body === array_diff_key($account, ['name' => 1,'copro_connect_version' => 1]), 'MCP administrateur sans courriel ni numéro du connecteur');
 check(membership(['purpose' => 'reminder'] + $selector)->body === ['sub' => $account['sub'], 'wp_id' => 1,
-    'copro_role' => 'administrator', 'email' => 'compte1@example.test'], 'Rappel administrateur sans version');
+    'copro_role' => 'administrator', 'copro_authority'=>'principal', 'email' => 'compte1@example.test'], 'Rappel administrateur sans version');
 check(membership(['purpose' => 'reminder'] + $lookup)->status === 400, 'Aucun paramètre de liaison MCP sur un rappel');
 foreach ([['sub' => str_repeat('0', 32)], ['wp_id' => 6], ['wp_id' => 0], ['wp_id' => 1000000000000]] as $bad) {
     check(membership($bad + $lookup)->status === 403, 'Aucune recherche sans identité connue');
@@ -389,7 +399,10 @@ $duringWithdrawal = login()['access_token'];
 $pendingCode = code();
 $_POST = ['cfc_profile_nonce' => wp_create_nonce('copro-finance-connect:profile-1:'.$jwk['kid']), 'cfc_profile' => ''];
 Admin::checkProfile($errors, true, $connectUsers[1]);
-withdrawalFailure(1, true);
+Admin::saveProfile(1);
+check($errors->messages===['cfc_denied'] && Access::profile(1,$client), 'Retrait du principal interdit sur sa fiche WordPress');
+$errors->messages=[];
+check(!Access::revoke(1), 'Un retrait automatique refusé ne passe pas inaperçu');
 check($connectMeta[1][$accessKey]['version'] === $version && Access::blocked(1)
     && !Access::profile(1, $client), 'Blocage indépendant de la ligne dont la suppression est refusée');
 check(userinfo($duringWithdrawal)->status === 401 && exchange($pendingCode)->status === 400
@@ -411,10 +424,10 @@ $alert = ob_get_clean();
 check(str_contains($alert, 'Retrait de l’accès') && !str_contains($alert, $version), 'Alerte visible dans l’administration');
 ob_start();
 Admin::profile($connectUsers[1]);
-check(str_contains(ob_get_clean(), 'bloque ce compte'), 'Alerte conservée sur la fiche du compte');
+check(ob_get_clean()==='', 'Aucun formulaire de modification sur la fiche du titulaire');
 $_POST['cfc_profile'] = 'administrator';
 Admin::checkProfile($errors, true, $connectUsers[1]);
-check($errors->messages === ['cfc_withdrawal'], 'Réautorisation interdite tant que le retrait reste à confirmer');
+check($errors->messages === ['cfc_denied'], 'Réautorisation interdite tant que le retrait reste à confirmer');
 $errors->messages = [];
 refused(fn() => Access::allow(1, $client, 'administrator'), 'Réautorisation directe également vérifiée');
 $deleteReply = true;
@@ -424,16 +437,12 @@ $connectOptionsReadOnly = true;
 check(!Access::revoke(1) && Access::blocked(1) && !isset($connectMeta[1][$accessKey]),
     'Échec de suppression du verrou signalé après retrait de la métadonnée');
 $connectOptionsReadOnly = false;
-$_POST['cfc_profile'] = '';
-Admin::checkProfile($errors, true, $connectUsers[1]);
-Admin::saveProfile(1);
+check(Access::revoke(1), 'Retrait confirmé par le connecteur');
 check(!Access::blocked(1) && !Access::profile(1, $client), 'Nouvel enregistrement du retrait confirmé');
 ob_start();
 Admin::withdrawalNotice();
 check(ob_get_clean() === '', 'L’alerte de retrait disparaît dès sa confirmation');
-$_POST['cfc_profile'] = 'administrator';
-Admin::checkProfile($errors, true, $connectUsers[1]);
-Admin::saveProfile(1);
+Access::allow(1,$client,'administrator');
 $renewed = membership($lookup)->body;
 check($renewed['sub'] === $account['sub'] && $renewed['version'] !== $version
     && $renewed['version'] === userinfo(login()['access_token'])->body['version'],
@@ -660,6 +669,9 @@ $code = code();
 $_POST = ['cfc_action' => 'rotate', 'cfc_confirm' => 'yes', 'cfc_nonce' => wp_create_nonce('copro-finance-connect:rotate:new')];
 Admin::load();
 check(Link::settings() === $settings, 'Formulaire périmé sans renouvellement');
+require __DIR__.'/connect-authority.php';
+$active = login()['access_token'];
+$code = code();
 $newSecret = Link::rotate();
 $newSettings = Link::settings();
 check($newSettings['client_id'] === $client && $newSettings['jwk']['kid'] !== $jwk['kid'] && $newSecret !== $secret,

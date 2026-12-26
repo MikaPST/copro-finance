@@ -58,7 +58,7 @@ final class Provider {
             $route = $params['copro_finance'] ?? '';
             unset($params['copro_finance']);
             if ($route !== 'authorize' && $params) throw new ProtocolError();
-            $post = in_array($route, ['token', 'revoke', 'membership', 'directory'], true);
+            $post = in_array($route, ['token', 'revoke', 'membership', 'directory', 'principal'], true);
             if (($server['REQUEST_METHOD'] ?? '') !== ($post ? 'POST' : 'GET')) {
                 throw new ProtocolError('invalid_request', 405);
             }
@@ -80,6 +80,7 @@ final class Provider {
                 'revoke' => self::revoke($params, $settings),
                 'directory' => RoleDirectory::handle($params, $settings),
                 'membership' => self::membership($params, $settings),
+                'principal' => Authority::recover($params, $settings),
                 default => throw new ProtocolError('invalid_request', 404),
             };
             if (in_array($route, ['userinfo', 'directory', 'membership'], true)
@@ -107,7 +108,7 @@ final class Provider {
             'revocation_endpoint_auth_methods_supported' => ['client_secret_basic'],
             'id_token_signing_alg_values_supported' => ['RS256'], 'code_challenge_methods_supported' => ['S256'],
             'scopes_supported' => ['openid', 'profile'],
-            'claims_supported' => ['iss', 'aud', 'sub', 'iat', 'exp', 'nonce', 'wp_id', 'name', 'copro_role', 'version', 'copro_connect_version'],
+            'claims_supported' => ['iss', 'aud', 'sub', 'iat', 'exp', 'nonce', 'wp_id', 'name', 'copro_role', 'version', 'copro_connect_version', 'copro_authority'],
         ]);
     }
 
@@ -249,6 +250,7 @@ final class Provider {
             $profile['version'] = $session['version'];
             $file = dirname(__DIR__).'/copro-finance-connect.php';
             $profile['copro_connect_version'] = get_file_data($file, ['release' => 'Version'])['release'] ?? '';
+            $profile['copro_authority'] = Authority::state($session['wp_id']);
         }
         return new Reply(body: $profile);
     }
@@ -314,6 +316,7 @@ final class Provider {
         if (!$profile || !hash_equals($profile['sub'], $params['sub']) || !in_array($profile['copro_role'], $roles, true)) {
             throw $denied;
         }
+        if ($profile['copro_role'] === 'administrator') $profile['copro_authority'] = Authority::state($profile['wp_id']);
         if ($reminder) {
             unset($profile['version']);
             $address = get_userdata($profile['wp_id'])->user_email;

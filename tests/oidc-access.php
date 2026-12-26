@@ -69,6 +69,7 @@ namespace {
  Access::allow(4,$client,'copro_finance_syndic');
  $ref=new ReflectionClass(Store::class);
  $s=$ref->newInstanceWithoutConstructor();
+ $ref->getProperty('root')->setValue($s,sys_get_temp_dir().'/cf-oidc-access-'.bin2hex(random_bytes(12)));
  $s->db=new PDO('sqlite::memory:',null,null,[PDO::ATTR_ERRMODE=>PDO::ERRMODE_EXCEPTION,PDO::ATTR_DEFAULT_FETCH_MODE=>PDO::FETCH_ASSOC]);
  $s->db->exec('PRAGMA foreign_keys=ON');
  $s->installSchema();

@@ -96,7 +96,7 @@ final class OidcFlow {
                 } finally {self::revoke($client,$grant['token']);}
             }
             if ($this->install) {
-                if ($grant['profile']['copro_role']!=='administrator') {
+                if ($grant['profile']['copro_role']!=='administrator' || ($grant['profile']['authority']??null)==='delegate') {
                     self::revoke($client,$grant['token']);
                     throw new Problem(403,'Seul un administrateur WordPress autorisé peut confirmer cette installation.');
                 }
@@ -125,7 +125,8 @@ final class OidcFlow {
     }
 
     /** Lier la preuve à cet onglet d’installation, à l’émetteur et aux deux paramètres du client. */
-    public function receipt(#[\SensitiveParameter] array $settings,string $csrf,bool $verify): array {
+    public function receipt(#[\SensitiveParameter] array $settings,string $csrf,bool $verify,?array &$identity=null): array {
+        $identity=null;
         $this->open();
         try {
             $flow=$this->read();
@@ -136,10 +137,13 @@ final class OidcFlow {
             if ($verify) {
                 $client=new OidcClient($settings,$this->portal);
                 $fresh=$client->profile($flow['grant']['token']);
-                ensure($fresh['copro_role']==='administrator' && isset($fresh['version'],$profile['version'])
+                ensure($fresh['copro_role']==='administrator' && ($fresh['authority']??null)!=='delegate'
+                    && ($fresh['authority']??null)===($profile['authority']??null) && isset($fresh['version'],$profile['version'])
                     && $fresh['version']===$profile['version'] && $fresh['sub']===$profile['sub'] &&
                     $fresh['wp_id']===$profile['wp_id'],self::RETRY,403,['field'=>'oidc']);
             }
+            // L’identité stable reste côté serveur, seul le nom est envoyé à l’assistant.
+            if ($verify) $identity=$fresh;
             return ['status'=>'verified','name'=>$profile['name']];
         } finally {session_write_close();}
     }

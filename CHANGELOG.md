@@ -1,5 +1,11 @@
 # Historique des livraisons
 
+## Copro Finance 1.5.0
+
+- **WordPress** · Avec Connect 1.6.0, le compte qui crée et confirme une nouvelle liaison devient le seul administrateur principal. Les autres administrateurs WordPress sont sans accès par défaut.
+- **Portails existants** · Le titulaire confirme sa désignation avec l’hébergement. Il peut ensuite choisir le profil de chaque administrateur, activer les alertes et transmettre la responsabilité. Les rôles WordPress ne sont pas modifiés.
+- **Continuité** · Ajout de la [procédure de reprise et de transfert](docs/wiki/acces.md#administrateur-principal). Le schéma de base de données reste en version 021.
+
 ## Copro Finance 1.4.2
 
 - **Assistants IA** · `ajouter_depenses` accepte les régularisations, les ventilations internes par paire et les appels de fonds collectifs en plus des factures et avoirs. Pour ces nouveaux types, la simulation distingue les charges des provisions et compte les paires. [La proposition ou l’ajout direct exige la révision du brouillon](docs/api.md#simuler-et-vérifier-un-ajout).

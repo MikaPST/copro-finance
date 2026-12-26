@@ -41,6 +41,10 @@ final class Admin {
     private static function withdrawalError(int $id): string {
         $message = 'Retrait de l’accès à Copro Finance non confirmé.';
         if (Access::blocked($id)) {
+            $user = get_userdata($id);
+            if ($user && Authority::protectedUser($user)) {
+                return $message.' Le connecteur bloque ce compte. Faites vérifier les droits d’écriture et le retrait sur le serveur WordPress.';
+            }
             return $message.' Le connecteur bloque ce compte. Corrigez le problème d’écriture puis enregistrez « Accès désactivé » avant toute nouvelle autorisation.';
         }
         return $message.' L’accès peut encore être actif. Suspendez la liaison et vérifiez les droits d’écriture de WordPress.';
@@ -48,7 +52,7 @@ final class Admin {
 
     /** Les événements automatiques de WordPress n’ont pas toujours de formulaire à qui signaler un échec. */
     public static function withdrawalNotice(): void {
-        if (!is_ssl() || !Access::canManage(get_current_user_id())) return;
+        if (!is_ssl() || !Access::canManage(get_current_user_id()) || !Authority::isPrincipal(get_current_user_id())) return;
         $id = (int)get_transient(Access::REVOKE_NOTICE);
         if ($id < 1) return;
         delete_transient(Access::REVOKE_NOTICE);
@@ -69,6 +73,7 @@ final class Admin {
         if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST') return;
         $action = self::field('cfc_action');
         $settings = Link::settings();
+        if ($settings && !Authority::canConfigure()) wp_die('La gestion de cette liaison est réservée à l’administrateur principal de Copro Finance.');
         if (!in_array($action, $settings ? ['rotate','disable'] : ['create'], true)
             || self::field('cfc_confirm') !== 'yes'
             || !wp_verify_nonce(self::field('cfc_nonce'), self::nonce($action, $settings))) {
@@ -81,7 +86,7 @@ final class Admin {
                     throw new \InvalidArgumentException('L’adresse WordPress a changé. Rechargez les réglages.');
                 }
                 self::$secret = Link::create(self::field('cfc_portal'), get_current_user_id());
-                self::$notice = 'Liaison créée. Votre compte administrateur est autorisé.';
+                self::$notice = 'Liaison créée. Votre compte est administrateur principal de Copro Finance.';
             } elseif ($action === 'rotate') {
                 self::$secret = Link::rotate();
                 self::$notice = 'Secret et clé de signature renouvelés. Mettez à jour le secret dans Copro Finance.';
@@ -121,6 +126,14 @@ final class Admin {
         $settings = Link::settings();
         $secret = self::$secret;
         self::$secret = null;
+        if ($settings && !Authority::canConfigure()) {
+            echo '<div class="wrap"><h1>Copro Finance Connect</h1><p>La gestion de cette liaison est réservée à l’administrateur principal de Copro Finance.</p>';
+            if (Authority::state(get_current_user_id()) === 'legacy') {
+                echo '<p>La liaison est antérieure à cette version. Ouvrez le portail pour désigner l’administrateur principal.</p>';
+            }
+            echo '</div>';
+            return;
+        }
         $issuer = '';
         try {
             $issuer = Link::issuer();
@@ -151,7 +164,7 @@ final class Admin {
     public static function profile(object $user): void {
         $id = (int)$user->ID;
         $settings = Link::settings();
-        if (!$settings || !is_ssl() || !Access::canManage($id)) return;
+        if (!$settings || !is_ssl() || !Authority::canEditOrdinary($id)) return;
         $decision = Access::decision($id, $settings['client_id']);
         $selection = match ($decision['source']) {
             'manual' => $decision['profile'],
@@ -171,12 +184,13 @@ final class Admin {
                     <option value="" <?php selected($selection, ''); ?>>Accès désactivé</option>
                     <option value="auto" <?php selected($selection, 'auto'); ?>>Suivre les règles de Copro Finance</option>
                     <?php foreach (Access::ROLES as $role => $label): ?>
+                        <?php if ($role === 'administrator') continue; ?>
                         <option value="<?php echo esc_attr($role); ?>" <?php selected($selection, $role); ?>><?php echo esc_html($label); ?></option>
                     <?php endforeach; ?>
                 </select>
                 <p class="description" id="cfc-help">Gérez les règles et les exclusions dans Copro Finance, sous Administration → Utilisateurs et connexion.
                     Un profil attribué ici est prioritaire sur les règles et doit correspondre au rôle WordPress du compte.
-                    L’accès administrateur est toujours individuel.
+                    Les accès des administrateurs WordPress sont réservés au portail.
                     Le Syndic doit avoir ce seul rôle et accède uniquement à sa boîte d’échanges.</p>
             </td>
         </tr></table>
@@ -188,7 +202,7 @@ final class Admin {
         if (!$update || !isset($_POST['cfc_profile_nonce'])) return;
         $id = (int)($user->ID ?? 0);
         $settings = Link::settings();
-        if (!$settings || !is_ssl() || !Access::canManage($id) || !is_string($_POST['cfc_profile'] ?? null)
+        if (!$settings || !is_ssl() || !Authority::canEditOrdinary($id) || !is_string($_POST['cfc_profile'] ?? null)
             || !wp_verify_nonce(self::field('cfc_profile_nonce'), self::nonce('profile-'.$id, $settings))) {
             $errors->add('cfc_denied', 'Copro Finance Connect ne peut pas valider cette demande. Rechargez le profil.');
             return;
@@ -199,7 +213,8 @@ final class Admin {
             return;
         }
         $role = $user->role ?? Access::role($id);
-        if ($requested !== '' && $requested !== 'auto' && (!isset(Access::ROLES[$requested]) || $role !== $requested)) {
+        if ($requested === 'administrator' || ($requested !== '' && $requested !== 'auto'
+            && (!isset(Access::ROLES[$requested]) || $role !== $requested))) {
             $errors->add('cfc_role', 'Le profil Copro Finance doit correspondre au rôle WordPress. Le Syndic ne peut cumuler aucun rôle.');
             return;
         }
@@ -211,7 +226,11 @@ final class Admin {
         [$client, $requested, $errors] = self::$pending[$id];
         unset(self::$pending[$id]);
         if ($errors->has_errors()) return;
-        if (!Access::canManage($id)) wp_die('Droits de gestion modifiés. Vérifiez l’accès à Copro Finance.');
+        $user = get_userdata($id);
+        if ($user && Authority::protectedUser($user)) return;
+        if (!Authority::canEditOrdinary($id) || $client !== (Link::settings()['client_id'] ?? null)) {
+            wp_die('Droits de gestion modifiés. Vérifiez l’accès à Copro Finance.');
+        }
         if ($requested === '') {
             if (Access::excluded($id, $client) && !Access::blocked($id)) return;
             if (!Access::revoke($id)) wp_die(self::withdrawalError($id));

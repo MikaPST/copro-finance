@@ -110,6 +110,7 @@ final class WordPressRecovery {
     public function apply(#[\SensitiveParameter] array $settings,#[\SensitiveParameter] string $proof,
         #[\SensitiveParameter] array $profile): void {
         ensure($profile['copro_role']==='administrator' && isset($profile['version']),self::ADMIN,403);
+        WordPressAuthority::check($this->store,$settings['issuer'],$profile,true);
         self::locked(function() use ($profile,$proof,$settings) {
             $this->verify($settings,$proof);
             $original=self::original($this->cfg);

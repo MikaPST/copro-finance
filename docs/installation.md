@@ -59,10 +59,12 @@ Le choix **WordPress** utilise exclusivement **Copro Finance Connect**. Il assur
 2. Sur WordPress, ouvrez **Extensions → Ajouter une extension → Téléverser une extension**. Installez le ZIP puis activez-le. Le ZIP standard fourni séparément demande de saisir l’adresse du portail à la main.
 3. Dans **Réglages → Copro Finance Connect**, vérifiez les deux adresses, autorisez votre compte administrateur et cliquez sur **Créer la liaison**. WordPress génère la clé de signature et le secret. Copiez l’identifiant et le secret client directement dans l’assistant. Ce secret est affiché une seule fois.
 4. Cliquez sur **Tester la connexion**, autorisez l’ouverture de la fenêtre WordPress et identifiez-vous si nécessaire. Après le test, le nom de l’administrateur doit apparaître. Vérifiez le récapitulatif et confirmez sous dix minutes. Si la liaison change, recommencez le test. Le portail conserve le secret exclusivement dans sa configuration privée.
-5. Dans **Administration → Résidence → Utilisateurs et connexion**, ouvrez **Associer les rôles**. Vérifiez les effectifs et les comptes à exclure avant d’activer les règles. Les droits d’administration restent individuels. Consultez le [guide des accès](utilisation.md#utilisateurs-et-connexion).
+5. Dans **Administration → Résidence → Utilisateurs et connexion**, ouvrez **Associer les rôles**. Vérifiez les effectifs et les comptes à exclure avant d’activer les règles. Avec une nouvelle liaison Connect 1.6.0 ou ultérieure, le compte administrateur qui crée puis confirme la liaison devient automatiquement le seul [administrateur principal](wiki/acces.md#administrateur-principal). Les autres administrateurs WordPress sont sans accès au portail par défaut. Consultez le [guide des accès](utilisation.md#utilisateurs-et-connexion).
 6. Testez chaque profil, un compte non autorisé et le retrait d’une autorisation pendant une session. Un membre se connecte en cliquant sur **Continuer avec WordPress**. Un compte WordPress seul ne donne aucun accès. Le portail affiche les comptes à la demande sans importer l’annuaire dans sa base.
 
 ### Mettre à jour Copro Finance Connect
+
+Depuis une installation 1.4.x, mettez le portail à niveau avant de remplacer le ZIP de Connect en place. Conservez la liaison et confirmez le [titulaire](wiki/acces.md#administrateur-principal) depuis le portail. Une simple connexion ne choisit personne pour une liaison antérieure.
 
 Le partage des fiches personnelles du carnet avec des comptes WordPress nécessite **Connect 1.5.0** ou ultérieur. Le portail vérifie les profils auprès du connecteur sans lui transmettre les coordonnées. Si la vérification est indisponible, la diffusion des fiches personnelles aux groupes est suspendue.
 

@@ -1,5 +1,11 @@
 # HTTP et données · version 1
 
+## Administration de la liaison WordPress
+
+Avec Connect 1.6.0, `wordpressAccess` renvoie dans `roles.authority` l’état du compte (`legacy`, `principal` ou `delegate`), son numéro, la règle par défaut, le choix de notification et la révision. Chaque ligne de `members` précise les indicateurs `wpAdmin`, `principal`, `canAssign`, `formerAdmin` et le choix `adminChoice`. La valeur `inherit` suit la règle actuelle. Une chaîne vide impose le refus.
+
+Les opérations `claim` et `adminPolicy` exigent la révision. Les opérations `adminProfile` et `transfer` exigent le numéro et l’empreinte de la ligne. Chaque aperçu fournit un ticket `review` lié à la session. Envoyer ensuite `apply` avec ce ticket, `confirm=true` et la preuve locale `proof`. Seuls le résultat et le numéro reviennent au navigateur. Une preuve invalide renvoie 403. Un aperçu expiré ou obsolète renvoie 409. Le point de reprise du connecteur est réservé à la maintenance côté serveur.
+
 ## Mises à jour du portail
 
 Les POST utilisent le nonce de session et les contrôles d’origine du portail. Tous les profils authentifiés peuvent appeler `updatesDiscover`. Les autres opérations et le détail des versions sont réservés aux administrateurs.

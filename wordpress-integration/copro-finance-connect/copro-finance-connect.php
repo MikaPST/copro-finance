@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Copro Finance Connect
  * Description: Relie un portail Copro Finance à WordPress par OpenID Connect. Autorisations individuelles ou par rôle et exclusions par compte.
- * Version: 1.5.1
+ * Version: 1.6.0
  * Requires at least: 6.4
  * Requires PHP: 8.2
  * License: GPL v2 or later
@@ -16,6 +16,7 @@ defined('ABSPATH') || exit;
 
 require_once __DIR__.'/includes/Link.php';
 require_once __DIR__.'/includes/Access.php';
+require_once __DIR__.'/includes/Authority.php';
 require_once __DIR__.'/includes/Departures.php';
 require_once __DIR__.'/includes/Grants.php';
 require_once __DIR__.'/includes/Provider.php';
@@ -38,7 +39,9 @@ register_activation_hook(__FILE__, static function (bool $network = false): void
 });
 
 register_deactivation_hook(__FILE__, static function (): void {
-    Link::disable();
+    // Une désactivation technique par un autre administrateur ne réinitialise pas le titulaire.
+    if (Authority::canConfigure()) Link::disable();
+    else Grants::clear();
     wp_clear_scheduled_hook('copro_finance_connect_cleanup');
     if (is_multisite() && get_main_site_id() === get_current_blog_id()) RoleDirectory::networkRegistrationChanged();
 });
@@ -56,6 +59,12 @@ foreach (['add', 'update', 'delete'] as $event) {
 }
 foreach (['set_user_role', 'add_user_role', 'remove_user_role', 'remove_user_from_blog', 'delete_user'] as $hook) {
     add_action($hook, [Access::class, 'revoke']);
+}
+foreach (['set_user_role', 'add_user_role', 'remove_user_role', 'user_register'] as $hook) {
+    add_action($hook, [Authority::class, 'roleChanged'], 20, 1);
+}
+foreach (['added_user_meta', 'updated_user_meta', 'deleted_user_meta'] as $hook) {
+    add_action($hook, [Authority::class, 'capabilitiesChanged'], 20, 3);
 }
 
 if (isset($_GET['copro_finance'])) {

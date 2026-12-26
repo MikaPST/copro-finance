@@ -302,6 +302,14 @@ foreach ([null,false,[],123,'1.2','1.2.3-beta','1.2.3<script>',$version] as $inv
     $answers['userinfo']['copro_connect_version']=$invalid;
     check(!isset($refresh()['connectVersion']) && $refresh()['version']===$version,'Numéro absent ou invalide ignoré sans couper la session');
 }
+$answers['userinfo']['copro_connect_version']='1.6.0';
+denied(403,$refresh,'Connect 1.6 exige un statut de responsabilité pour un administrateur');
+$answers['userinfo']['copro_authority']='unexpected';
+denied(403,$refresh,'Responsabilité inconnue refusée');
+foreach (['principal','delegate','legacy'] as $level) {
+    $answers['userinfo']['copro_authority']=$level;
+    check($refresh()['authority']===$level,'État d’administration reçu de WordPress · '.$level);
+}
 foreach (['1.1.1'=>'update','1.2.0'=>'update',ConnectPlugin::VERSION=>'current','1.10.0'=>'newer','2.0.0'=>'newer','inconnu'=>'unknown'] as $active=>$expected) {
     $answers['userinfo']['copro_connect_version']=$active;
     $status=ConnectPlugin::status($issuer,$refresh()['connectVersion']??null);

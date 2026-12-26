@@ -136,22 +136,26 @@ final class RoleDirectory {
             'revision' => hash('sha256', json_encode([$rules, $rows, $scope], JSON_THROW_ON_ERROR))];
     }
 
-    private static function member(int $id, object $admin, string $client): array {
+    public static function displayName(object $user): string {
+        $name = self::text((string)$user->display_name);
+        return $name === '' || strlen($name) > 300 || str_contains($name, '@') ? 'Compte n° '.$user->ID : $name;
+    }
+
+    public static function member(int $id, object $admin, string $client): array {
         $user = get_userdata($id);
         if (!$user || (is_multisite() && !is_user_member_of_blog($id))) throw new ProtocolError('stale', 409);
         $decision = Access::decision($id, $client);
-        $name = self::text((string)$user->display_name);
-        if ($name === '' || strlen($name) > 300 || str_contains($name, '@')) $name = 'Compte n° '.$id;
+        $fields = Authority::fields($user, $admin, $decision);
         $row = [
-            'id' => $id, 'name' => $name, 'roles' => array_values($user->roles),
+            'id' => $id, 'name' => self::displayName($user), 'roles' => array_values($user->roles),
             'source' => $decision['source'], 'profile' => $decision['profile'] ?? '',
-            'canEdit' => $id !== $admin->ID && !in_array('administrator', $user->roles, true)
-                && !user_can($user, 'manage_options') && user_can($admin, 'edit_user', $id)
+            'canEdit' => $id !== $admin->ID && !$fields['wpAdmin'] && user_can($admin, 'edit_user', $id)
                 && !in_array($decision['source'], ['blocked','unavailable'], true),
-        ];
+        ] + $fields;
         // Détecter un changement de rôle, d’identité ou d’autorisation entre la liste et la confirmation.
         $row['stamp'] = hash('sha256', json_encode([$row, $user->user_registered ?? '', $decision,
-            self::rules($client)], JSON_THROW_ON_ERROR));
+            self::rules($client), $fields['wpAdmin'] ? [Authority::summary($admin->ID, $client)['revision'],Access::subject($id)] : null],
+            JSON_THROW_ON_ERROR));
         return $row;
     }
 
@@ -177,6 +181,7 @@ final class RoleDirectory {
     }
 
     private static function check(array $p, object $admin, string $client): array {
+        if (in_array($p['op'] ?? '', Authority::OPERATIONS, true)) return Authority::check($p, $admin, $client);
         if (($p['op'] ?? '') === 'exception') {
             if (!is_int($p['id'] ?? null) || $p['id'] < 1 || !is_bool($p['exclude'] ?? null)) throw new ProtocolError();
             $row = self::member($p['id'], $admin, $client);
@@ -206,12 +211,28 @@ final class RoleDirectory {
         return ['changes' => array_values($changes)];
     }
 
-    private static function apply(array $p, object $admin, string $client): array {
+    public static function locked(callable $run): mixed {
         // Une seule validation à la fois, puis relecture de la décision côté WordPress.
         if ((int)get_option(self::LOCK, PHP_INT_MAX) < time()) delete_option(self::LOCK);
         if (!add_option(self::LOCK, time() + 30, '', false)) throw new ProtocolError('stale', 409);
         try {
+            Link::refresh();
+            wp_cache_delete(self::OPTION, 'options');
+            return $run();
+        } finally {
+            delete_option(self::LOCK);
+        }
+    }
+
+    private static function apply(array $p, array $settings, array $session): array {
+        return self::locked(static function() use ($p, $settings, $session) {
+            if (Link::settings() !== $settings) throw new ProtocolError('stale', 409);
+            $client = $settings['client_id'];
+            wp_cache_delete($session['wp_id'], 'user_meta');
+            if (is_int($p['id'] ?? null)) wp_cache_delete($p['id'], 'user_meta');
+            $admin = self::administrator($session, $client);
             $review = self::check($p, $admin, $client);
+            if (isset($review['op'])) return Authority::apply($p, $admin, $client);
             if (isset($review['member'])) {
                 Access::exclude($p['id'], $client, $p['exclude']);
                 return ['applied' => $p['exclude'] ? 'exclude' : 'restore', 'id' => $p['id']];
@@ -231,9 +252,16 @@ final class RoleDirectory {
             if (!update_option(self::OPTION, ['client' => $client, 'rules' => $rules], false)
                 || self::rules($client) !== $rules) throw new \RuntimeException('Écriture non confirmée.');
             return ['applied' => 'rules', 'count' => count($review['changes'])];
-        } finally {
-            delete_option(self::LOCK);
+        });
+    }
+
+    private static function administrator(?array &$session, string $client): object {
+        if (!$session || !Access::active($session, $client) || $session['copro_role'] !== 'administrator'
+            || !($admin = get_userdata($session['wp_id'])) || !user_can($admin, 'manage_options')
+            || !user_can($admin, 'list_users') || !user_can($admin, 'promote_users') || !user_can($admin, 'edit_users')) {
+            throw new ProtocolError('access_denied', 403);
         }
+        return $admin;
     }
 
     public static function handle(#[\SensitiveParameter] array $params, #[\SensitiveParameter] array $settings): Reply {
@@ -242,15 +270,11 @@ final class RoleDirectory {
         $token = $params['token'] ?? '';
         if (count($params) !== 2 || !preg_match('/\A[a-f0-9]{64}\z/', $token)) throw new ProtocolError();
         $session = Grants::read('token', $kid, $token);
-        if (!$session || !Access::active($session, $client) || $session['copro_role'] !== 'administrator'
-            || !($admin = get_userdata($session['wp_id'])) || !user_can($admin, 'manage_options')
-            || !user_can($admin, 'list_users') || !user_can($admin, 'promote_users') || !user_can($admin, 'edit_users')) {
-            throw new ProtocolError('access_denied', 403);
-        }
+        $admin = self::administrator($session, $client);
         $p = json_decode($params['request'] ?? '', true, 6);
         if (!is_array($p)) throw new ProtocolError();
         $op = $p['op'] ?? '';
-        if ($op === 'roles') return new Reply(body: self::catalog($client));
+        if ($op === 'roles') return new Reply(body: self::catalog($client) + ['authority'=>Authority::summary($admin->ID, $client)]);
         if ($op === 'members') return new Reply(body: self::members($p, $admin, $client));
         $owner = hash('sha256', $token);
         if ($op === 'apply') {
@@ -258,7 +282,7 @@ final class RoleDirectory {
                 || !preg_match('/\A[a-f0-9]{64}\z/', $p['review'])) throw new ProtocolError();
             $review = Grants::read('review', $kid, $p['review']);
             if (!$review || $review['owner'] !== $owner) throw new ProtocolError('stale', 409);
-            return new Reply(body: self::apply($review['request'], $admin, $client));
+            return new Reply(body: self::apply($review['request'], $settings, $session));
         }
         $preview = self::check($p, $admin, $client);
         $ticket = Grants::issue('review', $kid, ['owner' => $owner, 'request' => $p], min(time()+300, $session['limit']));

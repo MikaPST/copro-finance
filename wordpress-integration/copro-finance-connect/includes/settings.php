@@ -35,7 +35,8 @@ defined('ABSPATH') || exit;
                     <output id="cfc-preview" for="cfc-portal"></output>
                 </div>
                 <label class="cfc-confirm"><input type="checkbox" name="cfc_confirm" value="yes" required>
-                    J’autorise mon compte WordPress à administrer ce portail.</label>
+                    Je crée la liaison avec ce compte WordPress et je confirmerai la connexion avec le même compte.
+                    Il devient automatiquement l’administrateur principal du portail. Les autres administrateurs WordPress n’auront aucun accès par défaut.</label>
                 <button class="button button-primary" type="submit">Créer la liaison</button>
                 </form>
             <?php elseif ($presetValid): ?>
@@ -69,7 +70,8 @@ defined('ABSPATH') || exit;
         <p>Le rôle <code>subscriber</code> reste verrouillé par défaut. Si les inscriptions publiques sont fermées,
             vous pouvez le débloquer dans le portail pour le seul profil <strong>Copropriétaire</strong>.
             Vérifiez aussi les formulaires d’inscription de vos autres extensions.</p>
-        <p>Pour un administrateur ou un accès individuel, ouvrez la fiche de la personne dans
+        <p>Vous seul pouvez gérer les accès des autres administrateurs WordPress depuis l’onglet <strong>Comptes</strong> du portail.</p>
+        <p>Pour attribuer individuellement un profil à un compte sans droits d’administration WordPress, ouvrez la fiche de la personne dans
             <a href="<?php echo esc_url(admin_url('users.php')); ?>">Comptes</a>.
             Choisissez le même profil que son rôle WordPress dans <strong>Copro Finance Connect → Accès au portail</strong>.</p>
         <dl class="cfc-roles">

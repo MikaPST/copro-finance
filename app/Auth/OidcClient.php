@@ -159,6 +159,10 @@ class OidcClient {
         if ($data['copro_role']==='administrator') {
             $release=ConnectPlugin::release($data['copro_connect_version']??null);
             if ($release!==null) $profile['connectVersion']=$release;
+            if (isset($data['copro_authority']) || ($release!==null && version_compare($release,'1.6.0','>='))) {
+                ensure(in_array($data['copro_authority']??null,['principal','delegate','legacy'],true),self::DENIED,403);
+                $profile['authority']=$data['copro_authority'];
+            }
         }
         return $profile;
     }
@@ -222,6 +226,10 @@ class OidcClient {
                 || ($purpose!=='mcp' && $data['copro_role']===Identity::COUNCIL_ROLE)),
             self::DENIED,403);
         $member=['sub'=>$sub,'wp_id'=>$wpId,'copro_role'=>$data['copro_role']];
+        if (isset($data['copro_authority'])) {
+            ensure(in_array($data['copro_authority'],['principal','delegate','legacy'],true),self::DENIED,403);
+            $member['authority']=$data['copro_authority'];
+        }
         if ($purpose==='reminder') {
             $email=$data['email']??null;
             ensure(is_string($email) && filter_var($email,FILTER_VALIDATE_EMAIL),self::DENIED,403);
@@ -310,17 +318,42 @@ class OidcClient {
         return $key;
     }
 
+    /** Le seul appel hors session est réservé à la reprise depuis le serveur du portail. */
+    public function principal(int $id,?string $stamp=null,bool $resume=false): array {
+        ensure(PHP_SAPI==='cli' && $id>0 && $id<Identity::LOCAL_MIN && ($stamp===null || self::hex($stamp)),self::DENIED,403);
+        $out=$this->request('principal',$this->basic(),$stamp===null?['op'=>'inspect','id'=>$id]:['op'=>'recover','id'=>$id,'stamp'=>$stamp]);
+        ensure(($out['id']??null)===$id,self::DENIED,403);
+        if ($stamp!==null) {
+            ensure(($out['applied']??null)==='recover' && ($out['profile']??null)==='administrator'
+                && self::hex($out['sub']??null,32) && ($out['defaultProfile']??null)==='',self::DENIED,403);
+            return ['id'=>$id,'sub'=>$out['sub']];
+        }
+        $current=$resume && ($out['current']??false)===true && self::hex($out['sub']??null,32);
+        ensure((($out['available']??false)===true || $current) && self::hex($out['stamp']??null) && is_string($out['name']??null),
+            'Le titulaire est encore actif ou ce compte ne peut pas reprendre le portail.',403);
+        return ['name'=>plain($out['name'],300),'stamp'=>$out['stamp'],'current'=>$current,'sub'=>$current?$out['sub']:''];
+    }
+
     /** L’annuaire n’est jamais incorporé à l’état général ni mis en cache dans la base du portail. */
     public function directory(#[\SensitiveParameter] string $token,#[\SensitiveParameter] array $p,?string $version=null): array {
         $op=$p['op']??'';
         $fields=match($op) {
             'roles'=>[], 'members'=>['page','search','role'], 'rules'=>['revision','changes'],
             'exception'=>['id','stamp','exclude'], 'apply'=>['review','confirm'],
+            'claim'=>['revision'], 'adminProfile'=>['id','stamp','profile'],
+            'adminPolicy'=>['revision','defaultProfile','notify'], 'transfer'=>['id','stamp'],
             default=>throw new Problem(400,'Opération inconnue.'),
         };
         ensure(self::hex($token) && !array_diff(array_keys($p),['op',...$fields])
             && ($op!=='apply' || (($p['confirm']??false)===true && self::hex($p['review']??''))),
             'Demande WordPress invalide.',400);
+        if (in_array($op,WordPressAuthority::PROTECTED_OPS,true)) {
+            ensure($version!==null && version_compare($version,'1.6.0','>='),'Mettez à jour Copro Finance Connect vers la version 1.6.0 ou ultérieure.',409);
+            if ($op==='adminPolicy' || $op==='claim') ensure(self::hex($p['revision']??null));
+            else ensure(is_int($p['id']??null) && $p['id']>0 && $p['id']<Identity::LOCAL_MIN && self::hex($p['stamp']??null));
+            if ($op==='adminPolicy') ensure(WordPressAuthority::validDefault($p['defaultProfile']??null) && is_bool($p['notify']??null));
+            if ($op==='adminProfile') ensure(WordPressAuthority::validChoice($p['profile']??null));
+        }
         if ($op==='rules') {
             ensure(is_array($p['changes']??null) && array_is_list($p['changes']),'Liste des rôles invalide.',422);
             foreach ($p['changes'] as $i=>$entry) {
@@ -344,6 +377,11 @@ class OidcClient {
             foreach ($rows as $row) {
                 ensure(is_array($row) && !array_diff($keys,array_keys($row)),$invalid,502);
                 $entry=array_intersect_key($row,array_flip($keys));
+                if (isset($entry['wpAdmin'])) {
+                    ensure(is_bool($entry['wpAdmin']) && is_bool($entry['principal']) && is_bool($entry['canAssign'])
+                        && WordPressAuthority::validChoice($entry['adminChoice']) && is_bool($row['formerAdmin']??false),$invalid,502);
+                    $entry['formerAdmin']=$row['formerAdmin']??false;
+                }
                 foreach (['profile','next'] as $key) {
                     if (is_string($entry[$key]??null)) $entry[$key]=ProfileIds::current($entry[$key]);
                 }
@@ -356,20 +394,46 @@ class OidcClient {
         };
         $roleKeys=['slug','label','count','profile','lock','dedicated'];
         $userKeys=['id','name','roles','profile','source','canEdit','stamp'];
+        $managed=$version!==null && version_compare($version,'1.6.0','>=');
+        if ($managed) $userKeys=[...$userKeys,'wpAdmin','principal','adminChoice','canAssign'];
         if ($op==='roles') {
             ensure(self::hex($out['revision']??'') && is_int($out['total']??null),$invalid,502);
             $result=['roles'=>$list($out['roles']??null,$roleKeys),'total'=>$out['total'],'revision'=>$out['revision']];
+            if ($managed) {
+                $authority=$out['authority']??null;
+                ensure(is_array($authority) && in_array($authority['state']??null,['legacy','principal','delegate'],true)
+                    && is_int($authority['self']??null) && $authority['self']>0 && $authority['self']<Identity::LOCAL_MIN
+                    && WordPressAuthority::validDefault($authority['defaultProfile']??null)
+                    && is_bool($authority['notify']??null) && self::hex($authority['revision']??null),$invalid,502);
+                $result['authority']=array_intersect_key($authority,array_flip(['state','self','defaultProfile','notify','revision']));
+            }
             // Les anciens connecteurs n’annoncent pas le contrôle des inscriptions.
             if (in_array($out['subscriber']??null,['closed','protected','review','network'],true)) $result['subscriber']=$out['subscriber'];
             return $result;
         }
         if ($op==='members') return ['members'=>$list($out['members']??null,$userKeys),'more'=>($out['more']??false)===true];
         if ($op==='apply') {
+            if ($managed && in_array($out['applied']??null,WordPressAuthority::PROTECTED_OPS,true)) {
+                ensure(is_int($out['id']??null) && $out['id']>0 && $out['id']<Identity::LOCAL_MIN
+                    && (self::hex($out['sub']??null,32) || ($out['sub']??null)==='')
+                    && WordPressAuthority::validDefault($out['defaultProfile']??null) && is_bool($out['notify']??null)
+                    && WordPressAuthority::validChoice($out['profile']??null) && $out['profile']!=='inherit',$invalid,502);
+                return array_intersect_key($out,array_flip(['applied','id','profile','sub','defaultProfile','notify']));
+            }
             if (($out['applied']??'')==='rules' && is_int($out['count']??null)) return ['applied'=>'rules','count'=>$out['count']];
             ensure(in_array($out['applied']??'',['exclude','restore'],true) && is_int($out['id']??null),$invalid,502);
             return ['applied'=>$out['applied'],'id'=>$out['id']];
         }
         ensure(self::hex($out['review']??''),$invalid,502);
+        if (in_array($op,WordPressAuthority::PROTECTED_OPS,true)) {
+            ensure(($out['op']??null)===$op,$invalid,502);
+            $preview=['op'=>$op,'review'=>$out['review']];
+            if (isset($p['id'])) {
+                ensure(($out['member']['id']??null)===$p['id'] && ($out['member']['stamp']??null)===$p['stamp'],$invalid,502);
+                $preview['member']=$list([$out['member']],$userKeys)[0];
+            }
+            return $preview;
+        }
         if ($op==='rules') return ['review'=>$out['review'],'changes'=>$list($out['changes']??null,[...$roleKeys,'next'])];
         ensure(($p['exclude']??null)===($out['exclude']??null) && is_bool($out['exclude']??null)
             && ($p['id']??null)===($out['member']['id']??null),$invalid,502);
@@ -394,7 +458,7 @@ class OidcClient {
         $options=defined('CURLOPT_PROTOCOLS_STR')?[CURLOPT_PROTOCOLS_STR=>'https']:[CURLOPT_PROTOCOLS=>CURLPROTO_HTTPS];
         if (PHP_OS_FAMILY==='Windows' && defined('CURLSSLOPT_NATIVE_CA')) $options[CURLOPT_SSL_OPTIONS]=CURLSSLOPT_NATIVE_CA;
         $headers[]='Accept: application/json';
-        if (in_array($endpoint,['userinfo','directory','membership'],true)) $headers[]='X-Copro-Finance-Profiles: 2';
+        if (in_array($endpoint,['userinfo','directory','membership','principal'],true)) $headers[]='X-Copro-Finance-Profiles: 2';
         if ($form!==null) {
             $headers[]='Content-Type: application/x-www-form-urlencoded';
             $options[CURLOPT_POST]=true;

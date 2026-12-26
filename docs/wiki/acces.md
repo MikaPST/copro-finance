@@ -15,6 +15,36 @@ La page de connexion indique le mode choisi pour la résidence. Si vous voyez **
 
 Le profil Syndic est exclusif. L’accès aux comptes de la résidence et la boîte du syndic sont séparés. Une autorisation de [réouverture](publier.md#corriger-un-exercice-publié) ou d’[assistant IA](assistants.md) s’accorde à part. [Consulter la matrice détaillée](../securite.md#matrice-effective).
 
+## Administrateur principal
+
+Avec Copro Finance 1.5.0 et Connect 1.6.0 ou ultérieurs, chaque liaison WordPress peut avoir un seul titulaire. L’administration de WordPress et celle du portail sont indépendantes dans les écrans de gestion des accès.
+
+**Nouvelle installation.** Créez la liaison dans WordPress avec votre compte administrateur. Dans l’assistant du portail, cliquez sur **Tester la connexion** et confirmez avec ce même compte. Vérifiez le nom affiché avant de terminer. Vous devenez automatiquement administrateur principal. Les autres administrateurs WordPress sont sans accès au portail, y compris les futurs administrateurs.
+
+**Portail déjà installé.** Sauvegardez l’installation et mettez à jour le portail, puis Connect en place. Conservez la liaison. Les anciens accès restent en vigueur jusqu’à la désignation. L’ordre de connexion ne décide jamais du titulaire.
+
+1. Connectez-vous avec le compte administrateur déjà autorisé que vous voulez conserver.
+2. Ouvrez **Administration → Utilisateurs et connexion → Gérer les comptes → Administrateurs**. Cliquez sur **Devenir administrateur principal** et vérifiez le numéro de votre compte.
+3. Confirmez avec le code de l’hébergement. Cette étape retire l’accès au portail aux autres administrateurs WordPress. Elle laisse leurs rôles WordPress inchangés.
+4. Laissez **Aucun accès** dans **Accès par défaut au portail** si vous souhaitez rester seul. Vous pouvez activer la notification envoyée par la messagerie de WordPress lorsqu’un administrateur y est ajouté.
+
+### Confirmer avec l’hébergement
+
+Pour les changements concernant les administrateurs, l’aperçu reste valable cinq minutes. Le code est à usage unique et valable dix minutes. Utilisez l’une des deux méthodes suivantes.
+
+- **Avec SSH** · Depuis le dossier privé de l’application, lancez `php bin/owner.php`. Avec Docker, lancez `docker compose exec web php bin/owner.php`. Saisissez le code dans la fenêtre du portail, puis confirmez.
+- **Avec le gestionnaire de fichiers** · Cliquez sur **Générer et télécharger administrator.key** dans le portail. Déposez le fichier sous ce nom exact à côté de `local.php`, hors du dossier public. Revenez confirmer dans le portail. Effacez le fichier de vos téléchargements. Le serveur retire sa copie après utilisation.
+
+Conservez ce code sur votre appareil. Ne l’envoyez jamais par messagerie et ne le déposez jamais dans un dépôt de code.
+
+### Autoriser une personne ou passer le relais
+
+Dans **Comptes**, choisissez le profil d’un administrateur WordPress. Vous pouvez lui donner accès comme copropriétaire, membre du conseil, syndic ou administrateur secondaire, ou lui refuser l’accès. Un choix individuel prime sur la règle générale. Un administrateur secondaire peut gérer les exercices et les comptes ordinaires. Seul le titulaire peut changer les droits des administrateurs et transmettre sa responsabilité.
+
+Pour passer le relais, attribuez d’abord explicitement le profil administrateur à la personne. Sélectionnez ensuite **Transférer la responsabilité**, vérifiez son identité et confirmez. Votre accès au portail prend fin. Le nouveau titulaire peut ensuite vous attribuer un autre profil.
+
+En cas de perte du titulaire, un gestionnaire de l’hébergement peut lancer `php bin/owner.php recover NUMERO_WORDPRESS` dans le dossier privé. Contrôlez le nom et le numéro affichés. La reprise est refusée tant que le titulaire reste actif. Si WordPress a enregistré un transfert mais que la réponse s’est perdue, cette commande permet de terminer le transfert prévu vers ce même compte. Une reprise après perte du titulaire désactive les autres délégations d’administration.
+
 ## Partager ses coordonnées
 
 1. Dans **Ressources → Contacts**, cliquez sur **Créer ma fiche**. Le carnet reste disponible même sans exercice publié.
@@ -80,7 +110,7 @@ Après avoir [relié les deux sites](../installation.md#relier-les-deux-sites), 
 
 1. Dans **Comptes**, examinez les profils actuels. Utilisez **Exclure** pour les personnes qui doivent rester hors du portail. Cette exclusion reste prioritaire.
 2. Dans **Rôles WordPress**, choisissez la correspondance avec le profil du portail. Laissez **Aucune règle** pour les autres rôles. Chaque règle concerne aussi les futurs membres.
-3. Cliquez sur **Vérifier les changements**, puis **Appliquer les règles**. L’administration du portail se donne individuellement dans la fiche WordPress du membre.
+3. Cliquez sur **Vérifier les changements**, puis **Appliquer les règles**. Pour un administrateur WordPress, suivez la [procédure réservée au titulaire](#administrateur-principal).
 4. Contrôlez avec des profils de test ce qu’un lecteur voit et ce qu’un compte sans autorisation peut ouvrir. Deux profils incompatibles bloquent l’accès automatique.
 
 **Le rôle Abonné est verrouillé au départ.** Pour l’associer aux copropriétaires, vérifiez tous les parcours d’inscription, y compris les extensions tierces. Les inscriptions WordPress doivent rester fermées. En multisite, fermez aussi les inscriptions réseau et activez le même connecteur sur le site principal si le portail est relié à un sous-site. Après une réouverture des inscriptions, contrôlez de nouveau les membres puis revalidez la règle. [Suivre les étapes de déblocage](../utilisation.md#utilisateurs-et-connexion).

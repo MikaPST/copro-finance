@@ -96,6 +96,7 @@ jobs:
           php tests/task-report.php
           php tests/installation-recovery.php
           php tests/wordpress-recovery.php
+          php tests/wordpress-authority.php
           php tests/connect-plugin.php
           php tests/oidc-client.php
           php tests/oidc-access.php
@@ -114,6 +115,7 @@ jobs:
           node tests/collective-pdf.cjs
           node tests/collective-optimisation.cjs
           TEST_PHP=php node tests/contacts.cjs
+          node tests/wordpress-admins.cjs
 
       - name: Construire les ZIP du portail et du connecteur et vérifier leur contenu
         env:
