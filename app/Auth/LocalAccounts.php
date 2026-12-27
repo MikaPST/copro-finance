@@ -9,9 +9,24 @@ final class LocalAccounts {
     private const HASH_OPTIONS=['memory_cost'=>32768,'time_cost'=>3,'threads'=>1];
     private const FAILURE='Adresse e-mail ou mot de passe incorrect, ou accès indisponible.';
 
-    public function __construct(private Store $s,bool $install=false) {
+    private ?LocalLinks $links=null;
+
+    public function __construct(private Store $s,bool $install=false,#[\SensitiveParameter] private array $cfg=[]) {
         ensure(!$install || PHP_SAPI==='cli','Initialisation interdite',403);
         self::attach($s,$install);
+    }
+
+    private function links(): LocalLinks {
+        return $this->links??=new LocalLinks($this->s);
+    }
+
+    public function canInvite(): bool {
+        if (!isset($this->cfg['portal'])) return false;
+        try {
+            if (!Smtp::configure($this->s,false,static function() {})) return false;
+            Smtp::loadMailer($this->cfg);
+            return true;
+        } catch (\Throwable) {return false;}
     }
 
     private static function attach(Store $s,bool $install): void {
@@ -44,14 +59,19 @@ final class LocalAccounts {
     }
 
     private static function details(array $input): array {
-        $name=trim(plain($input['name']??null,400));
+        $first=null;
+        if (array_key_exists('firstName',$input) || array_key_exists('lastName',$input)) {
+            $first=trim(plain($input['firstName']??null,400));
+            $last=trim(plain($input['lastName']??null,400));
+            $name=$first.' '.$last;
+        } else $name=trim(plain($input['name']??null,400));
         $email=strtolower(trim(plain($input['email']??null,254)));
         $role=$input['role']??null;
         if (is_string($role)) $role=ProfileIds::current($role);
         ensure(mb_strlen($name)<=100 && !preg_match('/[\r\n\t]/',$name),'Nom invalide ou trop long.');
         ensure((bool)filter_var($email,FILTER_VALIDATE_EMAIL),'Vérifiez l’adresse e-mail.');
         ensure(is_string($role) && isset(Identity::ROLE_LABELS[$role]),'Profil inconnu.');
-        return [$name,$email,$role];
+        return [$name,$email,$role,$first];
     }
 
     private static function hash(#[\SensitiveParameter] string $password): string {
@@ -70,7 +90,7 @@ final class LocalAccounts {
     }
 
     /** Appelé par l'installateur autorisé, une seule fois après la création du schéma. */
-    public static function installAdmin(Store $s,string $email,string $name,#[\SensitiveParameter] string $password): void {
+    public static function installAdmin(Store $s,string $email,string $name,#[\SensitiveParameter] string $password,?string $first=null): void {
         self::validateAdmin($email,$name,$password);
         $hash=self::hash($password);
         ensure(!$s->one('SELECT 1 FROM exercises LIMIT 1') && !$s->one('SELECT 1 FROM audit LIMIT 1'),
@@ -81,13 +101,14 @@ final class LocalAccounts {
             fclose($reservation);
         }
         self::attach($s,true);
-        $s->tx(function() use ($s,$email,$name,$hash) {
+        $s->tx(function() use ($s,$email,$name,$hash,$first) {
             ensure(!$s->one('SELECT 1 FROM accounts.users LIMIT 1') && !$s->one('SELECT 1 FROM exercises LIMIT 1')
                 && !$s->one('SELECT 1 FROM audit LIMIT 1'),'Cette installation est déjà utilisée.',409);
             $id=random_int(Identity::LOCAL_MIN,9999999999999);
             $s->run('INSERT INTO accounts.users(id,name,email,role,password_hash,temporary_until) VALUES(?,?,?,?,?,0)',
                 [$id,trim($name),strtolower(trim($email)),'administrator',$hash]);
             $s->audit('',null,'création du premier administrateur',(string)$id,1);
+            if ($first!==null) (new LocalLinks($s))->remember($id,trim($name),$first);
         });
     }
 
@@ -110,6 +131,8 @@ final class LocalAccounts {
             $user['mustChange']=$user['temporary_until']!==0;
             unset($user['temporary_until']);
         }
+        unset($user);
+        $this->links()->describe($users);
         return $users;
     }
 
@@ -118,21 +141,24 @@ final class LocalAccounts {
             AND role IN ('administrator',?,?)",[ProfileIds::COUNCIL,ProfileIds::previous(ProfileIds::COUNCIL)]);
     }
 
+    /** Exécuter dans une transaction d'écriture. Les quotas de messagerie ne verrouillent pas la connexion. */
+    private function limit(array $limits): void {
+        $this->s->run('DELETE FROM accounts.attempts WHERE expires<=?',[time()]);
+        foreach ($limits as $bucket=>$limit) {
+            $this->s->run('INSERT INTO accounts.attempts VALUES(?,1,?) ON CONFLICT(bucket) DO UPDATE SET attempts=attempts+1',
+                [$bucket,time()+900]);
+            $n=$this->s->one('SELECT attempts FROM accounts.attempts WHERE bucket=?',[$bucket]);
+            ensure($n['attempts']<=$limit,'Trop de tentatives. Réessayez dans 15 minutes.',429);
+        }
+    }
+
     /** Un quota partagé par adresse IP et un autre par identifiant, même si ce dernier est inconnu. */
     public function authenticate(string $email,#[\SensitiveParameter] mixed $password): array {
         $email=strlen(trim($email))<=254?strtolower(trim($email)):'';
         $ip=hash('sha256','ip:'.($_SERVER['REMOTE_ADDR']??''));
         $account=hash('sha256','user:'.$email);
         $s=$this->s;
-        $s->tx(function() use ($s,$ip,$account) {
-            $s->run('DELETE FROM accounts.attempts WHERE expires<=?',[time()]);
-            foreach ([$ip=>40,$account=>8] as $bucket=>$limit) {
-                $s->run('INSERT INTO accounts.attempts VALUES(?,1,?) ON CONFLICT(bucket) DO UPDATE SET attempts=attempts+1',
-                    [$bucket,time()+900]);
-                $n=$s->one('SELECT attempts FROM accounts.attempts WHERE bucket=?',[$bucket]);
-                ensure($n['attempts']<=$limit,'Trop de tentatives. Réessayez dans 15 minutes.',429);
-            }
-        });
+        $s->tx(fn()=>$this->limit([$ip=>40,$account=>8]));
         $row=$s->one('SELECT * FROM accounts.users WHERE email=?',[$email]);
         $candidate=is_string($password) && strlen($password)<=512?$password:'';
         if (!$row) {
@@ -154,23 +180,77 @@ final class LocalAccounts {
     }
 
     private function create(array $data,?Identity $actor): array {
-        [$name,$email,$role]=self::details($data);
+        [$name,$email,$role,$first]=self::details($data);
+        ensure(!$actor || $first!==null,'Indiquez le prénom et le nom.');
         ensure(!$this->s->one('SELECT 1 FROM accounts.users WHERE email=?',[$email]),'Un compte utilise déjà cette adresse.',409);
         $id=random_int(Identity::LOCAL_MIN,9999999999999);
         $secret=bin2hex(random_bytes(16));
         $this->s->run('INSERT INTO accounts.users(id,name,email,role,password_hash,temporary_until) VALUES(?,?,?,?,?,?)',
             [$id,$name,$email,$role,self::hash($secret),time()+86400]);
         $this->s->audit('',$actor,'création de compte local',(string)$id,1);
+        if ($first!==null) $this->links()->remember($id,$name,$first);
+        if ($data['invite']??false) return $this->invite($id);
         return ['temporaryPassword'=>$secret];
     }
 
-    private function reset(array $account,?Identity $actor): array {
+    private function invite(int $id): array {
+        ensure($this->canInvite(),'L’envoi SMTP est indisponible. Vérifiez les réglages ou utilisez un mot de passe provisoire.',409);
+        $user=$this->user($id);
+        ensure($user && $user['enabled'] && $user['temporary_until'],'Ce compte ne peut pas recevoir d’invitation.',409);
+        return ['delivery'=>[$user['email'],$this->links()->issue($user,true)]];
+    }
+
+    /** Même réponse publique pour un refus, un compte inconnu, une erreur SMTP et un envoi accepté. */
+    public function requestRecovery(#[\SensitiveParameter] string $email): void {
+        $email=strtolower(trim($email));
+        if (strlen($email)>254 || !filter_var($email,FILTER_VALIDATE_EMAIL) || !$this->canInvite()) return;
+        try {
+            $delivery=$this->s->tx(function() use ($email) {
+                $this->limit([hash('sha256','forgot-ip:'.($_SERVER['REMOTE_ADDR']??''))=>15,
+                    hash('sha256','forgot-user:'.$email)=>3]);
+                $row=$this->s->one('SELECT id,rev,email FROM accounts.users WHERE email=? AND enabled=1 AND temporary_until=0',[$email]);
+                if (!$row) return null;
+                return [$row['email'],$this->links()->issue($row,false)];
+            });
+            if ($delivery) $this->links()->deliver($this->s,$this->cfg,$delivery[0],$delivery[1],false);
+        } catch (\Throwable) { /* Ne pas divulguer l'existence du compte ni la réponse SMTP. */ }
+    }
+
+    public function redeem(#[\SensitiveParameter] string $token,#[\SensitiveParameter] array $input): void {
+        $invalid='Ce lien est invalide, expiré ou déjà utilisé.';
+        $links=$this->links();
+        ensure($links->find($token)!==null,$invalid,410);
+        $password=$input['password']??null;
+        self::validatePassword($password);
+        ensure($password===($input['repeated']??null),'Les mots de passe ne correspondent pas.');
+        $hash=self::hash($password);
+        // Relire après la prise du verrou. Même deux envois simultanés ne valident qu'une révision.
+        $this->s->tx(function() use ($links,$token,$invalid,$hash) {
+            $link=$links->find($token);
+            ensure($link!==null,$invalid,410);
+            $id=$link['account'];
+            $user=$this->user($id);
+            $activation=$link['purpose']==='activation';
+            ensure($user && $user['enabled'] && $user['rev']===$link['rev']
+                && $activation===($user['temporary_until']!==0),$invalid,410);
+            $updated=$this->s->run('UPDATE accounts.users SET password_hash=?,temporary_until=0,rev=rev+1
+                WHERE id=? AND rev=? AND enabled=1',[$hash,$id,$user['rev']]);
+            ensure($updated->rowCount()===1,$invalid,410);
+            $this->invalidate($id);
+            $this->s->run('DELETE FROM accounts.attempts WHERE bucket=?',[hash('sha256','user:'.$user['email'])]);
+            $this->s->audit('',self::identity($this->user($id)),$activation?'activation du compte local':'récupération du compte local',(string)$id,$user['rev']+1);
+            $links->forget($id);
+        });
+    }
+
+    private function reset(array $account,?Identity $actor,bool $invite=false): array {
         $secret=bin2hex(random_bytes(16));
         $this->s->run('UPDATE accounts.users SET password_hash=?,temporary_until=?,rev=rev+1 WHERE id=?',
             [self::hash($secret),time()+86400,$account['id']]);
         $this->invalidate($account['id']);
+        if (!$invite && is_file($this->s->root.'/local-access.sqlite')) $this->links()->forget($account['id']);
         $this->s->run('DELETE FROM accounts.attempts WHERE bucket=?',[hash('sha256','user:'.$account['email'])]);
-        $this->s->audit('',$actor,'réinitialisation du compte local',(string)$account['id'],$account['rev']+1);
+        $this->s->audit('',$actor,$invite?'renvoi de l’invitation locale':'réinitialisation du compte local',(string)$account['id'],$account['rev']+1);
         return ['temporaryPassword'=>$secret];
     }
 
@@ -206,7 +286,7 @@ final class LocalAccounts {
     public function manage(Identity $actor,string $action,#[\SensitiveParameter] array $input): array {
         $actor->administrator();
         ensure($actor->local,'Comptes locaux indisponibles',403);
-        if ($action==='localUsers') return ['users'=>$this->users()];
+        if ($action==='localUsers') return ['users'=>$this->users(),'canInvite'=>$this->canInvite()];
         $actorRow=$this->user($actor->id);
         ensure($actorRow!==null,'Compte indisponible',403);
         try {
@@ -216,24 +296,33 @@ final class LocalAccounts {
             throw $e;
         }
         unset($input['adminPassword']);
-        return $this->s->tx(function() use ($actor,$action,$input,$verified) {
+        $result=$this->s->tx(function() use ($actor,$action,$input,$verified) {
             $current=$this->user($actor->id);
             ensure($current && $verified['id']===$actor->id && $verified['rev']===$current['rev'],'Compte modifié',409);
             self::identity($current)->administrator();
             $result=[];
             if ($action==='localUserCreate') {
+                ensure(is_bool($input['invite']??false),'Mode d’invitation inconnu.');
+                if ($input['invite']??false) $this->limit([hash('sha256','invite:'.strtolower(trim(plain($input['email']??null,254))))=>5]);
                 $result=$this->create($input,$actor);
             } else {
                 $id=$input['id']??null;
                 ensure(is_int($id) && $id!==$actor->id,'Impossible de modifier votre propre compte ici.',403);
                 $row=$this->user($id);
                 ensure($row && $row['rev']===($input['rev']??null),'Compte modifié. Rouvrez la liste.',409);
-                if ($action==='localUserReset') {
+                if ($action==='localUserInvite') {
+                    ensure($row['enabled'] && $row['temporary_until'],'Ce compte ne peut pas recevoir d’invitation.',409);
+                    // Un renvoi révoque également un éventuel mot de passe provisoire et ses sessions.
+                    $this->limit([hash('sha256','invite:'.$row['email'])=>5]);
+                    $this->reset($row,$actor,true);
+                    $result=$this->invite($id);
+                } elseif ($action==='localUserReset') {
                     ensure((bool)$row['enabled'],'Réactivez ce compte avant de renouveler son mot de passe.');
                     $result=$this->reset($row,$actor);
                 } else {
                     ensure($action==='localUserUpdate' && is_bool($input['enabled']??null),'Modification inconnue.');
-                    [$name,$email,$role]=self::details($input);
+                    [$name,$email,$role,$first]=self::details($input);
+                    ensure($first!==null || $name===$row['name'],'Indiquez le prénom et le nom.');
                     ensure(!$this->s->one('SELECT 1 FROM accounts.users WHERE email=? AND id<>?',[$email,$id]),
                         'Un compte utilise déjà cette adresse.',409);
                     $this->s->run('UPDATE accounts.users SET name=?,email=?,role=?,enabled=?,rev=rev+1 WHERE id=?',
@@ -243,9 +332,15 @@ final class LocalAccounts {
                         Contacts::withdraw($this->s,$id,$input['enabled']?$role:null);
                     }
                     $this->s->audit('',$actor,$input['enabled']?'modification du compte local':'désactivation du compte local',(string)$id,$row['rev']+1);
+                    if ($first!==null) $this->links()->remember($id,$name,$first);
                 }
             }
-            return $result+['users'=>$this->users()];
+            return $result;
         });
+        if (isset($result['delivery'])) {
+            [$email,$token]=$result['delivery'];
+            $result=['invitationSent'=>$this->links()->deliver($this->s,$this->cfg,$email,$token,true)];
+        }
+        return $result+['users'=>$this->users(),'canInvite'=>$this->canInvite()];
     }
 }

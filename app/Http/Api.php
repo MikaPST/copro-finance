@@ -24,7 +24,7 @@ final class Api {
             ensure(extension_loaded('sodium'),'Le chiffrement Sodium est indisponible sur ce serveur',503);
         }
         $post=$transferUpload || $smtpWrite || in_array($action,['sessionActivity','contactSave','save','create','transition','deleteExercise','record','upload','preview','import','undo','restore','export','preferences','seen','metadata','syndicReply','syndicManage','transferExport'],true);
-        $manageLocal=in_array($action,['localUsers','localUserCreate','localUserUpdate','localUserReset'],true);
+        $manageLocal=in_array($action,['localUsers','localUserCreate','localUserUpdate','localUserReset','localUserInvite'],true);
         $updates=in_array($action,['updates','updatesDiscover','updatesCheck','updatesMode','updatesMail','updatesInstall','updatesStep','updatesCancel'],true);
         if ($updates) {
             if ($action!=='updatesDiscover') $u->administrator();

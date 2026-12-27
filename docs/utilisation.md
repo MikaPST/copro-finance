@@ -14,7 +14,7 @@ Les administrateurs peuvent consulter, corriger et supprimer toutes les fiches. 
 
 À la première ouverture, le portail privilégie l’exercice dont les dates couvrent la date du jour en France. Si aucun exercice visible ne couvre cette date, il ouvre le plus récent disponible. Un lien vers un exercice précis ou une sélection de l’onglet reste prioritaire. Quand les dépenses manquent pour la période choisie, **Voir les comptes approuvés** ouvre le dernier exercice approuvé disponible.
 
-Selon l’installation, connectez-vous sur le site WordPress ou directement sur la page d’accueil de Copro Finance. En mode local, utilisez votre adresse e-mail et le mot de passe provisoire communiqué en privé par l’administrateur. Remplacez-le par un mot de passe personnel de 15 à 128 caractères. Pour le changer ensuite, cliquez sur **Mot de passe** dans votre espace. En cas d’oubli, contactez un administrateur.
+Selon l’installation, connectez-vous sur WordPress ou directement sur le portail. Pour un compte local, cliquez sur **Activer mon compte** dans votre invitation ou utilisez le mot de passe provisoire remis en privé. Choisissez un mot de passe personnel de 15 à 128 caractères. Pour le changer ensuite, cliquez sur **Mot de passe** dans votre espace. En cas d’oubli, utilisez **Mot de passe oublié ?** si le portail propose l’envoi d’e-mails, ou contactez un administrateur.
 
 Le menu supérieur propose exercice, état de sauvegarde, rappels selon droits et apparence. Les thèmes clair, sombre ou automatique et la densité sont locaux au navigateur. La sélection de l’exercice reste dans l’URL et dans l’onglet. Se déconnecter sur un poste partagé. Une vue sans exercice signifie qu’aucun dossier n’est encore accessible à ce compte.
 
@@ -456,7 +456,7 @@ La page de connexion s’ouvre en clair. Le bouton lune ou soleil enregistre le 
 
 **Préparer une installation** compare les comptes locaux et WordPress avec Copro Finance Connect. Cette aide ne modifie aucun accès.
 
-Avec des comptes locaux, ouvrez **Gérer les utilisateurs → Ajouter un utilisateur**. Saisissez son nom et son adresse e-mail, choisissez un seul profil puis confirmez avec votre propre mot de passe administrateur.
+Avec des comptes locaux, ouvrez **Gérer les utilisateurs → Ajouter un utilisateur**. Saisissez le prénom, le nom et l’adresse e-mail, choisissez un profil puis confirmez avec votre mot de passe administrateur. Si le SMTP est actif, l’envoi d’une [invitation personnelle](wiki/acces.md#créer-un-accès-local) est proposé par défaut.
 
 | Profil | Accès |
 |---|---|
@@ -465,7 +465,7 @@ Avec des comptes locaux, ouvrez **Gérer les utilisateurs → Ajouter un utilisa
 | Copropriétaire | Consultation des exercices publiés et des justificatifs explicitement partagés |
 | Syndic | Questions qui lui sont transmises et réponses dans son espace dédié |
 
-Transmettez le mot de passe provisoire en privé. Il disparaît à la fermeture de la fenêtre et expire après 24 h. **Modifier** permet de corriger les coordonnées, changer le profil, désactiver le compte ou réinitialiser son mot de passe. Ces changements déconnectent la personne et révoquent son éventuel accès Codex. Pour un changement de membre du Conseil, désactivez l’ancien compte et créez-en un autre afin de préserver l’historique.
+L’invitation est valable 24 h. Sans envoi automatique, transmettez le mot de passe provisoire en privé avant de fermer la fenêtre. Il expire également après 24 h. **Modifier** permet de corriger les coordonnées, de changer le profil, de désactiver le compte ou de réinitialiser son mot de passe. Ces changements ferment les sessions et révoquent les accès MCP et les liens en cours. Si une autre personne devient membre du Conseil, attribuez-lui son propre compte pour préserver l’historique.
 
 Un administrateur ne peut pas se retirer ses propres droits dans cet écran. En cas d’accès perdu au seul compte administrateur, voir la [procédure de récupération](installation.md#démarrer-sans-wordpress).
 

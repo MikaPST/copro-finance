@@ -63,7 +63,7 @@ try {
         http_response_code(204);
         exit;
     }
-    $financeAccounts=$financeMode==='local'?new LocalAccounts($financeStore):null;
+    $financeAccounts=$financeMode==='local'?new LocalAccounts($financeStore,cfg:$financeConfig):null;
     $financeAuth=$financeAccounts?new LocalAuth($financeStore,$financeAccounts):new CoproFinance\OidcAuth($financeStore);
     $financeUser=$financeAuth->current($financeConfig,$financeAction);
     if ($financeAction==='') {

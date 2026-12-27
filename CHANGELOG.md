@@ -1,5 +1,13 @@
 # Historique des livraisons
 
+## Copro Finance 1.5.5
+
+- **Comptes locaux** · Prénom et nom séparés, profil individuel et invitation par e-mail avec le logo de la résidence. Le suivi des invitations permet de relancer une personne ou de revenir à la remise manuelle.
+- **Connexion** · Le membre choisit son mot de passe lors de l’activation et peut demander un lien de récupération lorsque le SMTP est activé.
+- **Administration** · La mise à jour disponible apparaît à côté de la vérification. Les comptes sans correspondance WordPress indiquent où régler leurs rôles.
+- **Installation** · Le README présente les commandes avant les captures. La préparation actualise le SHA-256 du script Linux et la CI le vérifie sans réécriture.
+- **Compatibilité** · Connect 1.6.0 conservé. Pas de migration du schéma des exercices. Les noms des anciens comptes sont conservés sans découpage automatique.
+
 ## Copro Finance 1.5.4
 
 - **Maintenance** · Le contrôle automatique reste quotidien. Chaque clic sur « Vérifier maintenant » interroge GitHub. Le retour dans Maintenance relit le dernier résultat du serveur.

@@ -2,8 +2,51 @@
 declare(strict_types=1);
 // Paquet par liste positive. Exclure les données, le simulateur, les configurations et les outils locaux.
 if (PHP_SAPI!=='cli') exit(1);
-require dirname(__DIR__).'/app/bootstrap.php';
 $root=dirname(__DIR__);
+$option=$argv[1]??null;
+if ($argc>2 || !in_array($option,[null,'--manifest','--prepare-readme','--frozen-readme'],true)) {
+    fwrite(STDERR,"Utilisation : php bin/package.php [--manifest | --prepare-readme | --frozen-readme]\n");
+    exit(2);
+}
+
+// Préparer la commande publiée avant de figer les sources. Le script reste hors du ZIP.
+function prepareInstallerHash(string $root, bool $frozen): void {
+    $script=$root.'/bin/install-linux.sh';
+    $path=$root.'/README.md';
+    foreach ([$script,$path] as $source) {
+        if (!is_file($source) || is_link($source)) throw new RuntimeException('Source manquante ou liée · '.basename($source));
+    }
+    $bytes=file_get_contents($script);
+    if ($bytes===false || !str_starts_with($bytes,"#!/usr/bin/env bash\n") || str_contains($bytes,"\r")) {
+        throw new RuntimeException('Conservez le script Linux en UTF-8 sans BOM avec des fins de ligne LF.');
+    }
+    $readme=file_get_contents($path);
+    $url='https://raw.githubusercontent.com/MikaPST/copro-finance/main/bin/install-linux.sh';
+    $pattern='~'.preg_quote($url,'~').' &&\r?\n  sha256_script=([a-f0-9]{64}) &&\r?$~m';
+    if ($readme===false || substr_count($readme,$url)!==1 || !preg_match($pattern,$readme,$match,PREG_OFFSET_CAPTURE)) {
+        throw new RuntimeException('Commande Linux absente, modifiée ou en double dans le README.');
+    }
+    [$old,$offset]=$match[1];
+    $digest=hash('sha256',$bytes);
+    if ($digest===$old) return;
+    if ($frozen) throw new RuntimeException('Empreinte du script Linux à actualiser dans le README avant publication.');
+    $updated=substr_replace($readme,$digest,$offset,64);
+    $tmp=$path.'.'.bin2hex(random_bytes(8)).'.tmp';
+    try {
+        if (file_put_contents($tmp,$updated)!==strlen($updated) || !chmod($tmp,fileperms($path)&0777)
+            || file_get_contents($path)!==$readme || !rename($tmp,$path)) {
+            throw new RuntimeException('Impossible d’actualiser le README. Vérifiez le fichier avant de relancer la préparation.');
+        }
+    } finally {
+        if (is_file($tmp)) unlink($tmp);
+    }
+    echo "README.md · empreinte SHA-256 du script Linux actualisée.\n";
+}
+
+if ($option!=='--manifest') prepareInstallerHash($root,$option==='--frozen-readme');
+if ($option==='--prepare-readme') exit(0);
+
+require $root.'/app/bootstrap.php';
 $dist=$root.'/dist';
 $version=require $root.'/app/version.php';
 $target=$dist.'/Copro-Finance-'.$version.'.zip';
@@ -31,7 +74,7 @@ $files=[...$dockerOnly,'README.md','CHANGELOG.md','config/example.php',
     'app/Services/ActionFiles.php','app/Services/ActionCarry.php','app/Services/ActionLabels.php','app/Services/TaskReport.php','app/Services/ActionShare.php','app/Views/task-share.php',
     'app/bootstrap.php','app/version.php','public/index.php','public/.htaccess','public/robots.txt','public/assets/style.css',
     'app/Auth/Identity.php','app/Domain/Fields.php','app/Domain/Finance.php','app/Domain/Records.php',
-    'app/Auth/Access.php','app/Auth/LocalAccounts.php','app/Auth/LocalAuth.php',
+    'app/Auth/Access.php','app/Auth/LocalAccounts.php','app/Auth/LocalAuth.php','app/Auth/LocalLinks.php',
     'app/Views/wordpress-repair.php','public/assets/wordpress-repair.css',
     'app/Views/login.php','public/assets/login.css','public/assets/accounts.css','public/assets/admin.css',
     'app/Http/Api.php','app/Policies/Publication.php','app/Repositories/Store.php','app/Views/shell.php',
@@ -66,7 +109,7 @@ foreach (['migrations/[0-9][0-9][0-9].sql','migrations/mariadb/[0-9][0-9][0-9].s
 }
 foreach (CoproFinance\ConnectPlugin::FILES as $name) $files[]=CoproFinance\ConnectPlugin::DIR.$name;
 sort($files);
-if (($argv[1]??null)==='--manifest') {
+if ($option==='--manifest') {
     echo json_encode($files,JSON_UNESCAPED_SLASHES|JSON_THROW_ON_ERROR),"\n";
     exit(0);
 }

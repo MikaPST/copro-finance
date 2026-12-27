@@ -49,14 +49,14 @@
 .accounts-directory [data-count]{color:var(--muted);font-size:13px;font-weight:600}
 .accounts-directory ul{margin:0;padding:0;list-style:none}
 .accounts-directory li{
- display:grid;grid-template-columns:minmax(0,1fr) 135px 155px 108px;align-items:center;
+ display:grid;grid-template-columns:minmax(0,1fr) 135px 175px 108px;align-items:center;
  gap:14px;padding-block:14px;border-top:1px solid var(--edge)
 }
 .accounts-directory li:last-child{padding-bottom:4px}
 .accounts-directory li>small{text-align:center}
 .accounts-person{display:flex;gap:10px;align-items:center;min-width:0}
 .accounts-person>span{background:var(--control-mint);color:var(--control-pine);border-radius:50%;font-weight:700;font-size:13px}
-.accounts-person>div{min-width:0}
+.accounts-person>div,.accounts-legacy>div{min-width:0;overflow-wrap:anywhere}
 .accounts-person small{display:block}
 .accounts-profile{font-size:13px;font-weight:600}
 .accounts-state{
@@ -66,14 +66,24 @@
 .accounts-state:before{content:"";flex:none;width:7px;height:7px;background:currentColor;border-radius:50%}
 .accounts-state.is-pending{background:var(--control-warm);color:var(--control-warm-text)}
 .accounts-state.is-off{background:var(--soft);color:var(--muted)}
+.accounts-state.is-failed{background:var(--control-danger);color:var(--control-danger-text)}
+.accounts-access{display:grid;justify-items:start;gap:4px}
+.accounts-access button{background:transparent;color:var(--action);border:0;min-height:32px;padding:2px 6px;text-decoration:underline;text-underline-offset:3px}
+.accounts-access button:hover{background:var(--control-mint)}
+.accounts-edit fieldset{margin:12px 0;padding:0;border:0;min-width:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.accounts-edit fieldset label{margin:0;min-width:0}
+.accounts-legacy{margin:12px 0;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px}
+.accounts-edit .accounts-legacy small{margin:0}
 .accounts-options{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
-.accounts-options label:has(input),.accounts-edit label.accounts-danger{flex-direction:row;align-items:center;gap:10px;cursor:pointer}
+.accounts-options label:has(input),.accounts-edit label.accounts-danger,.accounts-edit label.accounts-invite{flex-direction:row;justify-content:flex-start;align-items:center;gap:10px;cursor:pointer}
 .accounts-edit [hidden]{display:none}
+.accounts-edit .accounts-invite{margin-bottom:6px}
+.accounts-invite+#account-delivery{margin:0 0 0 28px}
 .accounts-edit label.accounts-danger{align-items:flex-start}
 .accounts-edit input[type=checkbox]{flex:none;margin:1px 0}
 .accounts-edit small{display:block;margin-top:8px}
 .accounts-feedback,#account-scope,.accounts-danger{padding:12px 14px;border-radius:10px;color:var(--control-pine);background:var(--control-mint);font-size:13px}
-.accounts-feedback{display:flex;align-items:center;gap:8px;font-weight:600}
+.accounts-feedback{display:flex;align-items:center;gap:8px;font-weight:600;overflow-wrap:anywhere}
 .accounts-danger{background:var(--control-warm);color:var(--control-warm-text)}
 .accounts-verify{border-top:1px solid var(--edge);margin-top:16px;padding-top:16px}
 .accounts-temporary input{font-family:ui-monospace,monospace;font-size:clamp(12px,3.55vw,16px)}
@@ -86,7 +96,7 @@
  .accounts-directory li>:last-child{grid-row:1;grid-column:2}
  .accounts-directory li>:last-child:is(small){max-width:90px}
  .accounts-directory li>.accounts-profile{padding-left:50px}
- .accounts-directory .accounts-state{justify-self:end}
+ .accounts-directory .accounts-access{justify-self:end}
 }
 @media(max-width:680px){
  .accounts-modes{grid-template-columns:minmax(0,1fr)}
@@ -99,13 +109,13 @@
 }
 @media(max-width:520px){
  .accounts-tools,.accounts-directory li{grid-template-columns:minmax(0,1fr)}
- .accounts-directory .accounts-state{justify-self:start}
+ .accounts-directory .accounts-access{justify-self:start}
  .accounts-directory li>:last-child{grid-row:auto;grid-column:auto}
- .accounts-directory li>small,.accounts-directory li>.accounts-profile,.accounts-directory .accounts-state{margin-left:50px;padding-left:0}
- .accounts-directory .accounts-state{padding-left:9px}
+ .accounts-directory li>small,.accounts-directory li>.accounts-profile,.accounts-directory .accounts-access{margin-left:50px;padding-left:0}
  .accounts-directory li>button{margin-top:6px}
  .accounts-options button,.accounts-temporary button,#dialog:has(.accounts-edit,.accounts-reset) footer button{width:100%;min-height:44px}
 }
+@media(max-width:380px){.accounts-edit fieldset{grid-template-columns:minmax(0,1fr)}}
 
 /* Accès par rôle et exceptions sur le portail WordPress */
 #dialog:has(.wp-directory){width:min(870px,95vw)}
@@ -158,6 +168,9 @@
 .wp-menu [data-refresh]{border:0;background:transparent;color:var(--action);text-decoration:underline;text-underline-offset:4px}
 .wp-intro{padding:14px 16px;border-radius:12px;color:var(--control-pine);background:var(--control-mint);margin:12px 0}
 .wp-intro p{margin:4px 0 0;font-size:13px}
+.wp-rule-help{display:flex;align-items:center;gap:6px 12px;flex-wrap:wrap;font-size:13px;padding:8px 14px}
+.wp-rule-help span{flex:1 1 270px}
+.wp-rule-help button{background:transparent;color:inherit;border:0;text-decoration:underline;text-underline-offset:3px;padding:5px 0}
 .wp-hint{color:var(--muted);font-size:13px}
 .wp-list{padding:0 5px;margin:0;list-style:none;overflow-y:auto;max-height:43dvh;scroll-padding:8px}
 .wp-list li{padding:12px 0;border-top:1px solid var(--edge)}

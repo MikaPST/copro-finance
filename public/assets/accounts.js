@@ -125,19 +125,21 @@ async function localUsers(){
  if(!canManage(actor))return
  const opener=$('[data-act=localUsers]')
  opener.disabled=true
- let users
- try{({users}=await api('localUsers'))}
+ let users,canInvite
+ try{({users,canInvite}=await api('localUsers'))}
  finally{opener.disabled=false}
  if(!opener.isConnected||!canManage(actor))return
  let search='',filter=''
- function directory(message=''){
+ const inviteLabel=u=>u.invitation?'Renvoyer l’invitation':'Envoyer l’invitation'
+ const mayInvite=u=>canInvite&&u.id!==actor&&u.enabled&&u.mustChange
+ function directory(message='',failed=false){
   const form=showPanel('Utilisateurs locaux',`<div class="accounts-directory">
    <div class="accounts-tools">
     <label>Rechercher<input type="search" placeholder="Nom ou adresse e-mail" autocomplete="off" value="${esc(search)}"></label>
     <label>Profil<select>${choices([['','Tous les profils'],...roles],filter)}</select></label>
     <button type="button" class="button-confirm" data-create>${icon('add')}Ajouter un utilisateur</button>
    </div>
-   ${message?`<p class="accounts-feedback" role="status">${icon('checked')} ${esc(message)}</p>`:''}
+   ${message?`<p class="accounts-feedback${failed?' accounts-danger':''}" role="${failed?'alert':'status'}">${icon(failed?'mail':'checked')} ${esc(message)}</p>`:''}
    <p role="status" data-count></p><ul aria-label="Comptes de la résidence"></ul>
   </div>`)
   const list=form.querySelector('ul'),count=form.querySelector('[data-count]')
@@ -148,19 +150,26 @@ async function localUsers(){
    const total=results.length===users.length?'':' sur '+users.length
    count.textContent=results.length?`${results.length} utilisateur${results.length>1?'s':''}${total}`:'Aucun utilisateur ne correspond à cette recherche.'
    list.innerHTML=results.map((u,index)=>{
-    const initials=u.name.trim().split(/\s+/).slice(0,2).map(part=>Array.from(part)[0]).join('').toUpperCase()
-    const status=!u.enabled?'Désactivé':u.mustChange?'Mot de passe provisoire':'Actif'
+    const parts=u.firstName&&u.lastName?[u.firstName,u.lastName]:u.name.trim().split(/\s+/).slice(0,2)
+    const initials=parts.map(part=>Array.from(part)[0]).join('').toUpperCase()
+    const status=!u.enabled?'Désactivé':!u.mustChange?'Actif':u.invitation==='pending'?'Invitation en attente':
+     u.invitation==='expired'?'Invitation expirée':u.invitation==='failed'?'Échec de l’envoi':'Mot de passe provisoire'
+    const tone=!u.enabled?'is-off':!u.mustChange?'':u.invitation==='failed'?'is-failed':'is-pending'
     return `<li>
      <div class="accounts-person"><span aria-hidden="true">${esc(initials)}</span><div><b>${esc(u.name)}</b><small>${esc(u.email)}</small></div></div>
      <span class="accounts-profile">${esc(profile(u.role)?.[1]||'Profil inconnu')}</span>
-     <span class="accounts-state ${!u.enabled?'is-off':u.mustChange?'is-pending':''}">${status}</span>
+     <div class="accounts-access">
+      <span class="accounts-state ${tone}">${status}</span>
+      ${mayInvite(u)?`<button type="button" data-invite="${index}" aria-label="${inviteLabel(u)} à ${esc(u.name)}">${inviteLabel(u)}</button>`:''}
+     </div>
      ${u.id===actor?'<small>Votre compte</small>':`<button type="button" data-edit="${index}" aria-label="Modifier le compte de ${esc(u.name)}">${icon('pencil')} Modifier</button>`}
     </li>`
    }).join('')
    list.scrollTop=0
    list.onclick=event=>{
-    const target=event.target.closest('button[data-edit]')
-    if(target)edit(results[Number(target.dataset.edit)])
+    const target=event.target.closest('button[data-edit],button[data-invite]')
+    if(target?.hasAttribute('data-invite'))invite(results[Number(target.dataset.invite)])
+    else if(target)edit(results[Number(target.dataset.edit)])
    }
   }
   form.querySelector('input').oninput=e=>{search=e.target.value;render()}
@@ -171,60 +180,111 @@ async function localUsers(){
 
  function edit(user){
   if(user?.id===actor)return
+  const legacy=user&&!(user.firstName&&user.lastName)
   const form=showPanel(user?'Modifier un utilisateur':'Ajouter un utilisateur',`<div class="accounts-edit">
-   <label>Nom affiché<input name="name" maxlength="100" required autocomplete="off" value="${esc(user?.name)}"></label>
+   ${legacy?`<div class="accounts-legacy">
+    <div><small>Nom actuel</small><b>${esc(user.name)}</b></div>
+    <button type="button" data-split-name aria-controls="account-names" aria-expanded="false">Préciser le prénom et le nom</button>
+   </div>`:''}
+   <fieldset id="account-names" aria-label="Identité" ${legacy?'hidden disabled':''}>
+    <label>Prénom<input name="firstName" maxlength="100" required autocomplete="off" value="${esc(user?.firstName)}"></label>
+    <label>Nom<input name="lastName" maxlength="100" required autocomplete="off" value="${esc(user?.lastName)}"></label>
+   </fieldset>
    <label>Adresse e-mail<input name="email" type="email" maxlength="254" required autocomplete="off" spellcheck="false" value="${esc(user?.email)}"></label>
    <label>Profil<select name="role" required aria-describedby="account-scope">${choices(roles,user?.role||roles[0][0])}</select></label>
    <p id="account-scope" role="status"></p>
    ${user?`<div class="accounts-options">
     <label><input type="checkbox" name="enabled" ${user.enabled?'checked':''}>Compte actif</label>
+    ${mayInvite(user)?`<button type="button" data-invite>${icon('mail')}${inviteLabel(user)}</button>`:''}
     <button type="button" data-reset>${icon('lock')}Réinitialiser le mot de passe</button>
    </div>
    <label class="accounts-danger" hidden><input type="checkbox" name="deactivate">
     Je confirme la désactivation de ce compte. La personne perdra l’accès à cette application.</label>
-   <small data-consequence hidden>L’enregistrement déconnectera cet utilisateur.${mcpConsequence(user.role)}</small>
+   <small data-consequence hidden>${user.invitation==='pending'?'L’enregistrement annulera le lien d’invitation.':'L’enregistrement déconnectera cet utilisateur.'}${mcpConsequence(user.role)}</small>
    <small data-address hidden>Pour une autre personne, créez un nouveau compte. Modifier cette adresse conserve le mot de passe actuel.</small>`:
-    '<small>Un mot de passe provisoire valable 24 h vous sera présenté après la création du compte.</small>'}
+    `${canInvite?`<label class="accounts-invite"><input name="invite" type="checkbox" checked aria-describedby="account-delivery">Envoyer une invitation par e-mail</label>`:''}
+    <small id="account-delivery" role="status"></small>`}
    ${adminPassword}
   </div>`,async(data,form)=>{
-   const fields={name:data.name.trim(),email:data.email.trim(),role:data.role}
+   const fields={email:data.email.trim(),role:data.role}
+   if(names.disabled)fields.name=user.name
+   else Object.assign(fields,{firstName:data.firstName.trim(),lastName:data.lastName.trim()})
    if(user)Object.assign(fields,{id:user.id,rev:user.rev,enabled:form.elements.enabled.checked})
+   else fields.invite=!!form.elements.invite?.checked
    return save(form,user?'localUserUpdate':'localUserCreate',fields,data.adminPassword)
   },user?'Enregistrer':'Créer le compte')
+  const names=form.querySelector('#account-names')
+  const {firstName,lastName}=form.elements
+  const submit=form.querySelector('.primary')
+  names.oninput=()=>{
+   const first=firstName.value.trim(),last=lastName.value.trim()
+   firstName.setCustomValidity(!first?'Indiquez le prénom.':'')
+   lastName.setCustomValidity(!last?'Indiquez le nom.':Array.from(first+' '+last).length>100?'Limitez le prénom et le nom à 100 caractères, espace compris.':'')
+  }
   const scope=()=>{form.querySelector('#account-scope').textContent=profile(form.elements.role.value)?.[2]||''}
   form.elements.role.onchange=scope
   scope()
   if(user){
    const reset=form.querySelector('[data-reset]')
+   const send=form.querySelector('[data-invite]')
    const update=()=>{
     const disable=user.enabled&&!form.elements.enabled.checked
     const confirmation=form.elements.deactivate
     confirmation.required=disable
     confirmation.closest('label').hidden=!disable
     if(!disable)confirmation.checked=false
-    const submit=form.querySelector('.primary')
     submit.classList.toggle('button-danger',disable)
     submit.textContent=disable?'Désactiver le compte':'Enregistrer'
     const newAddress=form.elements.email.value.trim().toLowerCase()!==user.email
-    const changed=newAddress||form.elements.enabled.checked!==user.enabled||form.elements.role.value!==user.role||
-     form.elements.name.value.trim()!==user.name
+    const renamed=!names.disabled&&(firstName.value.trim()!==user.firstName||lastName.value.trim()!==user.lastName)
+    const changed=renamed||newAddress||form.elements.enabled.checked!==user.enabled||form.elements.role.value!==user.role
     form.querySelector('[data-address]').hidden=!newAddress
     form.querySelector('[data-consequence]').hidden=!changed||!user.enabled
     submit.disabled=!changed
     reset.disabled=!user.enabled||changed
     reset.title=reset.disabled?'Enregistrez d’abord les modifications avec un compte actif.':''
+    if(send){send.disabled=reset.disabled;send.title=reset.title}
    }
    form.oninput=update
    update()
+   if(legacy)form.querySelector('[data-split-name]').onclick=event=>{
+    names.hidden=names.disabled=!names.disabled
+    event.currentTarget.setAttribute('aria-expanded',String(!names.disabled))
+    event.currentTarget.textContent=names.disabled?'Préciser le prénom et le nom':'Conserver le nom actuel'
+    update()
+    if(!names.disabled)firstName.focus()
+   }
+   if(send)send.onclick=()=>invite(user,true)
    reset.onclick=()=>resetPassword(user)
+  }else{
+   const delivery=()=>{
+    const send=form.elements.invite?.checked
+    submit.textContent=send?'Créer et inviter':'Créer le compte'
+    form.querySelector('#account-delivery').textContent=send?
+     'La personne recevra un lien à usage unique, valable 24 h, pour choisir son mot de passe.':
+     (canInvite?'':'L’envoi par e-mail est indisponible. ')+'Le mot de passe provisoire s’affichera ici une seule fois. Transmettez-le en privé. Il est valable 24 h.'
+   }
+   if(canInvite)form.elements.invite.onchange=delivery
+   delivery()
   }
   form.querySelector('footer [data-act=close]').onclick=e=>{e.stopPropagation();directory()}
+ }
+
+ function invite(user,fromEdit=false){
+  if(!mayInvite(user))return
+  const form=showPanel(inviteLabel(user),`<div class="accounts-reset">
+   <p><b>${esc(user.name)}</b><br>${esc(user.email)}</p>
+   <p>Cette personne recevra un lien à usage unique valable 24 h pour choisir son mot de passe.</p>
+   <p class="accounts-danger">Le nouveau lien remplacera tout lien ou mot de passe provisoire précédent.</p>
+   ${adminPassword}
+  </div>`,({adminPassword},form)=>save(form,'localUserInvite',{id:user.id,rev:user.rev},adminPassword),inviteLabel(user))
+  form.querySelector('footer [data-act=close]').onclick=e=>{e.stopPropagation();fromEdit?edit(user):directory()}
  }
 
  function resetPassword(user){
   const form=showPanel('Réinitialiser le mot de passe',`<div class="accounts-reset">
    <p><b>${esc(user.name)}</b><br>${esc(user.email)}</p>
-   <p class="accounts-danger">L’ancien mot de passe cessera de fonctionner. Cette personne sera déconnectée.${mcpConsequence(user.role)}</p>
+   <p class="accounts-danger">${user.invitation?'Le lien d’invitation ne sera plus valable. Vous devrez transmettre le mot de passe provisoire en privé.':'L’ancien mot de passe cessera de fonctionner. Cette personne sera déconnectée.'}${mcpConsequence(user.role)}</p>
    ${adminPassword}
   </div>`,({adminPassword},form)=>save(form,'localUserReset',{id:user.id,rev:user.rev},adminPassword),'Confirmer la réinitialisation')
   form.querySelector('footer [data-act=close]').onclick=e=>{e.stopPropagation();edit(user)}
@@ -234,18 +294,29 @@ async function localUsers(){
   if(!canManage(actor)||fields.id===actor)throw Error('Action interdite.')
   form.inert=true
   form.elements.adminPassword.value=''
+  const sending=fields.invite||action==='localUserInvite'
+  const button=form.querySelector('footer .primary')
+  const label=button.textContent
+  if(sending)button.textContent='Envoi en cours…'
   let result
   try{result=await api(action,{...fields,adminPassword:password})}
-  finally{form.inert=false}
+  finally{form.inert=false;button.textContent=label}
   if(!form.isConnected||!$('#dialog').open||!canManage(actor)){
-   notify('Compte mis à jour. Réinitialisez le mot de passe si nécessaire.')
+   notify(sending?(result.invitationSent?'Invitation envoyée.':'Échec de l’envoi. Consultez la liste des utilisateurs.'):'Compte mis à jour. Réinitialisez le mot de passe si nécessaire.')
    return false
   }
   users=result.users
+  canInvite=result.canInvite
   search=filter=''
+  const user=users.find(u=>u.id===fields.id)
   if(result.temporaryPassword){
-   const email=fields.email||users.find(u=>u.id===fields.id)?.email
-   temporary(email,result.temporaryPassword,action==='localUserCreate')
+   temporary(fields.email||user?.email,result.temporaryPassword,action==='localUserCreate')
+  }else if(sending){
+   const email=fields.email||user?.email
+   if(result.invitationSent)directory(`Invitation envoyée à ${email}. Le lien est valable 24 h.`)
+   else directory(`Le compte est enregistré. Échec de l’envoi à ${email}. Réessayez ou utilisez « Modifier » pour réinitialiser le mot de passe.`,true)
+  }else if(user?.enabled&&user.invitation==='expired'){
+   directory('Compte mis à jour. Le lien précédent n’est plus valable. '+(canInvite?'Renvoyez l’invitation.':'Réinitialisez le mot de passe.'))
   }else directory('Compte mis à jour.')
   return false
  }
@@ -560,6 +631,8 @@ async function wordpressAccess(initial='roles'){
  })
  const counts=n=>`${esc(n)} compte${n>1?'s':''}`
  const roleLabel=r=>`<div><b>${esc(r.label)}</b><small>${esc(r.slug)}</small></div>`
+ // Le titulaire et les accès individuels ne constituent pas une association de rôle.
+ const hasMapping=()=>catalog.roles.some(r=>r.profile&&(!r.lock||r.slug==='subscriber'&&r.lock!=='admin'))
  function subscriberControl(r){
   if(r.lock==='admin')return `<small class="wp-lock">${icon('lock')}Rôle d’administration protégé</small>`
   if(catalog.subscriber==='network')return `<small class="wp-lock">${icon('lock')}Déblocage indisponible sur ce sous-site</small>
@@ -577,10 +650,7 @@ async function wordpressAccess(initial='roles'){
    </div><small>${note}</small>`
  }
  function roleList(){
-  body.innerHTML=`<div class="wp-intro">
-   <b>Un profil par rôle, pour les membres actuels et futurs</b>
-   <p>Les accès individuels restent prioritaires. Dans « Comptes », vous pouvez exclure une personne avant d’activer une règle.</p>
-  </div>
+  body.innerHTML=`<div class="wp-intro" data-role-guide role="status"></div>
   <div class="wp-grid wp-heading"><span>Rôle WordPress</span><span>Effectif</span><span>Profil du portail</span></div>
   <ul class="wp-list" aria-label="Correspondances des rôles">${catalog.roles.map((r,i)=>{
    if(r.slug==='subscriber')return `<li class="wp-grid wp-subscriber">${roleLabel(r)}
@@ -598,6 +668,13 @@ async function wordpressAccess(initial='roles'){
    <button type="button" data-review class="button-confirm">Vérifier les changements</button></div>`
   const update=()=>{
    const n=pending.size
+   const guide=find('[data-role-guide]')
+   const unconfigured=!hasMapping()&&!n
+   guide.classList.toggle('wp-warning',unconfigured)
+   guide.innerHTML=unconfigured?
+    '<b>Aucun rôle WordPress n’est encore associé à un profil</b><p>Choisissez les rôles à autoriser, puis cliquez sur « Vérifier les changements ». Les accès individuels restent prioritaires.</p>':
+    n?'<b>Changements à confirmer</b><p>Vérifiez les changements, puis confirmez pour les appliquer aux membres actuels et futurs.</p>':
+    '<b>Un profil par rôle, pour les membres actuels et futurs</b><p>Les accès individuels restent prioritaires. Dans « Comptes », vous pouvez exclure une personne avant d’activer une règle.</p>'
    find('[data-pending]').textContent=n?`${n} changement${n>1?'s':''} à valider`:'Les personnes ayant plusieurs rôles peuvent être comptées plusieurs fois.'
    find('[data-review]').disabled=!n
   }
@@ -791,7 +868,12 @@ async function wordpressAccess(initial='roles'){
   const load=()=>{
    find('[data-results]').innerHTML='<p>Lecture des comptes WordPress…</p>'
    run({op:'members',search,role,page},({members,more})=>{
-    find('[data-results]').innerHTML=`${members.length?`<div class="wp-member-labels wp-heading"><span>Compte et rôle WordPress</span><span>Accès actuel au portail</span><span>Gestion du profil</span></div>
+    const explain=!pending.size&&members.some(m=>m.source==='none'&&!m.wpAdmin&&m.roles.length)
+    find('[data-results]').innerHTML=`${explain?`<div class="wp-intro wp-rule-help">
+     <span>${hasMapping()?'« Aucune règle » signifie qu’aucun profil ne correspond aux rôles de ce compte.':'Aucun rôle WordPress n’est encore associé à un profil du portail.'}</span>
+     <button type="button" data-view-roles>Voir les rôles ${icon('arrow')}</button>
+    </div>`:''}
+    ${members.length?`<div class="wp-member-labels wp-heading"><span>Compte et rôle WordPress</span><span>Accès actuel au portail</span><span>Gestion du profil</span></div>
      <ul class="wp-list" aria-label="Comptes WordPress">${members.map((m,i)=>{
      const excluded=m.source==='excluded'
      return `<li class="wp-member">
@@ -807,6 +889,10 @@ async function wordpressAccess(initial='roles'){
      ${page>1?'<button type="button" data-prev>Précédente</button>':''}
      ${more?'<button type="button" data-next>Suivante</button>':''}
     </div>`
+    find('[data-view-roles]')?.addEventListener('click',()=>{
+     display('roles')
+     find('[data-tab=roles]').focus()
+    })
     for(const b of body.querySelectorAll('[data-member]'))b.onclick=()=>{
      const m=members[b.dataset.member]
      b.disabled=true

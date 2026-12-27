@@ -177,7 +177,8 @@ $secret = static function(string $name, string $label, string $autocomplete = 'o
      <fieldset id="local-settings">
       <h2>Premier administrateur</h2>
       <div class="install-grid">
-       <label>Nom complet<input type="text" name="admin_name" autocomplete="name" required></label>
+       <label>Prénom<input type="text" name="admin_first_name" autocomplete="given-name" maxlength="100" required></label>
+       <label>Nom<input type="text" name="admin_name" autocomplete="family-name" maxlength="100" required></label>
        <label>Adresse e-mail<input type="email" name="admin_email" autocomplete="email" autocapitalize="none" spellcheck="false" required></label>
        <?php $secret('admin_password', 'Mot de passe', 'new-password') ?>
        <?php $secret('admin_confirm', 'Confirmer le mot de passe', 'new-password') ?>

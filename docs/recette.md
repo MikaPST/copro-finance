@@ -6,6 +6,8 @@ Utilisez un dossier neuf, des comptes fictifs, un stockage jetable et des docume
 
 ## Contrôles automatisés
 
+Pour préparer une nouvelle version, [actualisez les badges et le SHA-256 du script Linux](../CONTRIBUTING.md#préparer-une-release) avant de figer les sources. La recette ci-dessous vérifie le README sans le réécrire.
+
 Avec PHP 8.5 64 bits, les [extensions nécessaires](installation.md), Python 3, Node.js 24 et Docker Compose disponibles, lancez les tests sur une copie de travail vierge. Ces commandes sont prévues pour un terminal Linux.
 
 ```sh
@@ -21,7 +23,7 @@ php tests/connect-plugin.php
 php tests/oidc-client.php
 php tests/oidc-access.php
 for test in tests/*.mjs; do node "$test"; done
-php bin/package.php
+php bin/package.php --frozen-readme
 php tests/package.php
 php tests/updates.php
 version="$(php -r 'echo require "app/version.php";')"

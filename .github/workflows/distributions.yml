@@ -116,13 +116,14 @@ jobs:
           node tests/collective-optimisation.cjs
           TEST_PHP=php node tests/contacts.cjs
           TEST_PHP=php node tests/smtp-test.cjs
+          TEST_PHP=php node tests/local-invitations.cjs
           node tests/wordpress-admins.cjs
 
       - name: Construire les ZIP du portail et du connecteur et vérifier leur contenu
         env:
           VERSION: ${{ steps.version.outputs.version }}
         run: |
-          php bin/package.php
+          php bin/package.php --frozen-readme
           php tests/package.php
           (cd dist && sha256sum --strict --check *.zip.sha256)
           docker compose version
@@ -231,7 +232,7 @@ jobs:
           token = Path(os.environ['COPRO_FINANCE_SECRETS_DIR'], 'docker-' + db, 'installation').read_text()
           for action in ('installCheck', 'installApply'):
               values = dict(csrf=csrf, token=token, portal=url, hosting='docker', driver=db, auth_mode='local',
-                            admin_email='admin@example.test', admin_name='Recette fictive', admin_password=password,
+                            admin_email='admin@example.test', admin_first_name='Recette', admin_name='Fictive', admin_password=password,
                             admin_confirm=password, confirm=action == 'installApply')
               req = Request(url + '/?action=' + action, data=json.dumps(values).encode(),
                             headers={'Content-Type': 'application/json', 'Origin': url})

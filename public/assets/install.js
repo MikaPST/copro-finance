@@ -135,7 +135,7 @@ function adapt(){
 }
 $('#wordpress-use-local').onclick=()=>{
  form.querySelector('[name=auth_mode][value=local]').click()
- input('admin_name').focus()
+ input('admin_first_name').focus()
 }
 function parameterChanged({target}){
  if(!oidcKeys.includes(target.name))return
@@ -230,6 +230,9 @@ function valid(index,testing=false){
   return false
  }
  if(index===2&&mode()==='local'){
+  const first=input('admin_first_name').value.trim(),last=input('admin_name').value.trim()
+  input('admin_first_name').setCustomValidity(first?'':'Indiquez le prénom.')
+  input('admin_name').setCustomValidity(!last?'Indiquez le nom.':Array.from(first+' '+last).length>100?'Limitez le prénom et le nom à 100 caractères au total.':'')
   const password=input('admin_password').value
   const length=Array.from(password).length
   input('admin_password').setCustomValidity(length>=15&&length<=128&&password.trim()?'':'Choisissez entre 15 et 128 caractères.')
@@ -392,7 +395,7 @@ function review(result){
  if(input('driver').value==='mariadb'&&input('name'))row('Base dédiée',input('name').value+' · '+input('host').value)
  const provider=mode()
  row('Connexion',provider==='local'?choice('auth_mode'):'WordPress · Copro Finance Connect (OpenID Connect)')
- if(provider==='local')row('Administrateur',input('admin_name').value+' · '+input('admin_email').value)
+ if(provider==='local')row('Administrateur',input('admin_first_name').value.trim()+' '+input('admin_name').value.trim()+' · '+input('admin_email').value)
  else if(provider==='wordpress_oidc'){
   row('Site WordPress',input('oidc_issuer').value)
   if(oidcVerified?.name)row('Administrateur',oidcVerified.name)

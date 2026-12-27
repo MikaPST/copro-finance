@@ -81,7 +81,9 @@ function updatesCard(){
    <div><div class="release-heading"><h2>Mises à jour</h2>
     <span class="release-badge" data-release-status="checking" role="status" aria-atomic="true">${icon('clock')}Vérification…</span></div>
     <p>Versions stables du <a href="https://github.com/MikaPST/copro-finance/releases" target="_blank" rel="noopener noreferrer">dépôt GitHub de Copro Finance ↗</a></p></div>
-   <button type="button" class="button-confirm" data-release-check>Vérifier maintenant</button>
+   <div class="release-actions">
+    <button type="button" class="button-confirm" data-release-check>Vérifier maintenant</button>
+   </div>
   </div>
   <div data-release-info>${installed?`<div class="admin-period"><div><h3>Version installée · ${esc(installed)}</h3></div></div>`:''}</div>
   <p role="status" data-release-notice></p>
@@ -250,25 +252,38 @@ function setupUpdates(root){
   </fieldset>`
  }
  const series=d=>d.manualCompatible&&!d.compatible
+ const manual=d=>!d.classic||(!d.compatible&&!d.manualCompatible)||
+  (d.job?.to===d.latest&&['migration','incompatible','customized'].includes(d.job?.status))
+ function installAction(d){
+  card.querySelector('[data-release-install]')?.remove()
+  const ready=d&&versionStatus(d)==='available'&&!d.docker&&!manual(d)&&(d.workerReady||!d.webIssue)
+  check.classList.toggle('button-confirm',!ready)
+  if(!ready)return
+  const install=document.createElement('button')
+  install.type='button'
+  install.className='button-confirm'
+  install.dataset.releaseInstall=''
+  install.setAttribute('aria-describedby','release-install-note')
+  install.innerHTML=`${icon('refresh')} Mettre à jour vers ${esc(d.latest)}`
+  install.onclick=()=>series(d)?confirmSeries(d,install):request('updatesInstall',{version:d.latest,offer:d.offer})
+  check.before(install)
+ }
  function classic(d){
   const available=d.available&&!active
   const command=d.workerCommand||'php /chemin/vers/copro-finance/bin/update.php --worker'
-  const manual=!d.classic||(!d.compatible&&!d.manualCompatible)||
-   (d.job?.to===d.latest&&['migration','incompatible','customized'].includes(d.job?.status))
-  const ready=(d.workerReady||!d.webIssue)&&d.offer&&!d.unavailable
-  return `${progress(d)}
+  const previous=available&&d.job?.status==='installed'&&d.job.to===d.current&&initialVersion===d.current
+  return `
    ${d.unavailable?'<p class="warn">GitHub est momentanément inaccessible. Utilisez « Vérifier maintenant » pour réessayer.</p>':''}
-   ${available&&!manual?`<div class="admin-line release-click">
-    <div><b>${series(d)?'Changement de série à confirmer':'Mise à jour en un clic'}</b>
-     <p>${d.workerReady?'Le traitement en arrière-plan est actif. Vous pourrez fermer cet onglet.':
-      d.webIssue?esc(d.webIssue)+' Utilisez la commande de secours ou le traitement en arrière-plan.':
-      'Gardez cet onglet ouvert pendant la mise à jour.'}
-      Les exercices et les pièces seront sauvegardés et vérifiés avant le remplacement des fichiers.</p>
-     ${!d.offer&&!d.unavailable?'<p>Utilisez « Vérifier maintenant » pour actualiser la version proposée.</p>':''}
-    </div>
-    ${ready?`<button type="button" class="button-confirm" data-release-install>${icon('refresh')} Mettre à jour vers ${esc(d.latest)}</button>`:''}
-   </div>`:''}
-   ${available&&manual?`<p>Cette version demande une <a href="${project}/blob/main/docs/wiki/maintenance.md" target="_blank" rel="noopener noreferrer">mise à jour manuelle ↗</a>.</p>`:''}
+   ${available&&!d.unavailable&&!manual(d)?`<p class="release-click" id="release-install-note">${
+    !d.offer||!d.checked?'Utilisez « Vérifier maintenant » pour actualiser la version proposée.':
+    !d.workerReady&&d.webIssue?esc(d.webIssue)+' Utilisez la commande de secours ou le traitement en arrière-plan.':
+    (series(d)?'<b>Changement de série à confirmer.</b> ':'')+
+    'Les exercices et les pièces seront sauvegardés et vérifiés avant l’installation. '+
+    (d.workerReady?'Vous pourrez fermer cet onglet après le lancement.':'Gardez cet onglet ouvert jusqu’à la fin.')
+   }</p>`:''}
+   ${available&&manual(d)?`<p>Cette version demande une <a href="${project}/blob/main/docs/wiki/maintenance.md" target="_blank" rel="noopener noreferrer">mise à jour manuelle ↗</a>.</p>`:''}
+   ${previous?`<details class="release-previous"><summary>Dernière installation réussie · ${esc(d.job.from)} → ${esc(d.job.to)}</summary>${progress(d)}</details>`:progress(d)}
+   ${d.classic?'<p class="release-frequency">Recherche automatique toutes les 24 h à la première visite d’un membre connecté. Vérification manuelle à tout moment.</p>':''}
    ${d.classic?`<details class="release-worker">
     <summary>Traitement en arrière-plan · facultatif</summary>
     <p>Cette tâche permet de fermer l’onglet dès le lancement de la mise à jour. La recherche de versions fonctionne indépendamment.</p>
@@ -300,7 +315,7 @@ function setupUpdates(root){
    ${d.lastRun?`<p>Dernière exécution le ${esc(when(d.lastRun))} · ${esc(last[d.result]||'À vérifier')}</p>`:''}`
  }
  function confirmSeries(d,install){
-  const line=install.closest('.release-click')
+  const line=info.querySelector('.release-click')
   const panel=document.createElement('section')
   panel.className='release-result is-warning'
   panel.setAttribute('aria-labelledby','release-series-title')
@@ -314,6 +329,7 @@ function setupUpdates(root){
   const dismiss=()=>{
    if(busy)return
    panel.replaceWith(line)
+   check.before(install)
    install.focus()
   }
   panel.querySelector('[data-release-dismiss]').onclick=dismiss
@@ -323,6 +339,7 @@ function setupUpdates(root){
    panel.replaceWith(line)
    request('updatesInstall',{version:d.latest,offer:d.offer,from:d.current,confirmSeries:true})
   }
+  install.remove()
   line.replaceWith(panel)
   panel.querySelector('h3').focus()
  }
@@ -337,10 +354,10 @@ function setupUpdates(root){
     <div><h3>Version installée · ${esc(d.current)}</h3><p>${d.docker?'Image Docker':'Installation classique'}</p></div>
     <div><h3>${release}</h3><p>${d.checked?'Vérifiée le '+esc(when(d.checked,'medium')):'Aucune vérification récente.'}</p></div>
    </div>
-   ${d.classic?'<p class="release-frequency">Recherche automatique toutes les 24 h à la première visite d’un membre connecté. « Vérifier maintenant » interroge GitHub à chaque clic.</p>':''}
    ${d.docker?`<div class="admin-line"><p>Les mises à jour se font sur l’hôte Docker. Les volumes et la configuration sont conservés.</p>
     <a href="${project}/blob/main/docs/docker.md" target="_blank" rel="noopener noreferrer">Mettre à jour l’image ↗</a></div>`:classic(d)}
    ${S.data.authMode==='wordpress_oidc'?`<div class="admin-line"><p><b>Copro Finance Connect</b> · Dès la version 1.3.0, activez les mises à jour automatiques dans WordPress → Extensions installées. Pour une version antérieure, remplacez le ZIP une première fois sans désactiver l’extension.</p></div>`:''}`
+  installAction(d)
   watch(d.job)
   const bind=(attr,fn)=>info.querySelector('['+attr+']')?.addEventListener('click',fn)
   for(const key of ['release','worker'])bind('data-'+key+'-copy',async()=>{
@@ -358,7 +375,6 @@ function setupUpdates(root){
    }
   })
   bind('data-worker-refresh',()=>request('updates',null,'worker'))
-  bind('data-release-install',e=>series(d)?confirmSeries(d,e.currentTarget):request('updatesInstall',{version:d.latest,offer:d.offer}))
   bind('data-release-resume',()=>{
    if(busy)return
    render(d,true)
@@ -425,7 +441,12 @@ function setupUpdates(root){
     action==='updatesMail'?'Préférences de notification enregistrées.':
     action==='updatesCheck'?'Vérification terminée.':''
   }catch(e){
-   if(reading)showStatus(e.maintenance?'installing':'unavailable')
+   if(reading||e.maintenance){
+    showStatus(e.maintenance?'installing':'unavailable')
+    installAction(null)
+    info.querySelector('[data-release-confirm]')?.closest('section')?.remove()
+    info.querySelector('.release-click')?.remove()
+   }
    if(toggle&&action==='updatesMode')toggle.checked=!payload.automatic
    if(action==='updatesMail')info.querySelectorAll('[data-release-mail]').forEach(el=>el.checked=el.defaultChecked)
    if(e.maintenance){
@@ -444,7 +465,7 @@ function setupUpdates(root){
    buttons.forEach(el=>el.disabled=false)
    check.textContent='Vérifier maintenant'
    check.disabled=active
-   const install=info.querySelector('[data-release-install]')
+   const install=card.querySelector('[data-release-install]')
    if(install)install.disabled=active
    follow(delay)
   }

@@ -159,6 +159,18 @@ async function exercise(browser,mode){
   assert.equal(await alert.getAttribute('data-release-alert'),to)
   await alert.click()
   const card=p.locator('[data-releases]'),button=card.locator('[data-release-install]')
+  const verify=card.locator('[data-release-check]')
+  const primary=async control=>assert(await control.evaluate(el=>el.classList.contains('button-confirm')))
+  const checkPlacement=async mobile=>{
+   const actions=card.locator('.release-actions')
+   assert.equal(await actions.locator('[data-release-install]').count(),1)
+   await primary(button)
+   assert(!await verify.evaluate(el=>el.classList.contains('button-confirm')))
+   const [installBox,verifyBox,infoBox]=await Promise.all([button.boundingBox(),verify.boundingBox(),card.locator('.admin-period').boundingBox()])
+   assert(installBox.y+installBox.height<=infoBox.y,'Installation proposée avant le détail des versions')
+   if(mobile)assert(installBox.y+installBox.height<=verifyBox.y,'Installation en premier sur téléphone')
+   else assert(Math.abs(installBox.y-verifyBox.y)<2,'Vérification et installation sur la même ligne')
+  }
   const badge=async(status,label)=>{
    const tag=card.locator('.release-heading [role=status][data-release-status="'+status+'"]')
    await tag.waitFor()
@@ -211,6 +223,7 @@ async function exercise(browser,mode){
    }
    await reopen(1000)
    await badge('current','À jour')
+   await primary(verify)
    assert.equal(hits(),1,'Une ouverture rapprochée réutilise le résultat commun')
    assert.equal(await button.count(),0)
    for(const count of [2,3]){
@@ -228,6 +241,13 @@ async function exercise(browser,mode){
    await button.waitFor()
    assert.equal(hits(),4,'La recherche manuelle ignore le cache des visites')
    assert.equal(read().job.status,'installed')
+   const previous=card.locator('.release-previous')
+   assert(!await previous.evaluate(el=>el.open))
+   await previous.locator('summary').click()
+   assert(await previous.locator('[data-release-result]').isVisible())
+   await previous.locator('summary').click()
+   await p.setViewportSize({width:1270,height:940})
+   await checkPlacement(false)
    change(s=>s.job=null)
    verifyMessages(1)
    console.log('Maintenance · visites espacées de 24 h, recherches manuelles consécutives et nouvelle offre après installation OK')
@@ -241,6 +261,7 @@ async function exercise(browser,mode){
   await p.setViewportSize({width:360,height:800})
   const mobile=async()=>assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'Débordement sur mobile')
   await mobile()
+  if(web)await checkPlacement(true)
   await shot('mobile')
   const progress=card.locator('[data-release-result] progress')
   const reload=card.locator('[data-release-reload]')
@@ -561,16 +582,28 @@ async function exercise(browser,mode){
    await p.setViewportSize({width:1270,height:940})
    await shot('current')
    // Contrôle expiré, panne et reprise. Aucun de ces essais ne doit déclencher d’installation.
-   const verify=card.locator('[data-release-check]')
    const answer=async body=>{
     const stub=route=>route.fulfill(body)
     await p.route(url=>url.searchParams.get('action')==='updatesCheck',stub,{times:1})
     await verify.click()
    }
-   await answer({json:{...await current.json(),offer:null,checked:'2001-01-01T00:00:00Z'}})
+   const offer={...await current.json(),available:true,latest:'9.0.0',offer:'a'.repeat(64),compatible:true,webIssue:null}
+   for(const mask of [{docker:true,classic:false},{webIssue:'Installation bloquée',workerReady:false},
+       {compatible:false,manualCompatible:false}]){
+    await answer({json:{...offer,...mask}})
+    await badge('available','Mise à jour disponible')
+    assert.equal(await button.count(),0,'Offre non installable depuis le portail')
+    await primary(verify)
+   }
+   await answer({json:{...offer,offer:null,checked:'2001-01-01T00:00:00Z'}})
    await badge('unknown','Version à vérifier')
+   assert.equal(await button.count(),0)
+   await answer({json:offer})
+   await button.waitFor()
    await answer({status:503,json:{error:'Service de test indisponible.'}})
    await badge('unavailable','Vérification indisponible')
+   assert.equal(await button.count(),0,'Ne pas conserver une offre après un échec de vérification')
+   await primary(verify)
    assert(await verify.isEnabled())
    await check()
    await badge('current','À jour')

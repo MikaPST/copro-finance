@@ -166,6 +166,39 @@ const list=[primary,member,other]
   assert.equal(await d.locator('.wp-member').count(),2)
   await d.locator('[name=role]').selectOption('')
   await d.locator('.wp-member').filter({hasText:other.name}).waitFor()
+  // Le conseil n’hérite pas d’un profil tant que l’association n’a pas été validée.
+  const shortcut=d.locator('[data-view-roles]'),guide=d.locator('[data-role-guide]')
+  assert.equal(await shortcut.count(),0)
+  const initialCalls=calls.length
+  other.source='none'
+  demo.roles[1].profile=other.profile=''
+  await d.locator('[data-refresh]').click()
+  await shortcut.waitFor()
+  await show('sans-regle')
+  await shortcut.click()
+  assert(await d.locator('[data-tab=roles]').evaluate(el=>document.activeElement===el))
+  assert.match(await guide.innerText(),/Aucun rôle WordPress/)
+  assert(await d.locator('[data-review]').isDisabled())
+  await show('roles')
+  const mapping=d.locator('[data-mapping="1"]')
+  await mapping.selectOption(council)
+  assert.match(await guide.innerText(),/à confirmer/)
+  await mapping.selectOption('')
+  assert.match(await guide.innerText(),/Aucun rôle WordPress/)
+  await page.setViewportSize({width:360,height:800})
+  await show('roles-mobile')
+  await members()
+  await shortcut.waitFor()
+  await show('sans-regle-mobile')
+  await page.setViewportSize({width:1290,height:890})
+  demo.roles[1].profile=other.profile=council
+  other.source='rule'
+  await d.locator('[data-refresh]').click()
+  await d.locator('.wp-member').filter({hasText:other.name}).getByText('Par rôle').waitFor()
+  assert.equal(await shortcut.count(),0)
+  await d.locator('[data-tab=roles]').click()
+  assert.doesNotMatch(await guide.innerText(),/Aucun rôle WordPress/)
+  assert(calls.slice(initialCalls).every(op=>['roles','members'].includes(op)),'Information sans écriture WordPress')
   member.formerAdmin=true
   await members()
   assert.equal(await target.locator('[data-admin-choice]').count(),0)

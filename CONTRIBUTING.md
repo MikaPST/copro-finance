@@ -23,9 +23,15 @@ node tests/docs.mjs
 
 Pour les vues, prévoyez un navigateur récent et vérifiez les deux thèmes, le clavier et un écran de 360 pixels. Travaillez exclusivement avec une résidence fictive. Pour le serveur MCP, combinez plusieurs modes sur un même compte et vérifiez les refus depuis les outils du client.
 
-Examinez les captures avant de les inclure dans une contribution. Ajoutez un résumé des contrôles exécutés et de leurs limites. Pour préparer les distributions, partez d’une copie propre des sources dans un répertoire neuf et utilisez `php bin/package.php` puis `php tests/package.php`. Les ZIP et les empreintes SHA-256 sont créés dans `dist/`.
+Examinez les captures avant de les inclure dans une contribution. Ajoutez un résumé des contrôles exécutés et de leurs limites.
 
-Lors d’un changement de version, régénérez les badges du README avec `node tests/docs.mjs --badges`. Vérifiez le résultat avec `node tests/docs.mjs` et les règles de migration avec `php tests/compatibility.php`.
+## Préparer une release
+
+Avant le commit et le tag, lancez `node tests/docs.mjs --prepare-release` à la racine des sources. La commande actualise les badges et l’empreinte SHA-256 du script Linux dans le README. L’ancienne option `--badges` reste disponible. Conservez `bin/install-linux.sh` en UTF-8 sans BOM avec des fins de ligne LF. Relisez le script et incluez les modifications du README dans le même commit.
+
+Vérifiez la documentation avec `node tests/docs.mjs` et les migrations avec `php tests/compatibility.php`. GitHub Actions contrôle l’empreinte indépendamment et refuse tout décalage.
+
+Dans une copie propre, `php bin/package.php` synchronise aussi l’empreinte avant de créer les ZIP et leurs sommes de contrôle dans `dist/`. Utilisez `--frozen-readme` pour refuser toute correction, comme en CI. Terminez par `php tests/package.php`.
 
 Pour le lecteur PDF, exécutez aussi `node tests/document-batches.mjs` et `node tests/redaction-memory.mjs`. Avec Google Chrome, Playwright et pdf-lib disponibles, `node tests/collective-pdf.cjs` vérifie le masquage et `node tests/collective-optimisation.cjs` simule un document dense de 139 pages. Ces tests créent leurs PDF fictifs en mémoire.
 

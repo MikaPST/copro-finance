@@ -255,7 +255,9 @@ final class Installer {
         $mode=Access::mode($cfg);
         if ($mode==='local') {
             ensure(is_string($p['admin_password']??null) && $p['admin_password']===($p['admin_confirm']??null),'Vérifiez les deux mots de passe.');
-            LocalAccounts::validateAdmin(plain($p['admin_email']??null,254),plain($p['admin_name']??null,180),$p['admin_password']);
+            $first=array_key_exists('admin_first_name',$p)?trim(plain($p['admin_first_name'],400)):null;
+            $name=($first!==null?$first.' ':'').trim(plain($p['admin_name']??null,400));
+            LocalAccounts::validateAdmin(plain($p['admin_email']??null,254),$name,$p['admin_password']);
         } else $cfg['oidc']=OidcFlow::parameters($p);
         $checks=['PHP et extensions disponibles','Stockage privé et vide',
             $mode==='local'?'Coordonnées du premier administrateur vérifiées':'Compte administrateur vérifié avec Copro Finance Connect'];
@@ -279,7 +281,7 @@ final class Installer {
                 $store=new Store($root,true);
                 $store->installSchema();
             }
-            if ($mode==='local') LocalAccounts::installAdmin($store,$p['admin_email'],$p['admin_name'],$p['admin_password']);
+            if ($mode==='local') LocalAccounts::installAdmin($store,$p['admin_email'],$name,$p['admin_password'],$first);
             if ($mode==='wordpress_oidc' && ($identity['authority']??null)==='principal') {
                 WordPressAuthority::install($store,$cfg['oidc']['issuer'],$identity);
             }

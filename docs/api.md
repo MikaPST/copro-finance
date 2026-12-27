@@ -57,9 +57,10 @@ Les formulaires locaux utilisent `POST /?action=login`, `POST /?action=password`
 
 | Méthode | Action | Contrat principal |
 |---|---|---|
-| GET | localUsers | Administrateur local. Liste des comptes avec id, name, email, role, enabled, rev et mustChange |
-| POST | localUserCreate | Administrateur local. name, email, role et adminPassword. Renvoie la liste et temporaryPassword une seule fois |
-| POST | localUserUpdate | Administrateur local. id, rev, name, email, role, enabled et adminPassword. Les sessions du compte cible sont révoquées |
+| GET | localUsers | Administrateur local. canInvite et liste des comptes avec id, name, firstName, lastName, email, role, enabled, rev, mustChange et invitation (pending, expired, failed ou vide) |
+| POST | localUserCreate | Administrateur local. firstName, lastName, email, role, invite et adminPassword. Renvoie invitationSent si envoi demandé, sinon temporaryPassword une seule fois |
+| POST | localUserInvite | Administrateur local. id, rev et adminPassword pour un compte actif en attente. Le nouvel envoi remplace le précédent. Vérifier invitationSent avant de conclure à une remise au SMTP |
+| POST | localUserUpdate | Administrateur local. id, rev, firstName, lastName, email, role, enabled et adminPassword. Un ancien name inchangé est accepté. Les sessions et les liens du compte cible sont révoqués |
 | POST | localUserReset | Administrateur local. id, rev et adminPassword. Renvoie la liste et un nouveau temporaryPassword, pour un autre compte actif |
 | GET | state | years, view, user, schema, chartKeys, nonce, logout et stamp. user inclut le nom du profil et le statut du compte connecté. chartKeys réunit les clés de graphiques des seules versions accessibles. Exercice facultatif. Avec stamp inchangé, réponse minimale et renouvellement du nonce |
 | GET | read | Valeurs effectives par champ avec value et rev. Auteur et date côté Conseil si disponibles. Inclut les modifications du dossier initial |

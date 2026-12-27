@@ -123,6 +123,12 @@
 .release-card .admin-period>div{flex:1 1 190px}
 .release-heading{display:flex;align-items:center;gap:8px 14px;flex-wrap:wrap}
 .release-heading h2{margin:0}
+.release-actions{display:flex;flex-wrap:wrap;gap:8px;align-items:center;max-width:100%}
+.release-actions button{min-height:44px}
+@container (max-width:670px){
+ .release-actions{width:100%}
+ .release-actions button{flex:1 1 auto}
+}
 .release-badge{display:inline-flex;align-items:center;white-space:normal;line-height:1.45}
 .release-badge[data-release-status=checking],.release-badge[data-release-status=newer]{color:var(--muted);background:var(--soft)}
 #rail [data-release-alert]{background:var(--nav-mint);color:var(--nav-bg);font-weight:700;margin:14px 0 0;justify-content:center}
@@ -157,8 +163,8 @@
 .release-card :is(.release-guide,.release-worker,.release-result){padding:14px 16px;border:1px solid var(--edge);border-radius:12px;margin:12px 0}
 .release-card details p{margin:12px 0}
 .release-card button{max-width:100%;white-space:normal}
-.release-card .release-click>div{flex:1 1 350px}
-.release-card .release-click p{max-width:76ch}
+.release-card .release-click{margin:12px 0;font-size:14px}
+.release-card .release-previous summary{font-size:13px;font-weight:600;color:var(--muted)}
 .release-card .release-result small code{white-space:normal}
 .release-result{background:var(--control-mint);color:var(--control-pine)}
 .release-result.is-warning{background:var(--control-warm);border-color:var(--control-warm-edge);color:var(--control-warm-text)}
@@ -167,7 +173,7 @@
 .release-worker .actions{justify-content:flex-start;flex-wrap:wrap}
 .release-card [data-release-notice]{color:var(--control-pine);font-weight:600}
 @container (max-width:520px){
- .release-card .release-click button,.release-worker .actions button,.release-result button{width:100%}
+ .release-actions button,.release-worker .actions button,.release-result button{width:100%}
 }
 .release-card details code{display:block;padding:12px;background:var(--soft);border-radius:8px;overflow-wrap:anywhere;margin:10px 0}
 .release-card [role=status]:empty{display:none}

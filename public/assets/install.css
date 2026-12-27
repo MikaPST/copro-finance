@@ -103,6 +103,7 @@
 .install-main [data-panel="0"] .install-grid>label{line-height:30px}
 .install-main [data-panel="0"] .install-grid>label input{display:block;line-height:normal}
 .install-main #local-settings .install-grid{margin-top:10px}
+.install-main #local-settings label:has([name="admin_email"]){grid-column:1/-1}
 .install-grid label{display:block}
 .install-grid .install-optional{color:var(--muted);font-size:13px;font-weight:450}
 .install-grid input,.connect-download input{

@@ -2,7 +2,9 @@
 
 # Se connecter et attribuer les rôles
 
-La page de connexion indique le mode choisi pour la résidence. Si vous voyez **Continuer avec WordPress**, utilisez le site relié. En mode local, utilisez votre adresse électronique et le mot de passe provisoire transmis en privé. Remplacez-le à la première connexion par un mot de passe personnel de 15 à 128 caractères.
+Si vous voyez **Continuer avec WordPress**, connectez-vous sur le site relié. Pour un compte local, ouvrez le courriel de bienvenue et cliquez sur **Activer mon compte**. Si votre administrateur vous a remis un mot de passe provisoire, utilisez-le avec votre adresse e-mail. Dans les deux cas, choisissez un mot de passe personnel de 15 à 128 caractères.
+
+**Mot de passe oublié ?** Si ce lien est proposé, indiquez votre adresse sur la page de connexion. Pour un compte actif déjà activé, vous recevrez un lien personnel valable 30 minutes. À défaut, contactez votre administrateur. Vous pouvez ignorer un message que vous n’avez pas demandé.
 
 ## Que voit chaque personne ?
 
@@ -106,16 +108,20 @@ Le portail supprime les sessions, les préférences, les rappels, les relectures
 
 Dans **Administration → Résidence → Utilisateurs et connexion**, ouvrez **Gérer les utilisateurs → Ajouter un utilisateur**.
 
-1. Indiquez les coordonnées de la personne, choisissez un profil et confirmez avec votre propre mot de passe d’administration.
-2. Remettez le mot de passe provisoire en privé. Il expire après 24 heures et disparaît de cet écran à la fermeture de la fenêtre.
-3. En cas d’oubli ou d’expiration, utilisez **Modifier** pour réinitialiser l’accès. Si l’unique administrateur a perdu son accès, consultez la [procédure de récupération locale](../installation.md#démarrer-sans-wordpress).
+1. Renseignez le prénom, le nom, l’adresse e-mail et le profil. Le nom affiché reprend les deux champs, y compris les noms composés.
+2. Si le SMTP est activé, **Envoyer une invitation par e-mail** est coché par défaut. Confirmez avec votre mot de passe d’administration. Le lien d’activation est personnel, à usage unique et valable 24 h. Le destinataire choisit son mot de passe, puis se connecte.
+3. La liste indique les invitations en attente, expirées ou en échec. Vérifiez l’adresse et les indésirables, puis utilisez **Renvoyer l’invitation** si nécessaire. Un nouvel envoi remplace l’ancien lien ou le mot de passe provisoire. Si vous modifiez le compte en attente, renvoyez une invitation après enregistrement.
+
+**Remise manuelle** — Si vous décochez l’envoi ou si le SMTP est indisponible, transmettez le mot de passe provisoire en privé. Il reste valable 24 h et disparaît à la fermeture de la fenêtre. Vous pouvez en générer un autre dans **Modifier → Réinitialiser le mot de passe**. Si l’unique administrateur ne peut plus se connecter, consultez la [procédure de récupération locale](../installation.md#démarrer-sans-wordpress).
+
+Pour changer les droits d’une autre personne, cliquez sur **Modifier**, choisissez son **Profil** et confirmez avec votre mot de passe. Décochez **Compte actif** pour suspendre son accès en conservant son profil.
 
 ## Autoriser des membres WordPress
 
 Après avoir [relié les deux sites](../installation.md#relier-les-deux-sites), ouvrez **Administration → Résidence → Utilisateurs et connexion → Associer les rôles**.
 
-1. Dans **Comptes**, examinez les profils actuels. Utilisez **Exclure** pour les personnes qui doivent rester hors du portail. Cette exclusion reste prioritaire.
-2. Dans **Rôles WordPress**, choisissez la correspondance avec le profil du portail. Laissez **Aucune règle** pour les autres rôles. Chaque règle concerne aussi les futurs membres.
+1. Dans **Comptes**, **Aucune règle** indique qu’aucun rôle de ce compte ne lui accorde de profil. Cliquez sur **Voir les rôles** pour consulter les correspondances. Utilisez **Exclure** pour les personnes qui doivent rester hors du portail. Cette exclusion reste prioritaire.
+2. Dans **Rôles WordPress**, un message indique si aucun rôle n’est encore associé. Choisissez un profil pour chaque rôle à autoriser, par exemple **Conseiller syndical → Conseil syndical**. Le nom du rôle seul ne donne aucun droit. Laissez **Aucune règle** pour les autres rôles. Chaque règle concerne aussi les futurs membres.
 3. Cliquez sur **Vérifier les changements**, puis **Appliquer les règles**. Pour un administrateur WordPress, suivez la [procédure réservée au titulaire](#administrateur-principal).
 4. Contrôlez avec des profils de test ce qu’un lecteur voit et ce qu’un compte sans autorisation peut ouvrir. Deux profils incompatibles bloquent l’accès automatique.
 

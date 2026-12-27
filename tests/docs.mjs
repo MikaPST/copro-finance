@@ -1,5 +1,6 @@
 // Les chemins doivent être valides aussi dans les ZIP, sans serveur GitHub.
-import {readFileSync,existsSync,readdirSync,mkdirSync,writeFileSync} from 'node:fs'
+import {readFileSync,existsSync,readdirSync,mkdirSync,writeFileSync,realpathSync} from 'node:fs'
+import {execFileSync} from 'node:child_process'
 import {dirname,resolve,relative} from 'node:path'
 import assert from 'node:assert/strict'
 import {createHash} from 'node:crypto'
@@ -16,7 +17,14 @@ const badges=[
  ['docker','Docker','linux/amd64','1266a4'],
  ['wordpress','WordPress',wordpress+'+','206e8b']
 ]
-// Recréer ces fichiers à chaque changement de version avec node tests/docs.mjs --badges.
+// La préparation précède le commit. Sans option, vérifier aussi les ZIP extraits en lecture seule.
+const prepare=process.argv.includes('--prepare-release')||process.argv.includes('--badges')
+if(prepare){
+ assert.equal(realpathSync('.'),realpathSync(new URL('../',import.meta.url)),'Préparez la livraison depuis la racine des sources')
+ const portable=resolve('.tools/php/php.exe')
+ const php=process.env.TEST_PHP||(process.platform==='win32'&&existsSync(portable)?portable:'php')
+ execFileSync(php,['bin/package.php','--prepare-readme'],{stdio:'inherit'})
+}
 for(const [id,left,right,tone] of badges){
  const file='docs/badges/'+id+'.svg'
  const width=s=>Math.ceil(s.length*6.6)+14
@@ -34,11 +42,11 @@ for(const [id,left,right,tone] of badges){
   </g>
 </svg>
 `
- if(process.argv.includes('--badges')){
+ if(prepare){
   mkdirSync('docs/badges',{recursive:true})
   writeFileSync(file,svg)
  }
- assert.equal(read(file).replaceAll('\r\n','\n'),svg,'Actualisez les badges avec node tests/docs.mjs --badges')
+ assert.equal(read(file).replaceAll('\r\n','\n'),svg,'Actualisez les badges avec node tests/docs.mjs --prepare-release')
  assert(read('README.md').includes('src="'+file+'"'))
 }
 let total=0
@@ -58,17 +66,25 @@ for(const file of documents){
   total++
  }
 }
-const readme=read('README.md')
+const readme=read('README.md').replaceAll('\r\n','\n')
 const install=readme.split('### Installation classique\n')[1]?.split('## Une place pour chaque membre')[0]
 assert(install,'Parcours d’installation absent')
 const docker=install.split('### Docker\n')[1]
 assert(docker,'Section Docker absente')
 const blocks=[...install.matchAll(/```bash\n([\s\S]*?)\n```/g)].map(match=>match[1])
 for(const block of blocks)assert.doesNotMatch(block,/(?:\/v|copro-finance[:-])\d+\.\d+/i,'Version figée dans une commande d’installation')
-const launcher=blocks.find(b=>b.includes('/main/bin/install-linux.sh'))
+const launchers=blocks.filter(b=>b.includes('/main/bin/install-linux.sh'))
+assert.equal(launchers.length,1,'Une seule commande d’installation Linux est attendue')
+const [launcher]=launchers
 const scriptHash=createHash('sha256').update(readFileSync(new URL('../bin/install-linux.sh',import.meta.url))).digest('hex')
-assert(launcher?.includes('https://raw.githubusercontent.com/MikaPST/copro-finance/main/bin/install-linux.sh'))
-assert(launcher.includes('echo "'+scriptHash+'  $f" | sha256sum -c - && bash "$f"'),'Empreinte du script Linux à actualiser dans le README')
+assert.equal(launcher.match(/sha256_script=([a-f0-9]{64}) &&\n/)?.[1],scriptHash,'Empreinte du script Linux à actualiser dans le README')
+assert.equal(launcher,`(
+  f=$(mktemp) && trap 'rm -f -- "$f"' EXIT &&
+  curl -qfsSLo "$f" \\
+    https://raw.githubusercontent.com/MikaPST/copro-finance/main/bin/install-linux.sh &&
+  sha256_script=${scriptHash} &&
+  printf '%s  %s\\n' "$sha256_script" "$f" | sha256sum -c - && bash "$f"
+)`,'La commande Linux doit contrôler le script avant de le lancer')
 const classic=blocks.find(b=>b.includes('php bin/install.php prepare'))
 assert(classic?.includes('$base/latest')&&classic.includes('mkdir copro-finance'))
 assert(classic.includes(`trap 'rm -f -- "$zip" "$zip.sha256"' EXIT`),'Nettoyage du ZIP et de son empreinte manquant')

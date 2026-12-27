@@ -30,7 +30,7 @@ final class MailTemplate {
     }
 
     public static function render(string $topic,string $section,string $title,string $copy,string $note,
-        string $context='',array $versions=[],string $hint='',string $link='',string $action=''): array {
+        string $context='',array $versions=[],string $hint='',string $link='',string $action='',bool $embeddedLogo=false): array {
         ['name'=>$name,'primary'=>$primary,'secondary'=>$secondary,'accent'=>$accent]=Branding::current();
         $subject=$name.' · '.$topic;
         $text="$name\n$section\n\n$title\n\n$copy";
@@ -41,6 +41,7 @@ final class MailTemplate {
         $parts=preg_split('/[^\p{L}\p{N}]+/u',$name,-1,PREG_SPLIT_NO_EMPTY);
         $letters=mb_substr($parts[0]??'',0,1).mb_substr($parts[1]??'',0,1);
         $mark=self::escape(mb_strtoupper($letters?:mb_substr($name,0,1)));
+        if ($embeddedLogo) $mark='<img alt="" src="cid:copro-logo" width="44" height="44" style="display:block;border:0">';
         $details='';
         if ($versions) {
             $cells='';
@@ -63,7 +64,7 @@ HTML;
             $details.='<p style="margin:16px 0 0;font-size:13px;line-height:1.5;overflow-wrap:anywhere;color:'.$muted.'">'.self::escape($context).'</p>';
         }
         if ($link!=='') {
-            ensure(preg_match('~\A(?:https://[a-z0-9.-]+(?::[0-9]{1,5})?|http://127\.0\.0\.1:[0-9]{1,5})/(?:\?maintenance=updates#admin)?\z~i',$link)===1,
+            ensure(preg_match('~\A(?:https://[a-z0-9.-]+(?::[0-9]{1,5})?|http://127\.0\.0\.1:[0-9]{1,5})/(?:\?maintenance=updates#admin|\?action=redeem#(?:activation|recuperation)=[0-9a-f]{64})?\z~i',$link)===1,
                 'Adresse du portail invalide.');
             $text.="\n\n$action\n$link";
             $url=self::escape($link);
