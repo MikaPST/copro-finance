@@ -12,7 +12,7 @@ final class McpTools {
         if ($write) {
             $properties['revisionAttendue']=['type'=>'integer',
                 'description'=>'Révision obtenue par verifier_ajout. En cas de conflit, recommencer la simulation.'];
-            if ($name!==McpWorks::ADD) $optional[]='revisionAttendue';
+            if (!McpDrafts::requiresProof($name)) $optional[]='revisionAttendue';
         }
         $required=array_values(array_diff(array_keys($properties),$optional));
         return compact('name','description')+[
@@ -64,6 +64,11 @@ final class McpTools {
         $base+=$ref;
         if ($can('action')) $tools[]=self::tool('creer_action',$verb('action').' une tâche à faire sur un tableau non partagé.',
             $base+['description'=>$text,'echeance'=>$date,'priorite'=>$priority],['description','echeance','priorite',...$optional],true);
+        $proof=['type'=>'string','pattern'=>'^[a-f0-9]{64}$','description'=>'Preuve renvoyée par verifier_ajout pour cette demande.'];
+        if ($can('action') && ($ctx['featureModes']['action']??null)==='direct') {
+            $tools[]=self::tool(McpActionImport::ADD,'Importe de 1 à 25 nouvelles actions dans un brouillon non partagé. Conserver les statuts des cartes, exclure les données personnelles et ne jamais envoyer l’export brut. Simuler avec verifier_ajout puis reprendre revisionAttendue et preuveSimulation pour le même lot.',
+                $year+['requete'=>$base['requete'],'actions'=>McpActionImport::schema(),'preuveSimulation'=>$proof],[],true);
+        }
         if ($can('assembly')) $tools[]=self::tool('creer_point_ag',$verb('assembly').' un point d’AG privé, sans décision.',
             $base+['proposition'=>$text,'date'=>$date],$optional,true);
         if ($can('question')) $tools[]=self::tool('creer_question',$verb('question').' une question privée, sans transmission au syndic.',
@@ -106,7 +111,7 @@ final class McpTools {
                 $tools[]=self::tool($name,'Ajoute en brouillon 1 à 25 factures ou avoirs de travaux du relevé, sur un seul chantier existant, sans modifier le budget voté. Aucun comparatif, appel de fonds ni sous-total. Simuler avec verifier_ajout sans revisionAttendue ni preuveSimulation, puis reprendre ces deux valeurs pour le même lot recevable.',
                     $year+['requete'=>$base['requete'],'document'=>$document,
                         'chantier'=>['type'=>'string','pattern'=>'^[a-f0-9]{64}$','description'=>'Valeur chantier de lister_chantiers pour cet exercice.'],
-                        'lignes'=>$lines,'preuveSimulation'=>['type'=>'string','pattern'=>'^[a-f0-9]{64}$','description'=>'Preuve renvoyée par verifier_ajout pour cette demande.']],[],true);
+                        'lignes'=>$lines,'preuveSimulation'=>$proof],[],true);
                 continue;
             }
             $tools[]=self::tool($name,$verb($kind).($budget?' des postes de budget par version':

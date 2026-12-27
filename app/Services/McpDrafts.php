@@ -8,7 +8,11 @@ final class McpDrafts {
     public const FINANCE=['expense','budget'];
     public const KINDS=['creer_action'=>'action','creer_point_ag'=>'assembly','creer_question'=>'question',
         'creer_contrat'=>'contract','creer_travaux'=>'work','creer_economie'=>'saving',
-        'ajouter_depenses'=>'expense','ajouter_budgets'=>'budget',McpWorks::ADD=>'expense'];
+        'ajouter_depenses'=>'expense','ajouter_budgets'=>'budget',McpWorks::ADD=>'expense',McpActionImport::ADD=>'action'];
+
+    public static function requiresProof(string $tool): bool {
+        return $tool===McpWorks::ADD || $tool===McpActionImport::ADD;
+    }
 
     /** Les anciennes clés conservent leurs créations et ne gagnent pas la lecture des synthèses. */
     public static function modes(array $policy): array {
@@ -109,22 +113,25 @@ final class McpDrafts {
         if ($tool===McpWorks::ADD) {
             $work=McpWorks::resolve($s,$ctx,$year,$args['chantier']??null);
             unset($args['chantier']);
-            if (!$preview) {
-                $proof=$args['preuveSimulation']??null;
-                ensure(is_string($proof) && $expected!==null,'Reprenez revisionAttendue et preuveSimulation de verifier_ajout.');
-                unset($args['preuveSimulation']);
-            }
         }
-        $data=self::fields($s,$ctx,$year,$kind,$args,$preview,$work);
-        $extended=$work!==null || ($kind==='expense' && array_intersect(['Provision','Régularisation'],array_column($data['lines'],'type')));
+        $import=$tool===McpActionImport::ADD;
+        if ($import) ensure(($ctx['featureModes']['action']??null)==='direct','Import direct des actions non autorisé.',403);
+        $signed=self::requiresProof($tool);
+        if ($signed && !$preview) {
+            $proof=$args['preuveSimulation']??null;
+            ensure(is_string($proof) && $expected!==null,'Reprenez revisionAttendue et preuveSimulation de verifier_ajout.');
+            unset($args['preuveSimulation']);
+        }
+        $data=$import?McpActionImport::prepare($s,$year,$args):self::fields($s,$ctx,$year,$kind,$args,$preview,$work);
+        $extended=$signed || ($kind==='expense' && array_intersect(['Provision','Régularisation'],array_column($data['lines'],'type')));
         ensure(!$extended || $preview || $expected!==null,'Simulez le lot avec verifier_ajout et indiquez revisionAttendue.');
         $request=hash('sha256',encode([$ctx['grant'],$key]));
         $fingerprint=hash('sha256',encode([$year,$kind,$data]));
-        if ($work!==null) {
+        if ($signed) {
             // La simulation est en lecture seule. La preuve lie le lot validé (chantier et pages compris)
             // à la demande et à la révision, sans enregistrer de réservation ni divulguer l’accès interne.
             $signature=hash_hmac('sha256',encode(['mcp:simulation:v1',$tool,$request,$fingerprint,$expected??$revision]),$ctx['grant']);
-            ensure($preview || hash_equals($signature,$proof),'Simulation de travaux différente. Relancez verifier_ajout.',409);
+            ensure($preview || hash_equals($signature,$proof),'Simulation différente. Relancez verifier_ajout.',409);
         }
         $previous=$s->one('SELECT fingerprint,state FROM mcp_draft_requests WHERE request_key=?',[$request]);
         if ($previous) {
@@ -145,8 +152,10 @@ final class McpDrafts {
             return ['exercice'=>$year,'simulation'=>true,'revisionAttendue'=>$revision,'mode'=>$mode,
                 'demandeExistante'=>$previous['state']??$same['state']??null,
                 'recevable'=>$receivable,
-                'limite'=>'Les doublons suivent les règles de saisie. Les ressemblances couvrent le lot, les fiches du compte et les charges du même PDF si le détail est autorisé. Vérifier les résultats avant tout ajout.']
-                +($work!==null && $receivable?['preuveSimulation'=>$signature]:[])+$check;
+                'limite'=>$import
+                    ? 'Titres comparés dans ce lot et parmi les actions et propositions du compte. Vérifiez les cartes des autres membres dans le portail.'
+                    : 'Les doublons suivent les règles de saisie. Les ressemblances couvrent le lot, les fiches du compte et les charges du même PDF si le détail est autorisé. Vérifier les résultats avant tout ajout.']
+                +($signed && $receivable?['preuveSimulation'=>$signature]:[])+$check;
         }
         ensure(!$same,'Cette demande identique existe déjà.',409);
         $id=identifier();

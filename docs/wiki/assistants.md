@@ -48,6 +48,17 @@ Ouvrez **Voir la configuration** pour retrouver l’adresse du serveur et les in
 
 Dans **Préparer un exercice avec mon assistant**, choisissez la période et relisez la consigne proposée avant de la transmettre. Le portail ne lance aucun traitement périodique.
 
+## Importer un tableau d’actions
+
+Autorisez **Actions → Écriture directe** sur un brouillon dont le tableau est privé. Les KPI et PDF sont inutiles pour cette opération. Demandez explicitement une reprise à votre assistant avec une copie de l’export expurgée des coordonnées, des commentaires privés et des pièces jointes.
+
+1. Vérifiez le nombre de cartes existantes avec `lire_synthese`. Comparez les titres avec les fiches des autres membres dans le portail.
+2. Associez chaque carte à **À faire**, **En cours** ou **Terminé**. Si un statut est ambigu, précisez la correspondance. Les étiquettes restent sur les cartes. L’import ne crée aucune colonne.
+3. Demandez la simulation de `importer_actions` via `verifier_ajout`. Vérifiez les effectifs par colonne. Un même titre, à la casse et aux espaces près, bloque le lot s’il figure deux fois dans le lot ou déjà dans vos actions ou propositions en attente.
+4. Après l’import, comparez les effectifs dans **Actions**. En cas de conflit, recommencez la simulation. Une erreur annule tout le lot.
+
+Pour une seule tâche nouvelle, `creer_action` reste disponible en mode proposition ou direct et crée une carte **À faire**.
+
 ## Rattacher des dépenses à un chantier
 
 Avec les **indicateurs** et au moins la lecture des rubriques **Travaux** et **Dépenses et avoirs**, l’assistant peut comparer les dépenses de chaque chantier à son budget voté. Il reçoit un code par chantier, son état et ses montants. Les titres, décisions et coordonnées restent privés. Les pages de la fiche sont visibles uniquement avec le droit de détail et les PDF correspondants.

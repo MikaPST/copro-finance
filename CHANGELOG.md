@@ -1,5 +1,11 @@
 # Historique des livraisons
 
+## Copro Finance 1.5.9
+
+- Sur demande, un assistant MCP peut importer jusqu’à 25 actions par lot dans les colonnes **À faire**, **En cours** et **Terminé**. Les cartes conservent leurs étiquettes, leur description, leur priorité et leur échéance.
+- L’import exige un droit direct sur Actions, un brouillon non partagé et une simulation. Un échec annule le lot entier. La création simple reste en **À faire**.
+- Copro Finance Connect reste en version 1.6.1. Aucune migration de la base de données.
+
 ## Copro Finance 1.5.8
 
 - Le lecteur reconnaît les deux intitulés de colonne « TVA » et « Dont TVA » dans les états de dépenses.

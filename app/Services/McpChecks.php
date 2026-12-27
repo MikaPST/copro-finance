@@ -58,13 +58,17 @@ final class McpChecks {
     public static function compare(Store $s,array $ctx,string $year,string $kind,array $data): array {
         $known=$similar=$seen=$blocked=$review=$pending=$waiting=$groups=$pendingGroups=[];
         $lines=$data['lines']??[$data];
-        if ((McpDrafts::modes($ctx)[$kind]??null)==='propose') {
+        $import=$kind==='action' && isset($data['lines']);
+        $keyOf=static fn(array $entry)=>$import
+            ? trim(preg_replace('/\s+/u',' ',mb_strtolower($entry['title'])))
+            : Records::uniqueKey($kind,$entry);
+        if ($import || (McpDrafts::modes($ctx)[$kind]??null)==='propose') {
             // Une ligne peut déjà être proposée dans un lot différent, même si les deux empreintes diffèrent.
             foreach ($s->all("SELECT payload FROM mcp_draft_requests WHERE admin=? AND exercise=? AND kind=? AND state='pending'",
                 [$ctx['user']->id,$year,$kind]) as $row) {
                 $proposal=decode($row['payload']);
                 foreach ($proposal['lines']??[$proposal] as $entry) {
-                    $key=Records::uniqueKey($kind,$entry);
+                    $key=$keyOf($entry);
                     if ($key!==null) $pending[$key]=true;
                     if (isset($entry['transferGroup'])) $pendingGroups[$entry['transferGroup']]=true;
                     $similar[self::similarity($kind,$entry)]=true;
@@ -74,8 +78,10 @@ final class McpChecks {
         // Une autre personne ne peut être rapprochée que sur le même justificatif autorisé et contrôlé par McpEntries.
         $source=$kind==='expense' && !empty($ctx['detail']) ? $lines[0]['references'][0] : null;
         foreach ($s->all('SELECT author,data FROM records WHERE exercise=? AND kind=? AND deleted=0',[$year,$kind]) as $record) {
+            // Une simulation ne doit pas permettre de deviner les titres des autres membres.
+            if ($import && (int)$record['author']!==$ctx['user']->id) continue;
             $d=decode($record['data']);
-            $key=Records::uniqueKey($kind,$d);
+            $key=$keyOf($d);
             if ($key!==null) $known[$key]=true;
             if (isset($d['transferGroup'])) $groups[$d['transferGroup']]=true;
             $visible=(int)$record['author']===$ctx['user']->id;
@@ -88,7 +94,7 @@ final class McpChecks {
             if ($visible) $similar[self::similarity($kind,$d)]=true;
         }
         foreach ($lines as $i=>$entry) {
-            $key=Records::uniqueKey($kind,$entry);
+            $key=$keyOf($entry);
             $near=self::similarity($kind,$entry);
             $group=$entry['transferGroup']??null;
             if (($key!==null && isset($pending[$key])) || ($group!==null && isset($pendingGroups[$group]))) {
@@ -102,6 +108,7 @@ final class McpChecks {
         $amounts=array_column($lines,'amount');
         return ['nombre'=>count($lines),'totalCentimes'=>$amounts?array_sum($amounts):null,
             'doublonsBloquants'=>$blocked,'lignesDejaProposees'=>$waiting,'ressemblancesAVerifier'=>$review]
+            +($import?['parStatut'=>array_count_values(array_column($lines,'status'))]:[])
             +($kind==='expense'?McpEntries::impact($lines):[]);
     }
 
