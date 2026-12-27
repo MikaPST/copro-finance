@@ -18,6 +18,9 @@ $users=$s->all('SELECT id,name,email,role FROM accounts.users');
 ensure(count($users)===1 && $users[0]['name']==='Recette fictive' && $users[0]['email']==='admin@example.test'
     && $users[0]['role']==='administrator' && !$s->one('SELECT 1 FROM exercises LIMIT 1')
     && !$s->one('SELECT 1 FROM files LIMIT 1'),'Réservé à la base fictive neuve de la CI.');
+$directory=$accounts->manage(LocalAccounts::identity($accounts->user($users[0]['id'])),'localUsers',[]);
+ensure($directory['users'][0]['firstName']==='Recette' && $directory['users'][0]['lastName']==='fictive'
+    && $directory['canInvite']===false,'Prénom, nom ou mode de remise incorrect après installation.');
 ensure($s->hasTable('portal_contacts') && $s->one("SELECT 1 FROM schema_migrations WHERE version='021.sql'")
     && !$s->one('SELECT 1 FROM portal_contacts LIMIT 1'),'Migration 021 attendue sur un carnet vierge.');
 $admin=LocalAccounts::identity($accounts->user($users[0]['id']));

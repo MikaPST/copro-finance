@@ -232,7 +232,7 @@ jobs:
           token = Path(os.environ['COPRO_FINANCE_SECRETS_DIR'], 'docker-' + db, 'installation').read_text()
           for action in ('installCheck', 'installApply'):
               values = dict(csrf=csrf, token=token, portal=url, hosting='docker', driver=db, auth_mode='local',
-                            admin_email='admin@example.test', admin_first_name='Recette', admin_name='Fictive', admin_password=password,
+                            admin_email='admin@example.test', admin_first_name='Recette', admin_name='fictive', admin_password=password,
                             admin_confirm=password, confirm=action == 'installApply')
               req = Request(url + '/?action=' + action, data=json.dumps(values).encode(),
                             headers={'Content-Type': 'application/json', 'Origin': url})
