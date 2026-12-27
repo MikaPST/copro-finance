@@ -2,7 +2,7 @@
 # Code privé · docker compose exec web copro-code
 services:
   web:
-    image: "${COPRO_FINANCE_IMAGE:-ghcr.io/mikapst/copro-finance:1.5.7}"
+    image: "${COPRO_FINANCE_IMAGE:-ghcr.io/mikapst/copro-finance:1.5.8}"
     restart: unless-stopped
     init: true
     read_only: true

@@ -48,6 +48,16 @@ Ouvrez **Voir la configuration** pour retrouver l’adresse du serveur et les in
 
 Dans **Préparer un exercice avec mon assistant**, choisissez la période et relisez la consigne proposée avant de la transmettre. Le portail ne lance aucun traitement périodique.
 
+## Rattacher des dépenses à un chantier
+
+Avec les **indicateurs** et au moins la lecture des rubriques **Travaux** et **Dépenses et avoirs**, l’assistant peut comparer les dépenses de chaque chantier à son budget voté. Il reçoit un code par chantier, son état et ses montants. Les titres, décisions et coordonnées restent privés. Les pages de la fiche sont visibles uniquement avec le droit de détail et les PDF correspondants.
+
+Pour rattacher des factures ou avoirs de travaux, il faut autoriser **l’écriture directe dans les deux rubriques** et sélectionner le relevé du brouillon. Une proposition de dépense courante ne permet pas de saisir des travaux.
+
+1. Identifiez le chantier existant à l’aide des justificatifs. Si plusieurs chantiers correspondent, précisez lequel utiliser avant tout ajout.
+2. Reprenez les lignes datées du relevé. Conservez les honoraires et la facture de travaux sur deux lignes si le relevé les distingue. Écartez les totaux du comparatif.
+3. Vérifiez la simulation. Les charges courantes doivent rester inchangées. Après ajout, rapprochez le total du chantier du relevé et vérifiez que le montant voté est conservé.
+
 ## Vérifier une proposition de dépense
 
 1. Sélectionnez un brouillon avec son PDF collectif contrôlé, autorisez les indicateurs et placez **Dépenses et avoirs** sur **Propositions à valider**.

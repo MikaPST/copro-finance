@@ -4,12 +4,13 @@ namespace CoproFinance;
 
 /** Un droit vise une version physique de la bibliothèque, jamais une URL ou un chemin fourni par le client. */
 final class McpDocuments {
-    public static function available(Store $s,?array $selected=null): array {
+    public static function available(Store $s,?array $selected=null,bool $withPages=false): array {
         if ($selected===[]) return [];
         $files=$selected===null?[]:array_column($selected,null,'file');
         $filter=$files?' AND f.id IN ('.implode(',',array_fill(0,count($files),'?')).')':'';
+        $pagination=$withPages?",json_extract(r.data,'$.originalPages') AS originalPages":'';
         $rows=$s->all("SELECT r.exercise,r.id,f.id AS file,json_extract(r.data,'$.title') AS title,
-            json_extract(data,'$.version') AS version FROM records r JOIN exercises e ON e.id=r.exercise
+            json_extract(data,'$.version') AS version $pagination FROM records r JOIN exercises e ON e.id=r.exercise
             JOIN files f ON f.exercise=r.exercise AND f.document=r.id AND f.id=json_extract(r.data,'$.file')
             WHERE e.state<>'Archivé' AND r.kind='document' AND r.deleted=0
             AND NOT EXISTS (SELECT 1 FROM json_each(r.data,'$.restrictedFiles') WHERE value=f.id)
@@ -18,6 +19,11 @@ final class McpDocuments {
         foreach ($rows as $row) {
             if ($selected!==null && self::reference($row)!==$files[$row['file']]) continue;
             $row['version']=(int)($row['version']??1);
+            if ($withPages) {
+                // La page citée appartient à la copie autorisée. La pagination de l’original reste interne.
+                $row['pages']=$row['originalPages']===null?10000:count(decode($row['originalPages']));
+                unset($row['originalPages']);
+            }
             $out[]=$row;
         }
         return $out;
@@ -47,13 +53,12 @@ final class McpDocuments {
     /** Résout la pièce sans accepter un chemin, un identifiant interne ou une version de remplacement. */
     public static function source(Store $s,array $ctx,string $year,mixed $code): array {
         ensure(is_string($code),'Document attendu.');
-        foreach (self::available($s,$ctx['documents']) as $row) {
+        foreach (self::available($s,$ctx['documents'],withPages:true) as $row) {
             if ($row['exercise']!==$year || !hash_equals(self::code($ctx,$row),$code)) continue;
             $file=$s->one('SELECT * FROM files WHERE exercise=? AND document=? AND id=?',[$year,$row['id'],$row['file']]);
             ensure($file && $file['size']<=Vault::MAX,'PDF indisponible.',403);
             Vault::verified($s,$file);
-            $doc=decode($s->one("SELECT data FROM records WHERE kind='document' AND exercise=? AND id=?",[$year,$row['id']])['data']);
-            return self::reference($row)+['pages'=>isset($doc['originalPages'])?count($doc['originalPages']):10000];
+            return self::reference($row)+['pages'=>$row['pages']];
         }
         throw new Problem(403,'PDF indisponible pour cet accès.');
     }

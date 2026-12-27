@@ -11,12 +11,15 @@
 | Vous avez… | Où commencer ? | Résultat à vérifier |
 |---|---|---|
 | Un relevé détaillé ou un budget | **Documents → Choisir les fichiers** | Lignes, postes, signes, version et total |
+| Un comparatif budgétaire de travaux | **Documents → Choisir les fichiers** | Justificatif du chantier. Les totaux restent hors du budget courant et ne créent aucune facture. |
 | Une facture isolée ou un avoir | **Dépenses → Déposer une facture** ou **Importer** | Ticket nouveau ou facture rattachée |
 | Un fichier déjà classé | **Documents → Détails → Analyser cette version** | Classement et données proposés |
 | Plusieurs pièces utiles déjà présentes | **Compléter les indicateurs** | Liens et chiffres manquants du brouillon |
 | Un CSV ou un XLSX | **Budgets** ou **Dépenses → Importer** avec un profil administrateur | Correspondance des colonnes et aperçu |
 
 ## Déposer et contrôler des PDF
+
+Pour un chantier, vérifiez le montant voté dans le procès-verbal. Reprenez les dépenses du relevé détaillé ou des factures. Si vous saisissez une facture, choisissez le chantier et le poste indiqué sur la pièce, par exemple **67100100 · Travaux** ou **67100000 · Honoraires sur travaux**. Si la dépense figure déjà dans le relevé importé, [rattachez la facture au ticket](#rattacher-un-justificatif).
 
 1. Vérifiez l’exercice en haut de page. Déposez les fichiers dans **Documents**. Pour une facture photographiée, cadrez la pièce entière. Les photos JPG et PNG sont converties en PDF dans le navigateur.
 2. Gardez l’onglet ouvert pendant la lecture du texte et la reconnaissance des scans. Sur les longs PDF, les pages sont traitées par lots de 25. Contrôlez les pages, même quand aucune alerte ne paraît.

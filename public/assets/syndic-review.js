@@ -1,6 +1,6 @@
 import {normalize} from './finance-ui.js'
 import {amountInCents} from './expense-form.js'
-import {isoDate,decimal,analyze,detect,individualCall,postalReceipt,councilHeading} from './document-analysis.js'
+import {isoDate,decimal,analyze,detect,individualCall,postalReceipt,councilHeading,workComparisonText,workComparisonTitle} from './document-analysis.js'
 import {councilFigures} from './council-report.js'
 import {readLedger,statementLimit,isWorkAccount} from './syndic-tables.js'
 import {readNativeStatement} from './native-statement.js'
@@ -192,7 +192,10 @@ export function analyzePdf(pdf,filename,ex,names,history){
  if(!pdf.bundle&&pdf.pages.some(t=>/\bresolution (?:adoptee|rejetee)\b/.test(compact(t)))&&
     pdf.pages.some(t=>/\bassemblee generale\b/.test(compact(t))))pdf={...pdf,bundle:'minutes'}
  const ledger=pdf.selection||pdf.bundle==='report'?null:readLedger(pdf.positions,ex,names)
- const type=ledger?.type|| (pdf.bundle?'document':detect(pdf.pages.join('\n')))
+ const text=pdf.pages.join('\n')
+ const workComparison=ledger?.workComparison||(!pdf.bundle&&ledger?.type!=='statement'&&
+  ledger?.type!=='budget'&&workComparisonText(text,filename))
+ const type=workComparison?'document':ledger?.type|| (pdf.bundle?'document':detect(text))
  const a=analyze(pdf.pages,filename,names,history,type)
  if(pdf.selection&&pdf.cover){
   const cover=analyze([pdf.cover],filename)
@@ -201,6 +204,13 @@ export function analyzePdf(pdf,filename,ex,names,history){
  }
  const collection=pdf.bundle&&!a.personal&&!/appels? (de |des )?(fonds|provisions)|individuel/i.test(normalize(filename.replace(/[_-]/g,' ')))
  if(a.confidential&&!collection)return {...a,type:'document',drafts:{document:[]}}
+ if(workComparison){
+  // Ne jamais recycler un total ou une ligne de ce tableau comme brouillon de facture.
+  const title=workComparisonTitle(a.title)?a.title:('Comparatif de travaux · '+a.title).slice(0,150)
+  return {...a,...ledger,type:'document',title,workComparison:true,blocked:true,uncertain:true,total:'',
+   note:'Comparatif de travaux hors budget courant. Conservez ce PDF comme justificatif. Utilisez le PV pour le vote et le relevé détaillé pour les dépenses.',
+   drafts:{document:[],budget:[],statement:[],expense:[],quote:[],meeting:[],contract:[]}}
+ }
  // Les modèles existants et les tableaux délimités reconnus gardent la priorité.
  const native=!ledger&&!pdf.bundle&&a.type==='statement'&&a.uncertain&&!a.ambiguous?readNativeStatement(pdf,ex,names):null
  if(native?.items&&a.total&&native.total!==a.total)return {...a,blocked:true,type:'document',total:'',

@@ -1,4 +1,4 @@
-import {normalize,shortName,numberOf} from './finance-ui.js'
+import {normalize,shortName,numberOf,workCode} from './finance-ui.js'
 import {amountInCents} from './expense-form.js'
 
 export const types={expense:'Facture ou avoir',quote:'Devis',meeting:'Réunion ou procès-verbal',budget:'Budget par poste',statement:'Relevé de dépenses',contract:'Contrat',document:'Document seul'}
@@ -54,8 +54,28 @@ export function councilHeading(text){
  if(!heading||/^(?:facture|avoir|devis|contrat|proces[ -]verbal|convocation|assemblee generale|budget|etat des depenses)\b/m.test(top.slice(0,heading.index)))return ''
  return top.slice(heading.index).trim().split('\n').slice(0,2).join(' ').slice(0,180)
 }
+// Un intitulé ne suffit pas pour bloquer une facture. Il peut seulement aider au classement.
+export function workComparisonTitle(title){
+ const t=normalize(title).replace(/[_–—-]+/g,' ')
+ return /\bcomparatif\s+(?:budgetaire\s+)?(?:(?:des|de|sur|pour|les)\s+)*(?:travaux|tvx)\b/.test(t)
+}
+export function workComparisonText(text,filename=''){
+ const t=normalize(text).replace(/[ \t]+/g,' ')
+ const heading=t.match(/^[ \t]*(?:\d+[\s.-]+)?comparatif\s+(?:budgetaire|(?:des? )?(?:travaux|tvx))\b/m)
+ const grid=t.match(/\bbudget\s+immeuble\b/)
+ if(!heading&&!(grid&&/\bcharges\b/.test(t)&&/\b(?:chg[-/]bud|ecart|chg\/ant)\b/.test(t)))return false
+ // Un relevé peut lui aussi contenir un bloc travaux et des libellés de factures.
+ const prefix=t.slice(0,(heading||grid).index)
+ if(/^\s*(?:(?:etat|releve|detail) (?:general )?des depenses|grand livre|facture|avoir|devis|contrat|proces[- ]verbal)\b/m.test(prefix))return false
+ const works=/\b671\d{5}\b|^\s*(?:\d{4}\s+)?tvx\b/m.test(t)
+ if(works)return true
+ if(!heading)return false
+ return workComparisonTitle(t.slice(heading.index,heading.index+100))||
+  workComparisonTitle(filename)&&/\b(?:travaux|tvx)\b/.test(t)
+}
 export function detect(text){
  if(councilHeading(text))return 'document'
+ if(workComparisonText(text))return 'document'
  const lines=normalize(text).split('\n').map(l=>l.trim()).filter(Boolean)
  for(const [index,line] of lines.entries()){
   if(/^(?:proces[- ]verbal|p\.?\s*v\.? (?:d|de|du)|compte[ -]rendu|reunion|convocation (?:a|du)|assemblee generale)/.test(line))return 'meeting'
@@ -70,7 +90,12 @@ export function detect(text){
 function resolveCategory(raw,names){
  if(!raw)return ''
  const code=raw.match(/^(\d{3,8})\b/)?.[1]
- const matches=names.filter(name=>key(name)===key(raw)||key(shortName(name))===key(raw)||
+ if(code?.length===8){
+  const exact=names.filter(name=>numberOf(name)===code)
+  if(exact.length===1)return exact[0]
+ }
+ // Le mot « Travaux » seul ne permet pas de déduire un compte à huit chiffres.
+ const matches=names.filter(name=>key(name)===key(raw)||(!workCode(name)&&key(shortName(name))===key(raw))||
   (code&&numberOf(name)&&(numberOf(name)===code||(code.length===8&&code.startsWith(numberOf(name))))))
  return matches.length===1?matches[0]:raw
 }

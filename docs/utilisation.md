@@ -164,7 +164,9 @@ Les limites sont de 20 Mio et 1 000 pages par PDF, 600 000 caractères par lot, 
 
 **Relevé déjà déposé.** Ouvrez Documents → Détails → Analyser cette version. Relisez le total et les lignes similaires. Le bouton **Voir les travaux** mène aux écritures du chantier. Vérifiez le titre et les montants avant de confirmer leur rattachement. Si le chantier est absent, le relevé crée une fiche à étudier, sans budget voté. Le vote du PV peut ensuite compléter cette fiche provisoire de même nom. Dans Dépenses, choisissez le périmètre **Travaux** pour retrouver ces tickets. Rattachez la facture originale au ticket existant.
 
-**Comparatif budgétaire.** Un tableau de travaux sert de justificatif du chantier. Un comparatif courant peut reprendre une révision. Si le PV confirme la même période et le montant exact, contrôlez la résolution et ses pages avant de reclasser la grille. Le budget de départ doit alors être justifié séparément.
+**Comparatif de travaux.** Le portail conserve le tableau reconnu comme justificatif, sans proposer de facture ni reprendre les totaux dans le budget courant. Contrôlez le vote dans le PV et les dépenses dans le relevé détaillé. Pour une facture isolée, rattachez la dépense au chantier et choisissez le compte indiqué sur la pièce. Les suggestions incluent **67100100 · Travaux** et **67100000 · Honoraires sur travaux**.
+
+**Comparatif du budget courant.** Un comparatif courant peut reprendre une révision. Si le PV confirme la même période et le montant exact, contrôlez la résolution et ses pages avant de reclasser la grille. Le budget de départ doit alors être justifié séparément.
 
 **Changement de syndic.** Pour un premier essai, comparez le nombre de lignes, les totaux et plusieurs pages avec les originaux. Les relevés structurés avec colonnes nommées séparées par une barre verticale ou un point-virgule peuvent être lus dans un ordre différent. Un format incertain peut rester classé comme document seul. Le nom du syndic ne suffit jamais à valider un montant. Si une page contient à la fois un vote et des noms, masquez les informations individuelles sur la copie collective tout en gardant la résolution et le résultat du vote lisibles.
 
@@ -540,6 +542,8 @@ Avant une saisie, demandez à l’assistant de **simuler l’ajout**. Il peut v�
 Une **Ventilation interne** déplace un montant entre deux comptes sans changer le total des charges. Gardez les deux lignes dans le même lot, avec la même date, le même groupe de transfert et des montants opposés. Utilisez un groupe différent pour chaque paire de l’exercice.
 
 Pour les régularisations et les provisions, vérifiez le compte à huit chiffres, le fournisseur et la référence sur la pièce. Écartez les comptes de travaux commençant par 671. Comparez séparément l’effet sur les charges, les provisions et le nombre de paires. Pour proposer ou enregistrer ce lot, l’assistant doit reprendre la révision obtenue lors de la simulation. Si le brouillon change, refaites la simulation.
+
+Pour [rattacher des dépenses de travaux](wiki/assistants.md#rattacher-des-dépenses-à-un-chantier), sélectionnez les indicateurs, le relevé détaillé et l’écriture directe dans **Travaux** et **Dépenses et avoirs**. Identifiez le chantier avant la simulation. Comparez les factures et les avoirs aux pages du relevé et vérifiez que le budget voté reste inchangé.
 
 Chaque fonctionnalité se règle séparément. Vous pouvez lire la synthèse des contrats, soumettre les actions à validation et autoriser la rédaction directe de questions sans les envoyer au syndic. Les accès aux indicateurs et aux PDF restent indépendants. Consultez [l’exemple illustré](wiki/assistants.md).
 

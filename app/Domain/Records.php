@@ -265,6 +265,17 @@ final class Records {
         }
         $p['data']=Modules::preserveLinks($s,$kind,$p['data'],$old);
         $data=self::validate($s,$year,$kind,$p['data'],$restore);
+        if (!$restore && in_array($kind,['budget','expense'],true)) {
+            preg_match('/^(671\d{5})(?=\s|·|$)/u',$data['category'],$account);
+            if ($account || str_starts_with($data['accountCode']??'','671')) {
+                ensure($kind==='expense','Les travaux sont hors budget courant.');
+                ensure(!empty($data['work']),'Sélectionnez le chantier concerné par cette dépense de travaux.');
+                if ($account) {
+                    ensure(($data['accountCode']??$account[1])===$account[1],'La catégorie et le compte de travaux diffèrent.');
+                    $data['accountCode']=$account[1];
+                }
+            }
+        }
         // Provenance créée exclusivement par le service de report. Une modification
         // ou la restauration d’une ancienne version ne peut pas la remplacer.
         if ($kind==='action') {

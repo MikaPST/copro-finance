@@ -265,6 +265,8 @@ Chaque requête vérifie le jeton lié à l’origine du portail, sa validité, 
 | `creer_action`, `creer_question`, `creer_point_ag` | En mode proposition ou direct. Requièrent `exercice` en brouillon, `titre`, `requete` unique et les champs indiqués par `tools/list`. Les actions exigent un tableau sans partage actif. |
 | `creer_contrat` | Suivi d’un contrat existant avec prestataire, dates, renouvellement, préavis et échéance. |
 | `creer_travaux` | Chantier à étudier, ou transcription d’un budget voté si `budgetVoteCentimes`, `document` et `page` sont fournis. |
+| `lister_chantiers` | État, vote, dépenses et nombre d’écritures par chantier. Requiert les KPI et les deux droits par fonctionnalité `work` et `expense`. |
+| `ajouter_depenses_travaux` | De 1 à 25 factures ou avoirs d’un PDF autorisé, pour un chantier existant du brouillon. Les deux droits doivent être en mode `direct`. |
 | `creer_economie` | Gain estimé en centimes, période, référence de comparaison et méthode. |
 | `ajouter_depenses`, `ajouter_budgets` | Une version de PDF autorisée du brouillon, une requête et 1 à 25 lignes. L’ensemble est enregistré ou rejeté dans la même transaction. |
 
@@ -275,6 +277,13 @@ Ne combinez pas `featureModes` avec l’ancien couple `mode` et `creations`. Ce 
 Les cinq lectures financières ciblées acceptent uniquement `{"exercice":"AAAA-AAAA"}`. Les chiffres proviennent de la vue courante du Conseil, qui peut différer de la dernière publication. Les valeurs sont exprimées en centimes signés, sauf pourcentages et compteurs. `null` indique une valeur indisponible. Les noms, tickets individuels, justificatifs et textes libres sont exclus de ces cinq lectures. Sans le droit KPI, seule la liste des exercices reste commune aux autres outils autorisés.
 
 L’option booléenne `detail` de `mcpReadIssue` est désactivée par défaut. Elle exige les KPI et au moins un PDF. Avec ce droit, `expliquer_poste` renvoie au plus 25 écritures par page, par montant absolu décroissant. Les `sources` identifient chaque version autorisée par le code opaque de `lister_pdf`, sa version et la page du PDF. `lignesDetaillees` et `lignesNonDetaillees` donnent les effectifs du poste entier. Les mois restent calculés sur toutes les charges du poste, hors travaux et provisions. Si la révision diffère, relire les postes avant de réessayer.
+
+### Rattacher des dépenses à un chantier
+
+1. Appeler `lister_chantiers` avec `exercice`. Chaque objet de `chantiers` contient `chantier` (code propre à l’accès et à l’exercice), `etat`, `budgetVoteCentimes`, `depensesCentimes`, `ecritures` et `sources`. Une valeur absente reste `null`. Les sources de la fiche sont limitées aux pages des versions autorisées quand le détail est activé. Si la pièce ne permet pas d’identifier le chantier, demander confirmation.
+2. Simuler avec `verifier_ajout`, `outil` égal à `ajouter_depenses_travaux`. Fournir dans `arguments` les champs `exercice`, `requete`, `chantier`, `document` et `lignes`. Pour chaque ligne, indiquer `page`, `date`, `fournisseur`, `reference`, `compte`, `poste`, `type` et `montantCentimes`. Le poste commence par le compte à huit chiffres du groupe 671. Une `Facture` est strictement positive, un `Avoir` strictement négatif. Les provisions, régularisations, appels et sous-totaux sont exclus.
+3. Vérifier `recevable`, les doublons, les ressemblances et `impactTravauxCentimes`. L’effet `impactChargesCentimes` doit être nul. Reprendre exactement les arguments simulés et y ajouter `revisionAttendue` et `preuveSimulation` de la réponse pour appeler `ajouter_depenses_travaux`. Un changement de révision exige une nouvelle simulation. Pour un nouvel essai du même enregistrement, conserver la requête et ses arguments.
+4. Relire `lister_chantiers` et `diagnostiquer_exercice` pour contrôler les dépenses de travaux, les références aux pages, le budget voté et les charges courantes. La liste ne contient aucun intitulé libre ni texte de décision.
 
 ### Ajouter des dépenses ou des budgets
 

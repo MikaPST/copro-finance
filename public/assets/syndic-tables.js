@@ -1,5 +1,5 @@
 // Exports comptables ICS du syndic. Les coordonnées sont en points PDF, origine en bas à gauche.
-import {normalize,numberOf} from './finance-ui.js'
+import {normalize,numberOf,workAccounts} from './finance-ui.js'
 import {amountInCents} from './expense-form.js'
 import {decimal,editionDate,isoDate} from './document-analysis.js'
 
@@ -10,7 +10,7 @@ export const labels={
  '6213':'Envois électroniques','6222':'Honoraires d’AG'
 }
 export function category(code,names){
- const specific={'61200000':'Location de salle','66200200':'Arrondi de répartition','67100000':'Honoraires sur travaux','67100100':'Travaux'}
+ const specific={'61200000':'Location de salle','66200200':'Arrondi de répartition',...workAccounts}
  if(specific[code])return names.find(s=>numberOf(s)===code)||code+' · '+specific[code]
  const prefix=labels[code.slice(0,4)]?code.slice(0,4):code.slice(0,3)
  const found=names.filter(s=>numberOf(s)===prefix)

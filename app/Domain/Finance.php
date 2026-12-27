@@ -101,16 +101,20 @@ final class Finance {
         return preg_match('/^(602[\s·-]|électricité$)/iu',$name)?'residence':null;
     }
 
+    public static function workBudget(array $work): ?int {
+        return in_array($work['status']??null,['Voté','En cours','Terminé'],true)?($work['amount']??null):null;
+    }
+
     /** Séries de la publication et du bilan. Un mois absent est distinct d'un solde nul. */
     public static function activity(array $records): array {
         $months=$counts=[];
         $entries=$workEntries=$workCount=0;
         $workBudget=null;
         foreach ($records['work']??[] as $r) {
-            $d=$r['data'];
-            if (!isset($d['amount']) || !in_array($d['status'],['Voté','En cours','Terminé'],true)) continue;
+            $amount=self::workBudget($r['data']);
+            if ($amount===null) continue;
             $workCount++;
-            $workBudget=($workBudget??0)+$d['amount'];
+            $workBudget=($workBudget??0)+$amount;
         }
         foreach ($records['expense']??[] as $r) {
             $d=$r['data'];

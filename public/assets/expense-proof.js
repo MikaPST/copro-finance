@@ -1,6 +1,6 @@
 import {state as S,rows,canEdit,choices,esc,icon,money,date,modal,field,notify} from './ui.js'
 import {amountInCents} from './expense-form.js'
-import {key} from './document-analysis.js'
+import {key,workComparisonTitle} from './document-analysis.js'
 import {destination} from './import-guide.js'
 import {documentFormats,isDocument} from './receipt-image.js'
 
@@ -54,7 +54,7 @@ export function availableInvoices(){
   for(const ref of d.references||[])used.add(ref.document)
  }
  return rows('document').filter(({id,data:d})=>d.file&&!used.has(id)&&!S.data.view.library?.restricted?.[d.file]&&
-  ['Facture ou avoir','Autre document'].includes(d.category))
+  (d.category==='Facture ou avoir'||d.category==='Autre document'&&!workComparisonTitle(d.title)))
 }
 
 export function openInvoice(target,analyzeFiles,bindFileDrop){

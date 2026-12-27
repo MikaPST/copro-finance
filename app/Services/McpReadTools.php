@@ -105,7 +105,7 @@ final class McpReadTools {
                 $base=Publication::collectiveLabel($row['category']);
                 $n=$used[$base]=($used[$base]??0)+1;
                 $post=['poste'=>$base.($n>1?' ('.$n.')':''),
-                    'budget'=>$row['values'][$t['referenceIndex']]??null,'depenses'=>$row['values'][1],
+                    'budget'=>$t['referenceIndex']===null?null:$row['values'][$t['referenceIndex']],'depenses'=>$row['values'][1],
                     'ecart'=>$row['delta'],'ecritures'=>$activity['counts'][$row['category']]??0];
                 if ($explain && $args['poste']===$post['poste']) {
                     return $result+['reference'=>$t['referenceVersion'],'poste'=>$post]+McpChecks::explain(
@@ -155,7 +155,7 @@ final class McpReadTools {
         $actual=$t['budgets'][1];
         $planned=$diffs=[];
         foreach ($t['byCategory'] as $row) {
-            $plan=$row['values'][$t['referenceIndex']]??null;
+            $plan=$t['referenceIndex']===null?null:$row['values'][$t['referenceIndex']];
             if ($plan!==null) $planned[]=$plan;
             if ($row['delta']!==null) $diffs[]=$row['delta'];
         }

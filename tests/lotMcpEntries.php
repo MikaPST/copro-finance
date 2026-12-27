@@ -175,6 +175,8 @@ namespace CoproFinance;
         ok(array_key_exists('featureModes',$legacy['settings']) && $legacy['settings']['featureModes']===null
             && !in_array('lire_synthese',$catalog($legacy),true),'ancien accès sans synthèse supplémentaire');
         rejects(422,fn()=>$call($legacy,'lire_synthese',['fonctionnalite'=>'expense']+$year),'aucune synthèse par appel direct avec une ancienne clé');
+        foreach (['lister_chantiers','ajouter_depenses_travaux'] as $name)
+            rejects(422,fn()=>$call($legacy,$name,$year),'aucun droit implicite sur les chantiers avec une ancienne clé · '.$name);
     }
 
     $s->run("UPDATE exercises SET state='Publié' WHERE id=?",[$second]);
@@ -342,6 +344,11 @@ namespace CoproFinance;
     foreach ([$invoice,$credit,$provision,$regular] as $entry) {
         rejects(422,fn()=>$inspect([['compte'=>'67100100']+$entry]),$entry['type'].' sur compte de travaux');
         rejects(422,fn()=>$inspect([['poste'=>'671 · Travaux']+$entry]),$entry['type'].' sur poste de travaux');
+    }
+    foreach (['67100000 · Honoraires sur travaux','67100100- Travaux','67100100Travaux'] as $post) {
+        rejects(422,fn()=>$inspect([['poste'=>$post]+$invoice]),'compte 671 sans chantier dans les dépenses courantes');
+        rejects(422,fn()=>$simulate('ajouter_budgets',['lignes'=>[['poste'=>$post]+$vote['lignes'][0]]]+$vote),
+            'aucun budget courant sur un compte 671, même en simulation');
     }
     foreach ([$provision,$regular,$estimate,$estimateCredit,$adjustment] as $entry)
         foreach ([0,-$entry['montantCentimes']] as $amount)

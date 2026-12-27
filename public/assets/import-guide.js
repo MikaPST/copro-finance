@@ -41,7 +41,7 @@ export function nextDocument(view){
   if(!missing)continue
   const found=unlinked.filter(({data:d})=>{
    const title=normalize(d.title).replace(/_/g,' ')
-   if(/\b(?:travaux|individuel\w*|personnel\w*|appel de fonds|regul\w*|annexes?|convocation|projet)\b/.test(title))return false
+   if(/\b(?:travaux|tvx|671\d{5}|individuel\w*|personnel\w*|appel de fonds|regul\w*|annexes?|convocation|projet)\b/.test(title))return false
    if(d.category!==kind&&!pattern.test(title))return false
    const years=[...title.matchAll(/\b(20\d\d)\s*[-–—/]\s*(\d{2}|20\d\d)\b/g)]
    return years.length===1&&years[0][1]+'-'+years[0][2].padStart(4,'20')===view.exercise.id

@@ -8,7 +8,7 @@ final class McpDrafts {
     public const FINANCE=['expense','budget'];
     public const KINDS=['creer_action'=>'action','creer_point_ag'=>'assembly','creer_question'=>'question',
         'creer_contrat'=>'contract','creer_travaux'=>'work','creer_economie'=>'saving',
-        'ajouter_depenses'=>'expense','ajouter_budgets'=>'budget'];
+        'ajouter_depenses'=>'expense','ajouter_budgets'=>'budget',McpWorks::ADD=>'expense'];
 
     /** Les anciennes clés conservent leurs créations et ne gagnent pas la lecture des synthèses. */
     public static function modes(array $policy): array {
@@ -52,8 +52,8 @@ final class McpDrafts {
         return $mode;
     }
 
-    private static function fields(Store $s,array $ctx,string $year,string $kind,array $args,bool $preview): array {
-        if (in_array($kind,self::FINANCE,true)) return McpEntries::prepare($s,$ctx,$year,$kind,$args,$preview);
+    private static function fields(Store $s,array $ctx,string $year,string $kind,array $args,bool $preview,?string $work): array {
+        if (in_array($kind,self::FINANCE,true)) return McpEntries::prepare($s,$ctx,$year,$kind,$args,$preview,$work);
         $map=match ($kind) {
             'action'=>['description'=>'description','echeance'=>'due','priorite'=>'priority'],
             'assembly'=>['proposition'=>'proposal','date'=>'date'],
@@ -105,11 +105,27 @@ final class McpDrafts {
         if (array_key_exists('revisionAttendue',$args)) ensure(is_int($args['revisionAttendue']),'Révision numérique requise.');
         $expected=$args['revisionAttendue']??null;
         unset($args['revisionAttendue']);
-        $data=self::fields($s,$ctx,$year,$kind,$args,$preview);
-        $extended=$kind==='expense' && array_intersect(['Provision','Régularisation'],array_column($data['lines'],'type'));
+        $work=null;
+        if ($tool===McpWorks::ADD) {
+            $work=McpWorks::resolve($s,$ctx,$year,$args['chantier']??null);
+            unset($args['chantier']);
+            if (!$preview) {
+                $proof=$args['preuveSimulation']??null;
+                ensure(is_string($proof) && $expected!==null,'Reprenez revisionAttendue et preuveSimulation de verifier_ajout.');
+                unset($args['preuveSimulation']);
+            }
+        }
+        $data=self::fields($s,$ctx,$year,$kind,$args,$preview,$work);
+        $extended=$work!==null || ($kind==='expense' && array_intersect(['Provision','Régularisation'],array_column($data['lines'],'type')));
         ensure(!$extended || $preview || $expected!==null,'Simulez le lot avec verifier_ajout et indiquez revisionAttendue.');
         $request=hash('sha256',encode([$ctx['grant'],$key]));
         $fingerprint=hash('sha256',encode([$year,$kind,$data]));
+        if ($work!==null) {
+            // La simulation est en lecture seule. La preuve lie le lot validé (chantier et pages compris)
+            // à la demande et à la révision, sans enregistrer de réservation ni divulguer l’accès interne.
+            $signature=hash_hmac('sha256',encode(['mcp:simulation:v1',$tool,$request,$fingerprint,$expected??$revision]),$ctx['grant']);
+            ensure($preview || hash_equals($signature,$proof),'Simulation de travaux différente. Relancez verifier_ajout.',409);
+        }
         $previous=$s->one('SELECT fingerprint,state FROM mcp_draft_requests WHERE request_key=?',[$request]);
         if ($previous) {
             ensure(hash_equals($previous['fingerprint'],$fingerprint),'Identifiant de demande déjà utilisé pour une autre opération.',409);
@@ -125,10 +141,12 @@ final class McpDrafts {
             if (!$preview) ensure(!$check['doublonsBloquants'],'Une ligne existe déjà ou figure dans vos propositions en attente. Vérifiez le lot.',409);
         }
         if ($preview) {
+            $receivable=!$previous && !$same && !$check['doublonsBloquants'];
             return ['exercice'=>$year,'simulation'=>true,'revisionAttendue'=>$revision,'mode'=>$mode,
                 'demandeExistante'=>$previous['state']??$same['state']??null,
-                'recevable'=>!$previous && !$same && !$check['doublonsBloquants'],
-                'limite'=>'Les doublons suivent les règles de saisie. Les ressemblances couvrent le lot, les fiches du compte et les charges du même PDF si le détail est autorisé. Vérifier les résultats avant tout ajout.']+$check;
+                'recevable'=>$receivable,
+                'limite'=>'Les doublons suivent les règles de saisie. Les ressemblances couvrent le lot, les fiches du compte et les charges du même PDF si le détail est autorisé. Vérifier les résultats avant tout ajout.']
+                +($work!==null && $receivable?['preuveSimulation'=>$signature]:[])+$check;
         }
         ensure(!$same,'Cette demande identique existe déjà.',409);
         $id=identifier();

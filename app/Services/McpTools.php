@@ -12,7 +12,7 @@ final class McpTools {
         if ($write) {
             $properties['revisionAttendue']=['type'=>'integer',
                 'description'=>'Révision obtenue par verifier_ajout. En cas de conflit, recommencer la simulation.'];
-            $optional[]='revisionAttendue';
+            if ($name!==McpWorks::ADD) $optional[]='revisionAttendue';
         }
         $required=array_values(array_diff(array_keys($properties),$optional));
         return compact('name','description')+[
@@ -41,6 +41,8 @@ final class McpTools {
             fn($kind)=>in_array($kind,McpDrafts::FINANCE,true) || ($enabled[$kind]??false)));
         if ($readable) $tools[]=self::tool('lire_synthese','Compte les fiches par état et précise le mode utilisable pour cette fonctionnalité et cet exercice. Aucun texte de fiche ni montant.',
             $year+['fonctionnalite'=>['type'=>'string','enum'=>$readable]]);
+        if ($enabled['work'] && McpWorks::granted($ctx)) $tools[]=self::tool('lister_chantiers',
+            'Liste les chantiers sans intitulés ni décisions, avec code, état, budget voté et dépenses en centimes hors provisions. Les sources sont les pages autorisées de la fiche si le détail est permis. Ne jamais identifier un chantier par le seul montant. En cas de doute, demander confirmation.',$year);
         $allowed=McpDrafts::permissions($ctx);
         if (!$allowed || !in_array('Brouillon',array_column($ctx['scope'],'state'),true)) return $tools;
         $can=fn($kind)=>in_array($kind,$allowed,true) && ($enabled[$kind]??false);
@@ -75,8 +77,11 @@ final class McpTools {
             $base+['decision'=>$text,'date'=>$date,'datePrevue'=>$date]+($ref?['budgetVoteCentimes'=>$positive]:[]),
             ['datePrevue','budgetVoteCentimes',...$optional],true);
         if (!$ctx['kpi'] || !array_intersect($open,array_column($ctx['documents'],'exercise'))) return self::withPreview($tools);
-        foreach (['ajouter_depenses'=>'expense','ajouter_budgets'=>'budget'] as $name=>$kind) {
+        foreach (['ajouter_depenses'=>'expense','ajouter_budgets'=>'budget',McpWorks::ADD=>'expense'] as $name=>$kind) {
             if (!in_array($kind,$allowed,true)) continue;
+            $work=$name===McpWorks::ADD;
+            if ($work && (!$enabled['work'] || !McpWorks::granted($ctx,true)
+                || !array_intersect($open,array_column(McpDocuments::available($s,$ctx['documents']),'exercise')))) continue;
             $budget=$kind==='budget';
             $fields=['page'=>$page,'date'=>$date,'poste'=>$short,'montantCentimes'=>$budget?$positive:
                 ['type'=>'integer','minimum'=>-999999999999,'maximum'=>999999999999,'description'=>'Montant signé. Négatif pour un avoir, une estimation ou régularisation créditrice, ou la sortie d’une ventilation.']];
@@ -88,8 +93,22 @@ final class McpTools {
                 'nature'=>['type'=>'string','enum'=>McpEntries::NATURES,'description'=>'Obligatoire uniquement pour Régularisation.'],
                 'groupeTransfert'=>['type'=>'string','minLength'=>1,'maxLength'=>80,
                     'description'=>'Ventilation interne uniquement. Groupe unique dans l’exercice pour deux lignes du lot, même date, comptes distincts et montants non nuls opposés.']];
+            if ($work) {
+                unset($fields['nature'],$fields['groupeTransfert']);
+                $fields['type']=['type'=>'string','enum'=>['Facture','Avoir']];
+                $fields['compte']=['type'=>'string','pattern'=>'^671[0-9]{5}$'];
+                $fields['poste']+=['pattern'=>'^671[0-9]{5}(?=\s|·|$)','description'=>'Commencer le poste par le même compte à huit chiffres.'];
+                $fields['montantCentimes']['description']='Montant strictement positif pour une facture, strictement négatif pour un avoir.';
+            }
             $lines=['type'=>'array','minItems'=>1,'maxItems'=>25,'items'=>['type'=>'object','properties'=>$fields,
-                'required'=>array_values(array_diff(array_keys($fields),['compte','nature','groupeTransfert'])),'additionalProperties'=>false]];
+                'required'=>$work?array_keys($fields):array_values(array_diff(array_keys($fields),['compte','nature','groupeTransfert'])),'additionalProperties'=>false]];
+            if ($work) {
+                $tools[]=self::tool($name,'Ajoute en brouillon 1 à 25 factures ou avoirs de travaux du relevé, sur un seul chantier existant, sans modifier le budget voté. Aucun comparatif, appel de fonds ni sous-total. Simuler avec verifier_ajout sans revisionAttendue ni preuveSimulation, puis reprendre ces deux valeurs pour le même lot recevable.',
+                    $year+['requete'=>$base['requete'],'document'=>$document,
+                        'chantier'=>['type'=>'string','pattern'=>'^[a-f0-9]{64}$','description'=>'Valeur chantier de lister_chantiers pour cet exercice.'],
+                        'lignes'=>$lines,'preuveSimulation'=>['type'=>'string','pattern'=>'^[a-f0-9]{64}$','description'=>'Preuve renvoyée par verifier_ajout pour cette demande.']],[],true);
+                continue;
+            }
             $tools[]=self::tool($name,$verb($kind).($budget?' des postes de budget par version':
                 ' des factures, avoirs, provisions et régularisations hors travaux. Simuler avec verifier_ajout et fournir revisionAttendue pour les provisions et régularisations. Saisir les deux côtés de chaque ventilation').
                 ' depuis un PDF autorisé. 1 à 25 lignes inédites par lot, sans sous-totaux. Le lot est indivisible.',
@@ -100,7 +119,7 @@ final class McpTools {
 
     private static function withPreview(array $tools): array {
         $names=array_values(array_intersect(array_column($tools,'name'),array_keys(McpDrafts::KINDS)));
-        if ($names) $tools[]=self::tool('verifier_ajout','Simule une création sans rien enregistrer. Passer les mêmes arguments que pour la création, requete comprise. Les numéros des lignes commencent à 1. Ne pas ajouter en cas de doublon. Relire les ressemblances.',
+        if ($names) $tools[]=self::tool('verifier_ajout','Simule une création sans rien enregistrer. Passer les mêmes arguments que pour la création, requete comprise, sans les valeurs de révision et de preuve renvoyées par la simulation. Les numéros des lignes commencent à 1. Ne pas ajouter en cas de doublon. Relire les ressemblances.',
             ['outil'=>['type'=>'string','enum'=>$names],'arguments'=>['type'=>'object','description'=>'Arguments complets de l’outil choisi.']]);
         return $tools;
     }
@@ -111,6 +130,7 @@ final class McpTools {
         $resource=null;
         if ($tool==='lister_pdf' || $tool==='lire_pdf') [$data,$resource]=McpDocuments::call($s,$ctx,$tool,$args);
         elseif ($tool==='lire_synthese') $data=McpReadTools::summary($s,$ctx,$args);
+        elseif ($tool==='lister_chantiers') $data=McpWorks::listing($s,$ctx,$args);
         elseif ($tool==='verifier_ajout') {
             $target=$args['outil']??null;
             $values=$args['arguments']??null;

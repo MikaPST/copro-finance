@@ -2,6 +2,7 @@ import {api,canEdit,choices,esc,modal,state as S,url} from './ui.js'
 import {normalize} from './finance-ui.js'
 import {destination,unlinkedDocuments} from './import-guide.js'
 import {analyzeFiles} from './document-intake.js'
+import {workComparisonTitle} from './document-analysis.js'
 
 // Les titres orientent la sélection. Seule la relecture du contenu peut justifier une ligne.
 function hint(title,exercise){
@@ -10,6 +11,7 @@ function hint(title,exercise){
  const matching=new RegExp(`\\b(?:${start}|${start.slice(2)})[- /–]+(?:${end}|${end.slice(2)})\\b`).test(name)
  if(/preparation.*conseil/.test(name))return 'Chiffres de contrôle uniquement'
  if(/rapport.*conseil/.test(name))return 'Proposition à vérifier avec le budget'
+ if(workComparisonTitle(name))return 'Justificatif de travaux · hors budget courant'
  if(/budget|regul\b|comparatif/.test(name)&&matching)return 'Budget de la période à vérifier'
  if(/(?:etat|releve).*depenses/.test(name)&&matching)return 'Écritures à vérifier'
  if(/convocation|annexes/.test(name))return 'Vérifier le contenu et les annexes'

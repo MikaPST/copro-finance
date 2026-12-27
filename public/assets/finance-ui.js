@@ -5,6 +5,8 @@ export const alphabet=new Intl.Collator('fr',{numeric:true,sensitivity:'base'})
 export const quantity=(n,unit)=>n+' '+unit+(n>1?'s':'')
 export const shortName=name=>name.replace(/^\d+\s*·\s*/,'').replace(/^Énergie de chauffage et ECS$/,'Chauffage et eau chaude')
 export const numberOf=name=>name.match(/^(\d+)\s*·/)?.[1]||''
+export const workAccounts={'67100000':'Honoraires sur travaux','67100100':'Travaux'}
+export const workCode=label=>String(label??'').trim().match(/^(671\d{5})(?=\s|·|$)/)?.[1]||''
 const symbols={
  '601':['blue','M12 2C10 6 5 10 5 14a7 7 0 0 0 14 0c0-4-5-8-7-12ZM8 14a4 4 0 0 0 3 4'],
  '602':['gold','M14 2 4 14h7l-1 8 10-13h-7z'],

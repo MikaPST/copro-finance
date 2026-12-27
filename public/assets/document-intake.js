@@ -1,5 +1,5 @@
 import {state as S,rows,api,esc,icon,button,modal,field,choices,canEdit,enabled,money,date,url,notify} from './ui.js'
-import {exerciseCategories,amountInCents} from './expense-form.js'
+import {exerciseCategories,amountInCents,workFields} from './expense-form.js'
 import {availableInvoices,proofForm,proofIssue,groupConfirmation,groupAlerts,groupSummary} from './expense-proof.js'
 import {detect,key,types,decimal} from './document-analysis.js'
 import {matchModels,modelHints,chooseAccount,usedSuggestions,discardSuggestions,learningChoices,learningPanel,collectLearning} from './document-models.js'
@@ -31,7 +31,7 @@ const pageField=(page,max)=>`<label>Page PDF *<input name="page" type="number" m
 const selectPost=value=>`<label>Catégorie *<input name="category" list="intake-posts" required placeholder="Choisir ou saisir un poste" value="${esc(value)}"></label>`
 const financeRows=()=>rows('expense').map(r=>r.data)
 const moduleActive=t=>t==='quote'?enabled('work'):t==='contract'?enabled('contract'):true
-const permittedType=(item,t)=>Object.hasOwn(types,t)&&moduleActive(t)&&(!item.period?.blocked||t==='document')
+const permittedType=(item,t)=>Object.hasOwn(types,t)&&moduleActive(t)&&(t==='document'||!item.period?.blocked&&!item.analysis?.workComparison)
 const messages={
  expense:'Analyse de la facture ou de l’avoir · fournisseur, date et montant TTC',
  statement:'Analyse des écritures · factures, avoirs et ventilation des charges',
@@ -347,6 +347,7 @@ async function inspect(ctx,file,i,existing,signal=ctx.abort.signal,report=null){
    const reason=analysis.call?'Appel de fonds ou quote-part personnelle détectée. Aucune dépense à créer. ':''
    return {status:reason+'Pièce potentiellement individuelle. '+(existing?'Vérifiez ce PDF déjà classé et retirez-le de la bibliothèque collective si nécessaire.':'À conserver hors de la bibliothèque collective.'),skipped:true,confidential:true,alerts,risks,count:pdf.count,hash,probe}
   }
+  if(ctx.proofTarget&&analysis.workComparison)return {status:'Ce comparatif récapitule des travaux. Sélectionnez la facture correspondant au ticket.',skipped:true}
   const period=ctx.proofTarget?null:intakePeriod(pdf,analysis,S.data.view.exercise,S.data.years)
   if(ctx.recovering&&existing&&analysis.proposals?.length){
    return {type:'document',analysis,hash,skipped:true,support:true,status:'Rapport déjà classé · vérification avec le budget révisé'}
@@ -362,9 +363,9 @@ async function inspect(ctx,file,i,existing,signal=ctx.abort.signal,report=null){
   const model=risks.length||partial||ctx.recovering||ctx.proofTarget||period?.blocked?null:await matchModels(pdf,analysis)
   if(model?.kind?.rule&&!moduleActive(model.kind.rule.type))delete model.kind
   const suggestion=reviewType(analysis,S.data.view.exercise)
-  const choice=permittedType({period},suggestion)?suggestion:'document'
+  const choice=permittedType({period,analysis},suggestion)?suggestion:'document'
   return {hash,probe,analysis,model,period,partial,incomplete:pdf.incomplete,alerts,risks,count:pdf.count,scans:pdf.scans,type:choice,copy,
-   status:partial?'Lecture partielle · à compléter':analysis.council?'Rapport du Conseil':types[choice]}
+   status:analysis.workComparison?'Comparatif de travaux · justificatif':partial?'Lecture partielle · à compléter':analysis.council?'Rapport du Conseil':types[choice]}
  }finally{pdf.close()}
 }
 
@@ -1026,6 +1027,11 @@ function impact(ctx,item){
     title.closest('label').hidden=title.disabled
    }
    ticketMatch(row,t,ctx,item)
+   if(!title){
+    const work=row.querySelector('[name=work]')
+    const job=workFields(row.querySelector('[name=category]').value,row.querySelector('[name=accountCode]'),work,!!row.querySelector('[name=attach]')?.value)
+    work.options[0].text=job?(work.options.length>1?'Choisir le chantier':'Créer un chantier dans Travaux'):'Charges courantes'
+   }
    const check=row.querySelector('[name=distinct]')
    if(check){
     check.disabled=!!row.querySelector('[name=attach]')?.value
@@ -1068,9 +1074,10 @@ function impact(ctx,item){
  if(t==='expense'){
   const d=list[0]
   const before=S.data.view.totals.budgets[1]
-  text=d.attach?'Justificatif lié · aucun montant ajouté':d.type==='Provision'?'Provision hors charges courantes':d.work?'Travaux · hors charges courantes':missing?'Montant à vérifier':
+   const job=pieces[0].querySelector('[name=work]').required
+   text=d.attach?'Justificatif lié · aucun montant ajouté':job&&!d.work?'Travaux · chantier à sélectionner':d.type==='Provision'?'Provision hors charges courantes':d.work?'Travaux · hors charges courantes':missing?'Montant à vérifier':
    before==null?'Première charge courante · '+money(sum):`Charges courantes · ${money(before)} → ${money(before+sum)}`
-  if(before!=null&&!financeRows().some(e=>!e.work&&e.type!=='Provision')&&!d.attach&&!d.work&&d.type!=='Provision')
+   if(before!=null&&!financeRows().some(e=>!e.work&&e.type!=='Provision')&&!d.attach&&!job&&!d.work&&d.type!=='Provision')
    text='Attention, la première écriture détaillée remplace le total de synthèse pour le calcul.'
  }
  if(multi(t)){
@@ -1166,6 +1173,8 @@ async function reread(ctx,item){
    item.payload=null
    return reviewNext(ctx,item)
   }
+  if(ctx.proofTarget&&a.workComparison)throw Error('Ce comparatif de travaux ne peut pas servir de facture.')
+  if(item.analysis.workComparison&&!a.workComparison)throw Error('Ce PDF est un comparatif de travaux. Utilisez le relevé détaillé pour les dépenses.')
   if(item.analysis.collection&&!a.collection){
    a.collection=true;a.type='document'
    a.note='Lecture limitée aux pages choisies. Relisez le document complet avant de le classer.'
@@ -1397,9 +1406,11 @@ function reviewNext(ctx,chosen){
    ${item.existing?'<small>PDF déjà classé ici · aucune nouvelle copie. Si sa catégorie est « Autre document », elle sera précisée après validation de la fiche.</small>':''}
    ${item.probe.others.length&&!item.existing?field('reuse','Pièce aussi présente en '+item.probe.others.join(', ')+'. Confirmer son utilisation ici.',item.reuse,'checkbox',true):''}
    <div data-intake-fields ${item.risks?.length?'hidden inert':''}>
-   <div class="intake-fields">${ctx.proofTarget?'':pick('kind','Type de pièce',Object.entries(types).filter(([t])=>permittedType(item,t)),item.type)}
+   <div class="intake-fields">${ctx.proofTarget?'':a.workComparison?
+    '<label>Type de pièce<input name="kind" type="hidden" value="document"><input value="Comparatif de travaux" readonly></label>':
+    pick('kind','Type de pièce',Object.entries(types).filter(([t])=>permittedType(item,t)),item.type)}
    ${item.existing?'':input('docTitle','Nom du document',a.title)}</div>
-   <datalist id="intake-posts">${choices(exerciseCategories())}</datalist>
+   <datalist id="intake-posts"></datalist>
    <div class="intake-choice">
     <div data-impact role="status"></div>
     <div data-kind-action></div>
@@ -1509,10 +1520,11 @@ function reviewNext(ctx,chosen){
    impact(ctx,item)
    return
   }
-  q('[data-intake-help]').textContent=item.type==='document'?
+  q('[data-intake-help]').textContent=a.workComparison?'':item.type==='document'?
    (item.existing?'Pour ajouter une fiche, choisissez son type ci-dessus.':'Vous pourrez créer une fiche depuis Documents → Détails → Analyser cette version.'):
    (item.existing?'Vérifiez les champs préremplis avant de lier cette fiche au PDF.':'Vérifiez les champs préremplis. « Compléter plus tard » conserve uniquement le PDF.')
   q('[data-kind-action]').innerHTML=choiceActions(item)
+  q('#intake-posts').innerHTML=choices(exerciseCategories(item.type))
   q('[data-proposal]').innerHTML=formContent(item)
   setupRows(root,viewer.show)
   for(const el of root.querySelectorAll('[name=amount],[name=total]'))el.inputMode='decimal'

@@ -1,9 +1,31 @@
 import {state as S,rows,choices,date,esc,icon,money} from './ui.js'
-import {alphabet,shortName,numberOf,normalize,categoryIcon} from './finance-ui.js'
+import {alphabet,shortName,numberOf,normalize,categoryIcon,workAccounts,workCode} from './finance-ui.js'
 
-export function exerciseCategories(){
- const names=[...(S.data.view.initial.budgetRows||[]).map(r=>r[0]),...rows('budget').map(r=>r.data.category),...rows('expense').map(r=>r.data.category)]
- return [...new Set(names.filter(Boolean))].sort((a,b)=>alphabet.compare(shortName(a),shortName(b))||alphabet.compare(a,b))
+function savedCategories(){
+ return [...(S.data.view.initial.budgetRows||[]).map(r=>r[0]),...rows('budget').map(r=>r.data.category),...rows('expense').map(r=>r.data.category)].filter(Boolean)
+}
+export function exerciseCategories(kind='expense'){
+ const names=savedCategories().filter(name=>kind!=='budget'||!/^671(?:\d{5})?(?=\s|·|$)/.test(name.trim()))
+ if(kind!=='budget')for(const [code,label] of Object.entries(workAccounts)){
+  if(!names.some(n=>workCode(n)===code))names.push(code+' · '+label)
+ }
+ return [...new Set(names)].sort((a,b)=>alphabet.compare(shortName(a),shortName(b))||alphabet.compare(a,b))
+}
+
+// Le rattachement au chantier, et non le libellé, sépare la dépense des charges courantes.
+export function workFields(category,account,work,attached=false){
+ const code=workCode(category)
+ const auto=account.dataset.suggested
+ if(!account.value||auto&&account.value===auto){
+  account.value=code
+  account.dataset.suggested=code
+ }else delete account.dataset.suggested
+ const pending=!attached&&!!(code||workCode(account.value))
+ const conflict=pending&&code&&account.value!==code
+ account.setCustomValidity(conflict?'Le compte doit correspondre à la catégorie de travaux choisie.':'')
+ work.required=pending
+ work.setCustomValidity(pending&&!work.value?(work.options.length>1?'Sélectionnez le chantier concerné.':'Créez le chantier dans Travaux avant de saisir cette dépense.'):'')
+ return pending
 }
 
 const categoryList=(names,value)=>`<select id="entry-category" name="category" required>
@@ -13,6 +35,7 @@ const categoryToggle=adding=>adding?'Choisir dans la liste':icon('add')+'Nouvell
 
 export function expenseForm(input,category){
  const names=exerciseCategories()
+ const hasCategories=savedCategories().length>0
  const suppliers=[...new Set(rows('expense').map(r=>r.data.supplier).filter(Boolean))].sort(alphabet.compare)
  const docs=rows('document').length
  const ex=S.data.view.exercise
@@ -21,9 +44,9 @@ export function expenseForm(input,category){
   <div class="entry-fields">
    ${fromWork?input('work','Chantier concerné'):''}
    <div class="entry-category">
-    <div><label for="entry-category">Catégorie *</label>${names.length?`<button type="button" data-new-category>${categoryToggle(false)}</button>`:''}</div>
-    <div data-category-field>${names.length?categoryList(names,category):categoryInput(category)}</div>
-    <small data-category-note ${names.length?'hidden':''}>La catégorie sera ajoutée à cet exercice avec la dépense.</small>
+    <div><label for="entry-category">Catégorie *</label>${hasCategories?`<button type="button" data-new-category>${categoryToggle(false)}</button>`:''}</div>
+    <div data-category-field>${hasCategories?categoryList(names,category):categoryInput(category)+`<datalist id="entry-posts">${choices(names)}</datalist>`}</div>
+    <small data-category-note ${hasCategories?'hidden':''}>La catégorie sera ajoutée à cet exercice avec la dépense.</small>
    </div>
    <div class="entry-pair">${input('supplier')}${input('reference','Référence de la pièce')}</div>
    <datalist id="entry-suppliers">${choices(suppliers)}</datalist>
@@ -112,6 +135,7 @@ export function setupExpenseForm(dialog){
   field('amount').focus()
  }
  const toggle=get('[data-new-category]')
+ if(!toggle)field('category').setAttribute('list','entry-posts')
  let selected=value('category'),draft=''
  const note=get('[data-category-note]')
  if(toggle)toggle.onclick=()=>{
@@ -126,7 +150,7 @@ export function setupExpenseForm(dialog){
  }
  function update(){
   const type=value('type'),category=value('category'),raw=value('amount'),n=amountInCents(raw)
-  if(field('category').tagName==='INPUT'){
+  if(toggle&&field('category').tagName==='INPUT'){
    const duplicate=names.find(name=>normalize(name)===normalize(category)||normalize(shortName(name))===normalize(category))
    note.textContent=duplicate?'Cette catégorie existe déjà dans la liste.':'La catégorie sera ajoutée à cet exercice avec la dépense.'
    field('category').setCustomValidity(duplicate?'Sélectionnez « '+duplicate+' » dans la liste.':category?'':'Indiquez un nom de catégorie.')
@@ -157,7 +181,10 @@ export function setupExpenseForm(dialog){
   get('[data-preview-label]').textContent=n<0?'En déduction':'Montant'
   get('[data-preview-amount]').textContent=n==null?'—':money(n)
   get('[data-preview-amount]').classList.toggle('entry-invalid',!!invalid)
-  get('[data-preview-scope]').textContent=type==='Provision'?'Provision · Hors charges courantes':value('work')?'Travaux · Hors charges courantes':'Charges courantes'
+  const job=workFields(category,field('accountCode'),field('work'))
+  if(job&&(!value('work')||!field('accountCode').validity.valid))get('.entry-accounting').open=true
+  get('[data-preview-scope]').textContent=job&&!value('work')?'Travaux · Chantier à sélectionner':
+   type==='Provision'?'Provision · Hors charges courantes':value('work')?'Travaux · Hors charges courantes':'Charges courantes'
  }
  form.addEventListener('input',update)
  form.addEventListener('change',update)

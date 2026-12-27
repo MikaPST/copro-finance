@@ -144,7 +144,7 @@ export function formRecord(kind,id,defaults={}){
   $('#dialog [name=file]').closest('label').hidden=true
  }
  if(kind==='budget'){
-  const categories=exerciseCategories()
+  const categories=exerciseCategories('budget')
   if(categories.length){
    const category=$('#dialog [name="category"]')
    category.setAttribute('list','exercise-posts')

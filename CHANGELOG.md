@@ -1,5 +1,12 @@
 # Historique des livraisons
 
+## Copro Finance 1.5.8
+
+- Les comparatifs budgétaires de travaux reconnus restent des justificatifs. Le portail ne propose plus de les saisir comme factures ni de reprendre leurs totaux dans le budget courant.
+- Les dépenses proposent les comptes **67100100 · Travaux** et **67100000 · Honoraires sur travaux** dès la création de l’exercice. La saisie contrôle le chantier et la cohérence du compte.
+- Les assistants MCP autorisés peuvent rapprocher vote et dépenses par chantier. L’ajout de factures et d’avoirs sur un chantier existant exige les deux droits directs, les indicateurs, un PDF autorisé du brouillon et une simulation liée au lot et à la révision.
+- Le diagnostic MCP préserve les montants absents quand aucun budget de référence n’est défini. Copro Finance Connect reste en version 1.6.1.
+
 ## Copro Finance 1.5.7
 
 - Les six e-mails du portail et l’alerte de Copro Finance Connect 1.6.1 partagent le même modèle. Le nom, le logo et les couleurs suivent l’identité enregistrée. Les illustrations reprennent la palette choisie.

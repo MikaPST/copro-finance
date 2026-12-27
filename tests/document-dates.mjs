@@ -32,10 +32,11 @@ for(const marker of [stamp,[]]){
  assert.equal(a.drafts.statement[0].date,'2040-12-21')
  assert.equal(a.currentTotal,6000)
 }
-const compare=code=>readLedger([[cell('Gestion Exemple',20,785),cell('Comparatif budgétaire',20,760),
+const comparisonTable=code=>[[cell('Gestion Exemple',20,785),cell('Comparatif budgétaire',20,760),
  cell('Exercice '+period+' Ville, le 17/12/2041',20,730),cell('Charges',210,600),cell('Budget',280,600),cell('Écart',350,600),
  cell(code+' Exemple',20,500),cell('60,00',280,500),
- ...['54,00','60,00','-6,00','90,00','0,00','0,00'].map((s,i)=>cell(s,210+i*70,180))]],exercise,[])
+ ...['54,00','60,00','-6,00','90,00','0,00','0,00'].map((s,i)=>cell(s,210+i*70,180))]]
+const compare=code=>readLedger(comparisonTable(code),exercise,[])
 const budget=compare('60101000')
 assert.equal(budget.type,'budget')
 assert.equal(budget.editionDate,expected)
@@ -43,6 +44,45 @@ assert.equal(budget.total,'60,00')
 const works=compare('67100000')
 assert.equal(works.workComparison,true)
 assert.equal(works.editionDate,expected)
+const positions=comparisonTable('67100100')
+const summary=analyzePdf({pages:[positions[0].map(c=>c.s).join('\n')],positions},'tableau.pdf',exercise,[],[])
+assert(summary.workComparison&&summary.blocked)
+assert.equal(summary.type,'document')
+assert.equal(summary.workControl,6000)
+assert.equal(summary.actual,5400)
+assert.equal(summary.sourcePage,1)
+assert(Object.values(summary.drafts).every(rows=>!rows.length))
+// Un comparatif de travaux peut citer des factures. Le document complet reste une pièce sans écriture.
+const name='Comparatif_budgetaire_travaux_2040-2041.pdf'
+const receipt='FACTURE N° FAC-101\nFournisseur : Atelier fictif\nDate : 02/04/2041\nCatégorie : Travaux\nTotal TTC 120,00 EUR'
+const names=['671 · Travaux','67100100 · Travaux','67100000 · Honoraires sur travaux']
+for(const example of [
+ 'Comparatif budgétaire travaux\n'+receipt,
+ 'Comparatif budgétaire\nde travaux\n'+receipt,
+ 'Comparatif budgetaire\nBudget immeuble\n9200 TVX INSTALLATION\n67100000 Honoraires\n67100100 Travaux',
+ 'Budget immeuble Charges Budget Chg-Bud Chg/Bud\n9200 TVX Portail\n67100100 Travaux',
+ 'Budget\nimmeuble\nCharges Budget Chg-Bud\n67100100 Travaux\n'+receipt,
+ 'Comparatif des travaux\n'+receipt
+]){
+ const item=analyzePdf({pages:[example]},'neutre.pdf',exercise,names,[])
+ assert(item.workComparison&&item.blocked)
+ assert.equal(reviewType(item,exercise),'document')
+ assert.equal(item.total,'')
+ assert(Object.values(item.drafts).every(rows=>!rows.length))
+ assert.doesNotMatch(item.title,/FAC-101/)
+}
+const privateCopy=analyzePdf({pages:['COMPARATIF BUDGÉTAIRE TRAVAUX\nAppel de fonds individuel\n67100100 Travaux']},name,exercise,names,[])
+assert(privateCopy.confidential)
+assert.equal(analyzePdf({pages:[receipt]},name,exercise,names,[]).type,'expense')
+const repair=analyzePdf({pages:[receipt+'\nCompte : 61500700']},name,exercise,names.slice(1),[]).drafts.expense[0]
+assert.equal(repair.accountCode,'61500700')
+assert.equal(repair.category,'Travaux')
+const service=analyzePdf({pages:['Comparatif budgétaire\n61500700 Travaux entretien']},'budget.pdf',exercise,names,[])
+assert(!service.workComparison)
+const ledger=analyzePdf({pages:['État des dépenses\n02/04/2041 ; Atelier fictif ; ABC ; 67100100 ; 60,00\nTotal des dépenses 60,00']},name,exercise,names,[])
+assert.equal(ledger.type,'statement')
+assert.equal(ledger.drafts.statement[0].category,'67100100 · Travaux')
+assert.equal(ledger.workTotal,6000)
 const plain=analyze(['Relevé des dépenses\nVille, le 17/12/2041\n21/12/2040 ; Test ; ABC ; Eau ; 60,00\nTotal des dépenses 60,00'],'fictif.pdf')
 assert.equal(plain.editionDate,expected)
 assert.equal(plain.drafts.statement[0].date,'2040-12-21')

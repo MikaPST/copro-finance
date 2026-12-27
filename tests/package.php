@@ -89,7 +89,7 @@ foreach ([...$templates,'docs/import-annuel.md','bin/annual-import.php','bin/imp
           'app/Services/Syndic.php','app/Services/Smtp.php','app/Services/TransferSelection.php','app/Views/syndic.php','public/assets/syndic.css',
           'migrations/005.sql','migrations/006.sql','migrations/007.sql','migrations/008.sql','migrations/009.sql','migrations/010.sql','migrations/011.sql','migrations/012.sql','public/assets/admin-settings.js',
           'app/Services/McpAccess.php','app/Services/McpReadTools.php','app/Http/McpServer.php','public/assets/mcp-read.js',
-          'app/Services/McpTools.php','app/Services/McpDocuments.php','app/Services/McpDrafts.php','app/Services/McpEntries.php','app/Services/McpChecks.php',
+          'app/Services/McpTools.php','app/Services/McpDocuments.php','app/Services/McpDrafts.php','app/Services/McpEntries.php','app/Services/McpWorks.php','app/Services/McpChecks.php',
           'app/Services/Mcp.php','app/Services/McpClient.php','app/Services/McpDestinations.php','public/assets/mcp-admin.js','public/assets/mcp.css',
           'app/Services/DocumentModels.php','app/Services/ExerciseReport.php','public/assets/document-models.js',
           'app/Services/Modules.php','public/assets/actions.js','public/assets/actions.css','public/assets/archive-password.js','public/assets/import-indicators.js',

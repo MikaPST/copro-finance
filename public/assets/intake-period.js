@@ -44,12 +44,12 @@ function columns(pdf,analysis,ex,years){
 }
 
 export function intakePeriod(pdf,a,ex,years){
- if(a.collection||a.confidential||a.workComparison||pdf.bundle)return null
+ if(a.collection||a.confidential||pdf.bundle)return null
  const first=pdf.positions?.[0]||[]
  if(!pdf.selection&&first.some(c=>/^regul bud$/i.test(c.s))&&first.some(c=>/^budget$/i.test(c.s)))return columns(pdf,a,ex,years)
  const text=pdf.cover||pdf.pages[0]||''
  const lines=normalize(text).split(/\r?\n/).map(s=>s.trim().replace(/\s+/g,' '))
- const type=a.type==='document'?detect(text):a.type
+ const type=a.workComparison?'budget':a.type==='document'?detect(text):a.type
  const invoice=type==='expense'
  const statement=type==='statement'
  if(!invoice&&!statement&&type!=='budget'&&!lines.some(s=>/^comparatif budgetaire\b/.test(s)))return null
