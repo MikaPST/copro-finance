@@ -190,7 +190,7 @@ export function readLedger(pages,exercise,names){
  // Les lecteurs contrôlent ensuite les périodes, les écritures et les totaux.
  if(isStatement){
   if(!first.some(s=>/^\d{8}\s/.test(s))||!first.some(s=>/^du \d\d\/\d\d\/\d{4} au /.test(s))||
-     !pages.every(cells=>col(cells,'montant')&&col(cells,'tva'))||
+     !pages.every(cells=>col(cells,'montant')&&(col(cells,'tva')||col(cells,'dont tva')))||
      !pages.at(-1)?.some(c=>normalize(c.s)==='total des charges'))return null
  }else if(compare){
   if(!first.includes('budget')||!first.some(s=>/exercice du \d\d\/\d\d\/\d{4}/.test(s)))return null

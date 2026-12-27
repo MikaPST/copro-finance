@@ -2,6 +2,7 @@
 
 ## Copro Finance 1.5.8
 
+- Le lecteur reconnaît les deux intitulés de colonne « TVA » et « Dont TVA » dans les états de dépenses.
 - Les comparatifs budgétaires de travaux reconnus restent des justificatifs. Le portail ne propose plus de les saisir comme factures ni de reprendre leurs totaux dans le budget courant.
 - Les dépenses proposent les comptes **67100100 · Travaux** et **67100000 · Honoraires sur travaux** dès la création de l’exercice. La saisie contrôle le chantier et la cohérence du compte.
 - Les assistants MCP autorisés peuvent rapprocher vote et dépenses par chantier. L’ajout de factures et d’avoirs sur un chantier existant exige les deux droits directs, les indicateurs, un PDF autorisé du brouillon et une simulation liée au lot et à la révision.

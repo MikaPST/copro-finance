@@ -24,14 +24,15 @@ const stamp=[cell('Ville, le',350,730),cell('17/12/2041',420,730)]
 const costs=[cell('Montant',280,600),cell('TVA',350,600),cell('60101000 Eau',20,520),
  cell('21/12/2040',10,490),cell('Eau, le 03/12/2040',80,490),cell('60,00',280,490),cell('10,00',350,490),
  cell('Total des charges',20,200),cell('60,00',280,200)]
-for(const marker of [stamp,[]]){
- const positions=[[...header,...marker,...costs]]
+for(const tax of ['TVA','Dont TVA'])for(const marker of [stamp,[]]){
+ const positions=[[...header,...marker,...costs.map(c=>c.s==='TVA'?{...c,s:tax}:c)]]
  const a=analyzePdf({pages:[positions[0].map(c=>c.s).join('\n')],positions},'releve.pdf',exercise,[],[])
  assert.equal(reviewType(a,exercise),'statement')
  assert.equal(a.editionDate,marker.length?expected:'')
  assert.equal(a.drafts.statement[0].date,'2040-12-21')
  assert.equal(a.currentTotal,6000)
 }
+assert.equal(readLedger([[...header,...costs.filter(c=>c.s!=='TVA')]],exercise,[]),null)
 const comparisonTable=code=>[[cell('Gestion Exemple',20,785),cell('Comparatif budgétaire',20,760),
  cell('Exercice '+period+' Ville, le 17/12/2041',20,730),cell('Charges',210,600),cell('Budget',280,600),cell('Écart',350,600),
  cell(code+' Exemple',20,500),cell('60,00',280,500),
