@@ -7,8 +7,29 @@ namespace CoproFinance\Connect {
     function user_can(object $user, string $cap, ...$args): bool {
         return ($cap === 'manage_options' && $user->ID === ($GLOBALS['connectElevated'] ?? null)) || \user_can($user,$cap,...$args);
     }
-    function wp_mail(string $to, string $subject, string $message): bool {
-        $GLOBALS['connectMail'][] = compact('to','subject','message');
+    function wp_safe_remote_get(string $url, array $args): array {
+        $GLOBALS['brandRequests'][]=[$url,$args];
+        return ['body'=>json_encode($GLOBALS['testMailBrand']??null)];
+    }
+    function is_wp_error(mixed $value): bool {return false;}
+    function wp_remote_retrieve_response_code(array $res): int {return 200;}
+    function wp_remote_retrieve_body(array $res): string {return $res['body'];}
+    function remove_action(string $name,callable $fn): void {
+        foreach ($GLOBALS['connectHooks'][$name] as $i=>$action) if ($action===$fn) unset($GLOBALS['connectHooks'][$name][$i]);
+    }
+    function wp_mail(string $to, string $subject, string $message, array $headers=[]): bool {
+        $mailer=new class {
+            public string $Body,$AltBody;
+            public array $assets=[];
+            public function addStringEmbeddedImage(string $png,string $id): bool {
+                $this->assets[$id]=hash('sha256',$png);
+                return true;
+            }
+        };
+        $mailer->Body=$message;
+        foreach ($GLOBALS['connectHooks']['phpmailer_init']??[] as $fn) $fn($mailer);
+        $GLOBALS['connectMail'][] = compact('to','subject','headers')+
+            ['message'=>$mailer->Body,'alt'=>$mailer->AltBody??'','assets'=>$mailer->assets];
         return true;
     }
     function error_log(string $message): bool {$GLOBALS['connectLog'][] = $message; return true;}

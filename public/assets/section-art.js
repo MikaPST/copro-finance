@@ -173,6 +173,14 @@ const drawings={
   <circle cx="217" cy="134" r="44" class="art-mint" stroke="var(--nav-bg)" stroke-width="6"/>
   <circle cx="217" cy="134" r="34" stroke="var(--nav-ink)" stroke-width="4"/>
   <path d="M217 111v23l16 10" stroke="var(--nav-bg)" stroke-width="6"/>`,
+ access:`<rect x="72" y="46" width="158" height="119" rx="14" class="art-gold" transform="rotate(-8 151 105)"/>
+  <rect x="81" y="49" width="157" height="119" rx="12" class="art-paper"/>
+  <circle cx="130" cy="106" r="36" class="art-mint"/>
+  <circle cx="130" cy="96" r="12" class="art-teal"/>
+  <path d="M108 121a23 19 0 0 1 44 0q-22 20-44 0Z" class="art-teal"/>
+  <path d="M180 87h39m-39 16h26" stroke="var(--nav-hover)" opacity=".74" stroke-width="6"/>
+  <path d="M218 111l34 13v15q0 26-34 41-34-15-34-41v-15Z" class="art-mint" stroke="var(--nav-bg)" stroke-width="6"/>
+  <path d="m205 143 9 9 18-21" stroke="var(--nav-bg)" stroke-width="6"/>`,
  password:`<path d="M116 94V73a41 41 0 0 1 82 0v21" stroke="var(--nav-mint)" stroke-width="16"/>
   <rect x="83" y="82" width="147" height="96" rx="17" class="art-gold"/>
   <rect x="92" y="82" width="138" height="87" rx="15" class="art-paper"/>

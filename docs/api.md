@@ -2,6 +2,8 @@
 
 ## Administration de la liaison WordPress
 
+Avec un portail relié à WordPress, `GET /?action=wordpressMailBrand` renvoie les seules données visuelles publiques de la page de connexion utiles à Connect 1.6.1. La réponse JSON contient `name`, `theme` et `logo` (PNG en base64). Aucun identifiant de compte, jeton ou paramètre SMTP ne figure dans cet échange.
+
 Avec Connect 1.6.0, `wordpressAccess` renvoie dans `roles.authority` l’état du compte (`legacy`, `principal` ou `delegate`), son numéro, la règle par défaut, le choix de notification et la révision. Chaque ligne de `members` précise les indicateurs `wpAdmin`, `principal`, `canAssign`, `formerAdmin` et le choix `adminChoice`. La valeur `inherit` suit la règle actuelle. Une chaîne vide impose le refus.
 
 Les opérations `claim` et `adminPolicy` exigent la révision. Les opérations `adminProfile` et `transfer` exigent le numéro et l’empreinte de la ligne. Chaque aperçu fournit un ticket `review` lié à la session et l’indicateur `requiresProof`. Envoyer ensuite `apply` avec ce ticket et `confirm=true`. Joindre la preuve locale `proof` sauf si `requiresProof` vaut explicitement `false`.

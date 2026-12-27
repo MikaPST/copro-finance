@@ -57,6 +57,15 @@ try {
     $financeMode=Access::mode($financeConfig);
     if ($financeAction==='mcp') CoproFinance\McpServer::serve($financeConfig,$financeBearer);
     Access::localOrigin($financeConfig);
+    if ($financeMode==='wordpress_oidc' && $financeAction==='wordpressMailBrand') {
+        ensure($_SERVER['REQUEST_METHOD']==='GET','Méthode interdite',405);
+        // Même identité publique que sur l’écran de connexion. Aucun compte ni réglage SMTP.
+        $appearance=CoproFinance\Branding::current();
+        header('Content-Type: application/json; charset=utf-8');
+        echo encode(['name'=>$appearance['name'],'theme'=>$appearance['theme'],
+            'logo'=>base64_encode(CoproFinance\Branding::mailLogo())]);
+        exit;
+    }
     $financeStore=new Store($financeConfig['storage'],database:$financeConfig['database']??null);
     if ($financeMode==='wordpress_oidc' && $financeAction==='wordpressDeparture') {
         CoproFinance\WordPressDepartures::receive($financeStore,$financeConfig);

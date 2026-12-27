@@ -73,6 +73,10 @@ if (PHP_SAPI==='cli' && realpath($_SERVER['SCRIPT_FILENAME'])===__FILE__) {
             || !$zip->addFromString('app/version.php',"<?php\ndeclare(strict_types=1);\nreturn '$to';\n")
             || !$zip->addFromString('public/assets/new/test.js',"// fichier de recette\n")) exit(1);
         if ($mode==='migration' && !$zip->addFromString('migrations/999.sql',"CREATE TABLE cf_migration_999 (id INTEGER PRIMARY KEY);\n")) exit(1);
+        // Distinguer réellement le modèle cible de celui chargé par le processus de départ.
+        $layout='wordpress-integration/copro-finance-connect/includes/MailLayout.php';
+        $template=$zip->getFromName($layout);
+        if (!$template || !$zip->addFromString($layout,str_replace('<body bgcolor=', '<body data-updated="yes" bgcolor=', $template))) exit(1);
         if (!$zip->close()) exit(1);
     }
     file_put_contents("$testRoot/versions.json",json_encode([$from,$to]));
@@ -80,6 +84,8 @@ if (PHP_SAPI==='cli' && realpath($_SERVER['SCRIPT_FILENAME'])===__FILE__) {
         require $testRoot.'/site/app/bootstrap.php';
         $cfg=require $configPath;
         ensure(realpath($cfg['storage'])===realpath($storage),'Stockage de test attendu.');
+        file_put_contents($storage.'/branding.json',encode(['name'=>'Horizon Finance','residence'=>'Les Jardins','theme'=>'ocean',
+            'logo'=>'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABIAAAASCAIAAADZrBkAAAAACXBIWXMAAA7EAAAOxAGVKw4bAAAAG0lEQVQokWNUWd/EQDpgIkPPqLZRbaPa6KoNAG1zAXnVd8X0AAAAAElFTkSuQmCC','rev'=>1]));
         $s=new Store($storage);
         $accounts=new LocalAccounts($s);
         $admin=LocalAccounts::identity($accounts->user($s->one("SELECT id FROM accounts.users WHERE role='administrator'")['id']));
@@ -101,10 +107,15 @@ if (PHP_SAPI==='cli' && realpath($_SERVER['SCRIPT_FILENAME'])===__FILE__) {
                 public function addAddress(string $address,string $name=''): bool {$this->recipients[]=$address;return true;}
                 public function addCC(string $address,string $name=''): bool {return $this->addAddress($address);}
                 public function addBCC(string $address,string $name=''): bool {return $this->addAddress($address);}
+                public function addStringEmbeddedImage(string $data,string $cid): bool {
+                    if (!str_starts_with($data,"\x89PNG")) throw new \RuntimeException('PNG attendu');
+                    $this->images[$cid]=hash('sha256',$data);
+                    return true;
+                }
                 public function send(): bool {
                     $mail=['smtp'=>$this->smtp,'host'=>$this->Host,'from'=>$this->From,'recipients'=>$this->recipients,
                         'subject'=>$this->Subject,'html'=>$this->html,'body'=>$this->Body,'alt'=>$this->AltBody,
-                        'charset'=>$this->CharSet];
+                        'charset'=>$this->CharSet,'images'=>$this->images??[]];
                     return file_put_contents(__DIR__.'/outbox.jsonl',json_encode($mail,JSON_THROW_ON_ERROR)."\n",FILE_APPEND|LOCK_EX)!==false;
                 }
             }

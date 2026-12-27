@@ -1,15 +1,14 @@
 <?php
 declare(strict_types=1);
 namespace CoproFinance;
+use CoproFinance\Connect\Palette;
+
+require_once dirname(__DIR__,2).'/wordpress-integration/copro-finance-connect/includes/Palette.php';
 
 /** Identité de l'installation. Aucun justificatif, compte ou paramètre privé n'est exposé. */
 final class Branding {
     public const DEFAULTS=['name'=>'Copro Finance','residence'=>'Ma copropriété','logo'=>'','theme'=>'foret','rev'=>0];
-    private const THEMES=[
-        'foret'=>['#103F36','#146656','#DFB584'],'ocean'=>['#123951','#135C79','#87D6E4'],
-        'lavande'=>['#3F315F','#685094','#CCB2F3'],'terracotta'=>['#5B302A','#914934','#F4B586'],
-        'ardoise'=>['#233342','#40576E','#B6CBD9']
-    ];
+    private const THEMES=Palette::THEMES;
     private static array $brand=self::DEFAULTS;
     public static function load(string $root): void {
         $path=$root.'/branding.json';
@@ -26,7 +25,7 @@ final class Branding {
         } catch (Problem) { /* La connexion reste accessible si un ancien fichier est illisible. */ }
     }
     public static function current(): array {
-        return self::$brand+array_combine(['primary','secondary','accent'],self::THEMES[self::$brand['theme']]);
+        return self::$brand+Palette::colors(self::$brand['theme']);
     }
     public static function filename(): string {
         if (self::$brand['name']===self::DEFAULTS['name']) return 'copro-finance';
@@ -54,6 +53,14 @@ final class Branding {
     /** Le logo déjà enregistré reste la seule source, y compris sur les anciennes installations. */
     public static function favicon(): ?string {
         return self::squareLogo(64);
+    }
+
+    public static function mailLogo(): string {
+        try {
+            $custom=self::squareLogo(120);
+            if ($custom) return base64_decode(substr($custom,strlen('data:image/png;base64,')),true)?:'';
+        } catch (\Throwable) { /* Conserver un message lisible même si le logo est indisponible. */ }
+        return @file_get_contents(dirname(__DIR__,2).'/public/assets/brand/copro.png')?:'';
     }
 
     public static function squareLogo(int $sizeLimit): ?string {

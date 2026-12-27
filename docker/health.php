@@ -39,6 +39,19 @@ healthCheck((bool)glob($root.'/migrations/mariadb/*.sql'),'Schéma MariaDB');
 healthCheck(is_string($config) && is_writable(dirname($config)) &&
     is_string($storage) && is_dir($storage) && is_writable($storage),'Volume privé');
 if (($argv[1]??'')==='--build') {
+    require_once $root.'/app/Services/ConnectPlugin.php';
+    $plugin=$root.'/'.\CoproFinance\ConnectPlugin::DIR;
+    foreach (\CoproFinance\ConnectPlugin::FILES as $file) {
+        healthCheck(is_readable($plugin.$file),'Connect · '.$file);
+    }
+    require_once $plugin.'includes/Palette.php';
+    require_once $plugin.'includes/MailLayout.php';
+    foreach (array_keys(\CoproFinance\Connect\Palette::THEMES) as $theme) {
+        foreach (['smtp','maintenance','reminder','invitation','password'] as $kind) {
+            $asset=\CoproFinance\Connect\MailLayout::artwork($kind,$theme);
+            healthCheck(is_readable($root.'/public/assets/brand/'.$asset),$asset);
+        }
+    }
     foreach (['.git','.env','config','var','output','tests','vendor'] as $path) {
         healthCheck(!file_exists($root.'/'.$path),'Exclusion de '.$path);
     }

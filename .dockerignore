@@ -39,6 +39,8 @@
 !wordpress-integration/copro-finance-connect/admin.css
 !wordpress-integration/copro-finance-connect/admin.js
 !wordpress-integration/copro-finance-connect/includes/*.php
+!wordpress-integration/copro-finance-connect/images/copro.png
+!wordpress-integration/copro-finance-connect/images/mail-access*.png
 !public/.htaccess
 !public/robots.txt
 !public/assets/*.css

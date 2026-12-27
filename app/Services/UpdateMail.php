@@ -2,7 +2,7 @@
 declare(strict_types=1);
 namespace CoproFinance;
 
-/** Notifications transactionnelles sans pièce jointe, adresse externe ni lien d’action. */
+/** Notifications de maintenance avec lien de consultation et images intégrées. */
 final class UpdateMail {
     public static function readiness(Store $s,array $cfg): string {
         try {

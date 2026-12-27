@@ -135,10 +135,34 @@ use CoproFinance\Connect\{Access, Admin, Authority, Departures, Link, ProfileIds
     $connectElevated = 5;
     Authority::capabilitiesChanged(1,5,'wp_2_capabilities');
     check(!$connectMail, 'Pas de notification d’un autre site');
+    $testLogo=base64_decode('iVBORw0KGgoAAAANSUhEUgAAABIAAAASCAIAAADZrBkAAAAACXBIWXMAAA7EAAAOxAGVKw4bAAAAG0lEQVQokWNUWd/EQDpgIkPPqLZRbaPa6KoNAG1zAXnVd8X0AAAAAElFTkSuQmCC');
+    $GLOBALS['testMailBrand']=['name'=>'Jardins & Lumière','theme'=>'lavande','logo'=>base64_encode($testLogo)];
     Authority::capabilitiesChanged(1,5,'wp_capabilities');
     Authority::roleChanged(5);
     check(count($connectMail)===1 && $connectMail[0]['to']==='compte1@example.test'
-        && !str_contains($connectMail[0]['message'],'@') && !str_contains($connectMail[0]['message'],$client), 'Notification unique au titulaire sans données du profil ni secret');
+        && !str_contains($connectMail[0]['message'],'@example.test') && !str_contains($connectMail[0]['message'],$client), 'Notification unique au titulaire sans données du profil ni secret');
+    $alert=$connectMail[0];
+    check(str_starts_with($alert['subject'],'Jardins & Lumière · ') && str_contains($alert['message'],'Jardins &amp; Lumière')
+        && str_contains($alert['message'],'#3F315F') && str_contains($alert['message'],'#CCB2F3')
+        && str_contains($alert['message'],'cid:copro-access') && str_contains($alert['message'],'cid:copro-logo')
+        && $alert['assets']['copro-logo']===hash('sha256',$testLogo)
+        && $alert['assets']['copro-access']===hash_file('sha256',dirname(__DIR__).'/wordpress-integration/copro-finance-connect/images/mail-access-lavande.png')
+        && str_contains($alert['alt'],'n° 5') && !str_contains($alert['alt'],'<')
+        && $alert['headers']===['Content-Type: text/html; charset=UTF-8']
+        && empty($GLOBALS['connectHooks']['phpmailer_init']), 'Identité, illustration, texte et retrait du filtre de Connect');
+    check(count($GLOBALS['brandRequests'])===1 && $GLOBALS['brandRequests'][0][0]===PORTAL.'/?action=wordpressMailBrand'
+        && $GLOBALS['brandRequests'][0][1]['redirection']===0 && $GLOBALS['brandRequests'][0][1]['sslverify']===true
+        && $GLOBALS['brandRequests'][0][1]['cookies']===[] && !str_contains(json_encode($GLOBALS['brandRequests']),$client),
+        'Identité publique lue uniquement depuis le portail lié, sans donnée de compte');
+    $GLOBALS['testMailBrand']=['name'=>"Nom\r\nBcc: tiers",'theme'=>'../','logo'=>''];
+    $testSettings=['portal'=>PORTAL,'client_id'=>$client];
+    \CoproFinance\Connect\AdminNotice::send('admin@example.test',11,$testSettings);
+    check($connectMail[1]['subject']===$alert['subject'] && $connectMail[1]['assets']===$alert['assets'],
+        'Conserver la dernière identité vérifiée de cette liaison en cas de réponse incorrecte');
+    \CoproFinance\Connect\AdminNotice::send('admin@example.test',11,['client_id'=>'autre']+$testSettings);
+    check(str_starts_with($connectMail[2]['subject'],'Copro Finance · ') && !str_contains($connectMail[2]['subject'],'Bcc'),
+        'Aucune réutilisation de la charte d’un autre portail');
+    unset($GLOBALS['testMailBrand']);
     check($row($principal,5)['wpAdmin'] && !$row($principal,5)['canEdit'] && $row($principal,5)['profile']==='',
         'Capacité manage_options protégée même sans rôle administrateur natif');
     check(directoryRequest($principal,$profile($principal,5,'administrator'))->status===422,'Rôle natif exigé pour administrer');

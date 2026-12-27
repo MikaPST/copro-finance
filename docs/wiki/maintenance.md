@@ -79,6 +79,8 @@ Le pourcentage indique une estimation selon les étapes confirmées par le serve
 
 #### E-mails aux administrateurs
 
+Lors du passage depuis une version antérieure à la 1.5.7, l’e-mail de confirmation utilise encore la présentation de la version de départ. Pour vérifier la charte enregistrée après installation, envoyez un [test SMTP](../exploitation.md#messagerie-smtp). À partir d’une mise à jour lancée en 1.5.7, le portail charge le modèle au moment de composer la confirmation.
+
 Avec la [messagerie SMTP activée et testée](../exploitation.md#messagerie-smtp), le portail avertit par défaut les administrateurs actifs. Dans **Administration → Maintenance → Mises à jour**, vous pouvez activer ou désactiver séparément les deux envois.
 
 | Événement | Quand le portail envoie l’e-mail |

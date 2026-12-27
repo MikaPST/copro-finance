@@ -98,8 +98,7 @@ $files=[...$dockerOnly,'README.md','CHANGELOG.md','config/example.php',
     'public/assets/recognition/tesseract.min.js.LICENSE.txt','public/assets/recognition/worker.min.js.LICENSE.txt',
     'public/assets/documents.css','public/assets/actions.css','public/assets/history.css','public/assets/syndic.css','public/assets/finance.css','public/assets/exercise.css','public/assets/mcp.css',
     'app/Services/Syndic.php','app/Views/syndic.php','app/Services/Contacts.php','public/assets/contacts.css',
-    'public/assets/brand/copro.png','public/assets/brand/mail-maintenance.png','public/assets/brand/mail-smtp.png',
-    'public/assets/brand/mail-password.png','public/assets/brand/mail-invitation.png','public/assets/brand/mail-reminder.png',
+    'public/assets/brand/copro.png',
     'bin/finance.php','bin/copy-v3.php','bin/decrypt.php','bin/annual-import.php','bin/import_annuel.py',
     'templates/import-annuel/exercice.json','templates/import-annuel/lot.schema.json',
     'templates/import-annuel/depenses.csv','templates/import-annuel/budget-vote.csv',
@@ -108,6 +107,12 @@ $files=[...$dockerOnly,'README.md','CHANGELOG.md','config/example.php',
 foreach (['migrations/[0-9][0-9][0-9].sql','migrations/mariadb/[0-9][0-9][0-9].sql','public/assets/*.js','public/assets/fonts/*.woff2',
     'public/assets/fonts/LICENSE-*.txt'] as $pattern) {
     foreach (glob($root.'/'.$pattern) as $path) $files[]=str_replace('\\','/',substr($path,strlen($root)+1));
+}
+require_once $root.'/'.CoproFinance\ConnectPlugin::DIR.'includes/MailLayout.php';
+foreach (array_keys(CoproFinance\Connect\Palette::THEMES) as $theme) {
+    foreach (['smtp','maintenance','reminder','invitation','password'] as $kind) {
+        $files[]='public/assets/brand/'.CoproFinance\Connect\MailLayout::artwork($kind,$theme);
+    }
 }
 foreach (CoproFinance\ConnectPlugin::FILES as $name) $files[]=CoproFinance\ConnectPlugin::DIR.$name;
 sort($files);

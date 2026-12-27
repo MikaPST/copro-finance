@@ -1,5 +1,11 @@
 # Historique des livraisons
 
+## Copro Finance 1.5.7
+
+- Les six e-mails du portail et l’alerte de Copro Finance Connect 1.6.1 partagent le même modèle. Le nom, le logo et les couleurs suivent l’identité enregistrée. Les illustrations reprennent la palette choisie.
+- Le portail charge la présentation de l’e-mail de confirmation après le remplacement des fichiers. Ce changement s’applique aux mises à jour lancées depuis la 1.5.7.
+- L’alerte de Connect conserve le transport de WordPress. Si le portail est indisponible, Connect utilise la dernière identité vérifiée de la liaison, puis la présentation par défaut.
+
 ## Copro Finance 1.5.6
 
 - **E-mails** · Logo personnalisé et illustration contextuelle intégrés aux messages de maintenance, de connexion, de rappel et de test SMTP. Bouton centré avec des espacements adaptés aux clients de messagerie.

@@ -46,6 +46,18 @@ async function exercise(browser,mode){
   const backups=path.join(storage,'backups')
   const outbox=path.join(dir,'outbox.jsonl')
   const messages=()=>fs.existsSync(outbox)?fs.readFileSync(outbox,'utf8').trim().split('\n').map(line=>JSON.parse(line)):[]
+  const checkTemplate=(m,installed)=>{
+   const [major,minor,patch]=from.split('.').map(Number)
+   if(bootstrap&&major===1&&(minor<5||minor===5&&patch<6))return
+   assert(m.subject.startsWith('Horizon Finance · ')&&m.body.includes('#123951'))
+   assert(m.body.includes('cid:copro-logo')&&m.body.includes('cid:copro-maintenance'))
+   assert(m.images['copro-logo']&&m.images['copro-maintenance'])
+   assert(m.body.includes('align="center" style="padding:22px'))
+   if(!bootstrap){
+    assert.equal(m.body.includes('data-updated="yes"'),installed,'La confirmation utilise le modèle de la version installée')
+    assert(m.body.includes('color:#87D6E4">Finance</span>'))
+   }
+  }
   if(mode==='scheduled'){
    fs.writeFileSync(state,JSON.stringify({automatic:true}))
    run(0,'--check')
@@ -55,6 +67,7 @@ async function exercise(browser,mode){
    assert.equal(read().result,'installed')
    assert(mail.html&&mail.subject.includes(to)&&mail.subject.includes('installé')&&mail.alt.includes(from))
    assert.deepEqual(mail.recipients,['administrator@example.test'])
+   checkTemplate(mail,true)
    run(0,'--scheduled')
    assert.equal(messages().length,1)
    assert.equal(fs.readdirSync(backups).length,1)
@@ -71,6 +84,7 @@ async function exercise(browser,mode){
     assert.match(m.subject,index===0?/disponible/i:/installé/i)
     assert.equal(m.charset.toUpperCase(),'UTF-8')
     assert.equal(m.html,true)
+    checkTemplate(m,index===1)
     assert.match(m.body,/<[a-z][^>]*>/i)
     assert(!/<[a-z][^>]*>/i.test(m.alt))
     for(const body of [m.body,m.alt]){

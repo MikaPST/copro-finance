@@ -338,9 +338,9 @@ final class Authority {
             if ($current === $settings['client_id']) return;
             if ($current !== '') delete_user_meta($id, $key, $current);
             if (!add_user_meta($id, $key, $settings['client_id'], true)) return;
-            $message = 'Copro Finance Connect a détecté des droits d’administration WordPress pour le compte n° '.$id.'.'
-                ."\n\nVérifiez son profil dans Copro Finance → Administration → Utilisateurs et connexion → Accès WordPress.";
-            if (!wp_mail($recipient, 'Copro Finance · Nouvel administrateur WordPress', $message)) {
+            try { $sent = AdminNotice::send($recipient, $id, $settings); }
+            catch (\Throwable) { $sent = false; }
+            if (!$sent) {
                 delete_user_meta($id, $key, $settings['client_id']);
             }
         } catch (\Throwable) {

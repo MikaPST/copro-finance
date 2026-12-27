@@ -4,13 +4,16 @@ namespace CoproFinance;
 
 /** Uniquement le connecteur livré avec cette version et deux adresses publiques. */
 final class ConnectPlugin {
-    public const VERSION='1.6.0';
+    public const VERSION='1.6.1';
     public const DIR='wordpress-integration/copro-finance-connect/';
     public const FILES=[
         'copro-finance-connect.php','LICENSE.txt','admin.css','admin.js','includes/Access.php','includes/ProfileIds.php',
         'includes/Admin.php','includes/Authority.php','includes/Departures.php','includes/Grants.php','includes/Link.php',
         'includes/Provider.php','includes/RoleDirectory.php','includes/settings.php',
         'includes/GitHubRelease.php','includes/Updates.php',
+        'includes/Palette.php','includes/MailLayout.php','includes/AdminNotice.php',
+        'images/copro.png','images/mail-access.png','images/mail-access-ocean.png','images/mail-access-lavande.png',
+        'images/mail-access-terracotta.png','images/mail-access-ardoise.png',
     ];
 
     public static function release(mixed $value): ?string {

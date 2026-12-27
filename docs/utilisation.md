@@ -490,6 +490,10 @@ Les exports de consultation suivent les réglages. Une **sauvegarde d’exercice
 
 ### Identité visuelle
 
+Le nom, le logo et la palette enregistrés s’appliquent aux e-mails de test, d’invitation, de récupération du compte, de rappel et de maintenance. L’illustration de droite change selon le message. Pour vérifier le résultat, ouvrez **Administration → Services connectés → Configurer le SMTP**, renseignez l’adresse de test et choisissez **Envoyer un e-mail de test**.
+
+À partir de Connect 1.6.1, l’alerte facultative de nouvel administrateur WordPress utilise la même présentation. Les autres e-mails du site WordPress gardent leur apparence habituelle.
+
 Dans **Administration → Résidence → Identité visuelle**, renseignez le nom de l’application et celui de la copropriété. Déposez un logo PNG ou JPEG ou utilisez le sélecteur. Le navigateur prépare une copie réduite et le serveur la réencode en PNG. Le logo d’origine reste disponible.
 
 Choisissez une palette parmi **Forêt**, **Océan**, **Lavande**, **Terracotta** et **Ardoise**. Vérifiez le rendu dans l’aperçu et cliquez sur **Enregistrer l’apparence**. Un rechargement applique la charte au portail, y compris à l’espace du syndic, à la connexion locale et aux prochains bilans. La page de connexion propre à WordPress reste gérée par WordPress. Les documents déjà produits ne changent pas.

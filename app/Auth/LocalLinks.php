@@ -74,6 +74,22 @@ final class LocalLinks {
         $this->query('DELETE FROM links WHERE account=?',[$id]);
     }
 
+    public static function message(#[\SensitiveParameter] string $url,bool $activation): array {
+        $brand=Branding::current();
+        return MailTemplate::render(
+            topic:$activation?'Invitation à rejoindre le portail':'Réinitialisation du mot de passe',
+            section:$brand['residence'],
+            title:$activation?'Bienvenue sur '.$brand['name']:'Choisissez un nouveau mot de passe',
+            copy:$activation
+                ?'Un administrateur a créé votre compte. Choisissez votre mot de passe pour accéder au portail de votre résidence.'
+                :'Nous avons reçu une demande de réinitialisation du mot de passe de votre compte.',
+            note:$activation?'Si vous n’attendiez pas cette invitation, contactez l’administrateur de votre résidence.'
+                :'Si vous n’êtes pas à l’origine de cette demande, ignorez ce message. Votre mot de passe reste inchangé.',
+            hint:'Ce lien personnel est à usage unique et reste valable '.($activation?'24 heures.':'30 minutes.').' Ne le transférez pas.',
+            link:$url,action:$activation?'Activer mon compte':'Réinitialiser mon mot de passe',illustration:$activation?'invitation':'password'
+        );
+    }
+
     /** Remise après validation de la transaction, sans verrou de la base pendant le dialogue SMTP. */
     public function deliver(Store $s,array $cfg,string $email,#[\SensitiveParameter] string $token,bool $activation): bool {
         try {
@@ -91,20 +107,7 @@ final class LocalLinks {
             $configure($mailer);
             $mailer->Timeout=8;
             $mailer->addAddress($email);
-            $brand=Branding::current();
-            $message=MailTemplate::render(
-                topic:$activation?'Invitation à rejoindre le portail':'Réinitialisation du mot de passe',
-                section:$brand['residence'],
-                title:$activation?'Bienvenue sur '.$brand['name']:'Choisissez un nouveau mot de passe',
-                copy:$activation
-                    ?'Un administrateur a créé votre compte. Choisissez votre mot de passe pour accéder au portail de votre résidence.'
-                    :'Nous avons reçu une demande de réinitialisation du mot de passe de votre compte.',
-                note:$activation?'Si vous n’attendiez pas cette invitation, contactez l’administrateur de votre résidence.'
-                    :'Si vous n’êtes pas à l’origine de cette demande, ignorez ce message. Votre mot de passe reste inchangé.',
-                hint:'Ce lien personnel est à usage unique et reste valable '.($activation?'24 heures.':'30 minutes.').' Ne le transférez pas.',
-                link:$url,action:$activation?'Activer mon compte':'Réinitialiser mon mot de passe',illustration:$activation?'invitation':'password'
-            );
-            Smtp::message($mailer,$message);
+            Smtp::message($mailer,self::message($url,$activation));
             if ($mailer->send()) return true;
         } catch (\Throwable) {
             // Une erreur du transport peut contenir le lien ou les identifiants SMTP.
