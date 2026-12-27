@@ -173,6 +173,12 @@ const drawings={
   <circle cx="217" cy="134" r="44" class="art-mint" stroke="var(--nav-bg)" stroke-width="6"/>
   <circle cx="217" cy="134" r="34" stroke="var(--nav-ink)" stroke-width="4"/>
   <path d="M217 111v23l16 10" stroke="var(--nav-bg)" stroke-width="6"/>`,
+ password:`<path d="M116 94V73a41 41 0 0 1 82 0v21" stroke="var(--nav-mint)" stroke-width="16"/>
+  <rect x="83" y="82" width="147" height="96" rx="17" class="art-gold"/>
+  <rect x="92" y="82" width="138" height="87" rx="15" class="art-paper"/>
+  <path d="M154 131a15 15 0 1 1 12 0l4 15h-20Z" class="art-teal"/>
+  <circle cx="221" cy="152" r="31" class="art-mint" stroke="var(--nav-bg)" stroke-width="6"/>
+  <path d="m207 152 10 10 19-21" stroke="var(--nav-bg)" stroke-width="6"/>`,
  admin:`${folder}${paper}
   <path d="M107 83h114m-114 29h91m-91 29h65" stroke="var(--nav-hover)" stroke-width="6" opacity=".75"/>
   <g class="art-gold" stroke="var(--nav-bg)" stroke-width="4">

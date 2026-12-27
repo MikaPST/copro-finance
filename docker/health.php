@@ -47,7 +47,7 @@ if (($argv[1]??'')==='--build') {
 }
 $driver=\CoproFinance\Environment::get('DB_DRIVER');
 healthCheck(in_array($driver,['sqlite','mariadb'],true),'Moteur de stockage');
-healthCheck(!is_readable('/run/secrets/root'),'Séparation des secrets');
+healthCheck(!is_readable('/run/secrets/root') && !is_readable('/run/db-admin/root'),'Séparation des secrets');
 if ($driver==='mariadb') {
     $dbSecret=\CoproFinance\Environment::get('DB_PASSWORD_FILE');
     healthCheck(is_string($dbSecret) && is_file($dbSecret) && is_readable($dbSecret),'Secret SQL');

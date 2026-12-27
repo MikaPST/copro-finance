@@ -18,35 +18,38 @@ def require(value, message):
 def check_template(root, engine, compose, run, env, cfg):
     template = ".env.mariadb.example" if engine == "mariadb" else ".env.example"
     sample = (Path(__file__).resolve().parents[1] / template).read_bytes()
-    expected = {"COMPOSE_FILE": "compose.yaml", "COPRO_FINANCE_PORT": "8080", "COPRO_FINANCE_SECRETS_DIR": "./var",
-                "COPRO_FINANCE_IMAGE": cfg["services"]["web"]["image"]}
+    expected = {"COPRO_FINANCE_PORT": "8080"}
     if engine == "mariadb":
-        expected.update(COMPOSE_PATH_SEPARATOR=":", COMPOSE_FILE="compose.yaml:compose.mariadb.yaml",
-                        COPRO_FINANCE_DB_NAME="copro_finance", COPRO_FINANCE_DB_USER="copro_finance")
+        expected.update(COPRO_FINANCE_DB_NAME="copro_finance", COPRO_FINANCE_DB_USER="copro_finance")
     settings = [s for s in sample.decode().splitlines() if s and not s.startswith("#")]
     require(sorted(settings) == sorted(f"{k}={v}" for k, v in expected.items()), "Réglage imprévu dans " + template)
+    # Le bloc grand public télécharge exactement un fichier, appelé compose.yaml.
+    project = root / engine
+    project.mkdir()
+    source = "compose.mariadb.yaml" if engine == "mariadb" else "compose.yaml"
+    shutil.copyfile(root / source, project / "compose.yaml")
     env.pop("COMPOSE_DISABLE_ENV_FILE")
-    (root / ".env").write_bytes(sample)
     try:
-        # Comme dans le README, ni -f ni variable d’environnement de sélection du moteur.
-        demo = json.loads(run(*compose, "-p", "copro-test", "config", "--format", "json"))
+        args = [*compose, "-p", "copro-test", "--project-directory", str(project), "config", "--format", "json"]
+        require(json.loads(run(*args)) == cfg, "Démarrage sans .env")
+        (project / ".env").write_bytes(sample)
+        demo = json.loads(run(*args))
     finally:
-        (root / ".env").unlink()
         env["COMPOSE_DISABLE_ENV_FILE"] = "1"
     if engine == "mariadb":
         application = demo["services"]["web"]["environment"]
         database = demo["services"]["db"]["environment"]
-        require(application["COPRO_FINANCE_DB_HOST"] == "db" and application["COPRO_FINANCE_DB_PORT"] == "3306",
+        require(application["COPRO_FINANCE_DB_HOST"] == "db" and application.get("COPRO_FINANCE_DB_PORT","3306") == "3306",
                 "Adresse de la base")
         require(application["COPRO_FINANCE_DB_PASSWORD_FILE"] == database["MARIADB_PASSWORD_FILE"] == "/run/secrets/application"
-                and database["MARIADB_ROOT_PASSWORD_FILE"] == "/run/secrets/root"
+                and database["MARIADB_ROOT_PASSWORD_FILE"] == "/run/db-admin/root"
                 and not any("PASSWORD" in k and not k.endswith("_FILE") for k in (*database, *application)),
                 "Les mots de passe doivent rester dans des fichiers privés")
         for app_key, db_key in (("COPRO_FINANCE_DB_NAME", "MARIADB_DATABASE"), ("COPRO_FINANCE_DB_USER", "MARIADB_USER")):
             require(application[app_key] == database[db_key] == expected[app_key], "Liaison de la base")
         env.update(COPRO_FINANCE_DB_NAME="test_db", COPRO_FINANCE_DB_USER="test_user")
         try:
-            custom = json.loads(run(*compose, "-p", "copro-test", "-f", "compose.yaml", "-f", "compose.mariadb.yaml",
+            custom = json.loads(run(*compose, "-p", "copro-test", "-f", "compose.mariadb.yaml",
                                     "config", "--format", "json"))["services"]
             require(custom["db"]["environment"]["MARIADB_DATABASE"] == custom["web"]["environment"]["COPRO_FINANCE_DB_NAME"] == "test_db"
                     and custom["db"]["environment"]["MARIADB_USER"] == custom["web"]["environment"]["COPRO_FINANCE_DB_USER"] == "test_user",
@@ -77,16 +80,14 @@ def verify(archive, php, compose, output=None):
         if output:
             shutil.copytree(root,output)
         version = archive.name.removeprefix("Copro-Finance-").removesuffix(".zip")
-        # Les commandes du README lisent l'image avant d'ajouter la configuration MariaDB.
+        # Les deux modèles doivent pointer vers la même image de livraison.
         image = run(*compose, "-p", "copro-test", "-f", "compose.yaml", "config", "--images", "web").decode().strip()
         require(image == "ghcr.io/mikapst/copro-finance:" + version, "Sélection de l'image du portail pour le README")
         for engine in ("sqlite", "mariadb"):
             run(php, "docker/prepare.php", *([] if engine == "sqlite" else [engine]))
             secrets = root / "var" / ("docker-" + engine)
             require(all(len(s.read_bytes()) == 64 for s in secrets.iterdir()), "Secret de test invalide")
-            args = ["-p", "copro-test", "-f", "compose.yaml"]
-            if engine == "mariadb":
-                args.extend(["-f", "compose.mariadb.yaml"])
+            args = ["-p", "copro-test", "-f", "compose.mariadb.yaml" if engine=="mariadb" else "compose.yaml"]
             cfg = json.loads(run(*compose, *args, "config", "--format", "json"))
             check_template(root, engine, compose, run, env, cfg)
             env["ORIGINE_PORT"] = "19001"
@@ -113,26 +114,33 @@ def verify(archive, php, compose, output=None):
             env["COPRO_FINANCE_IMAGE"] = "ghcr.io/mikapst/copro-finance:" + version
             registry = json.loads(run(*compose, *image_args))
             loaded_web["image"] = env.pop("COPRO_FINANCE_IMAGE")
+            if engine == "mariadb":
+                loaded["services"]["prepare"]["image"] = loaded_web["image"]
             require(registry == loaded, "Seule la référence de l’image doit changer pour GHCR")
             services = cfg["services"]
             web = services["web"]
             require(web["environment"]["COPRO_FINANCE_DB_DRIVER"] == engine, "Sélection du moteur")
             require(web.get("read_only") and web.get("cap_drop") == ["ALL"], "Droits du serveur")
             require(len(web["ports"]) == 1 and web["ports"][0]["host_ip"] == "127.0.0.1", "Exposition du port")
-            require(len(web["volumes"]) == 1 and web["volumes"][0]["source"] == engine + "_private", "Volume du portail")
-            links = web["secrets"]
-            names = {"installation"} if engine == "sqlite" else {"installation", "application"}
-            require(len(links) == len(names) and {s["target"] for s in links} == names, "Montages de secrets")
-            for link in links:
-                secret = cfg["secrets"][link["source"]]["file"]
-                require(Path(secret).resolve() == (secrets/link["target"]).resolve(), "Mauvais chemin privé")
+            mounts = {v["source"]: v for v in web["volumes"]}
+            require(mounts[engine + "_private"]["target"] == "/var/lib/copro-finance", "Volume du portail")
+            require(not web.get("secrets") and not cfg.get("secrets"), "Aucun fichier secret à préparer")
             if engine == "mariadb":
                 db = services["db"]
                 require(not db.get("ports") and cfg["networks"]["database"]["internal"], "Exposition de MariaDB")
                 require("db" in web["depends_on"] and "database" in web["networks"], "Réseau de données")
-                require({s["target"] for s in db["secrets"]} == {"application", "root"}, "Secrets MariaDB")
+                sql = {v["source"]:v for v in db["volumes"]}
+                require(set(mounts)=={"mariadb_private","db_application"} and mounts["db_application"]["read_only"]
+                        and mounts["db_application"]["target"]=="/run/secrets", "Accès minimal du portail")
+                require(sql["db_admin"]["read_only"] and sql["db_admin"]["target"]=="/run/db-admin"
+                        and sql["db_application"]["read_only"], "Volumes SQL privés")
+                init = services["prepare"]
+                require(init["network_mode"]=="none" and init["image"]==web["image"] and init["read_only"]
+                        and init["command"]==["php","docker/prepare.php","--database"]
+                        and {v["source"] for v in init["volumes"]}=={"db_application","db_admin"}
+                        and db["depends_on"]["prepare"]["condition"]=="service_completed_successfully", "Isolation de la préparation")
             else:
-                require("db" not in services, "Service SQL superflu")
+                require(set(services)=={"web"} and len(mounts)==1, "SQLite avec un service et un volume")
             print(engine, "· image directe, archive locale, GHCR, droits, port local, volumes et secrets validés")
 
 

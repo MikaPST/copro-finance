@@ -188,5 +188,6 @@ gc_collect_cycles();
 unlink($root.'/backups/'.$backup['file']);
 rmdir($root.'/backups');
 foreach (['accounts.sqlite','finance.sqlite','check.sqlite'] as $file) unlink($root.'/'.$file);
-rmdir($root);
+if (is_file($root.'/local-access.sqlite')) unlink($root.'/local-access.sqlite');
+if (!rmdir($root)) throw new \RuntimeException('Le dossier temporaire du carnet contient encore des fichiers.');
 echo "Carnet · $count contrôles de droits, de confidentialité et de reprise validés.",PHP_EOL;

@@ -13,7 +13,10 @@ RUN set -eux; \
     a2disconf other-vhosts-access-log; \
     printf 'Listen 8080\n' > /etc/apache2/ports.conf; \
     install -d -o www-data -g www-data -m 0700 /var/lib/copro-finance /var/lib/copro-finance/storage \
-        /var/lib/origine /var/lib/origine/storage
+        /var/lib/origine /var/lib/origine/storage; \
+    install -d -o www-data -g www-data -m 0711 /run/secrets /run/db-admin; \
+    printf '%s\n' '#!/bin/sh' 'exec php /var/www/copro-finance/docker/prepare.php --code' > /usr/local/bin/copro-code; \
+    chmod 0755 /usr/local/bin/copro-code
 
 ENV APACHE_RUN_DIR=/tmp/apache2/run \
     APACHE_PID_FILE=/tmp/apache2/run/apache2.pid \
@@ -37,4 +40,4 @@ RUN php docker/health.php --build
 
 EXPOSE 8080
 HEALTHCHECK --interval=30s --timeout=8s --start-period=20s --retries=3 CMD ["php","docker/health.php"]
-CMD ["sh", "-c", "export COPRO_FINANCE_PROXY_CIDR=\"${COPRO_FINANCE_PROXY_CIDR:-${ORIGINE_PROXY_CIDR:-127.0.0.1/32}}\"; exec apache2-foreground"]
+CMD ["sh", "-ec", "export COPRO_FINANCE_PROXY_CIDR=\"${COPRO_FINANCE_PROXY_CIDR:-${ORIGINE_PROXY_CIDR:-127.0.0.1/32}}\"; php docker/prepare.php --start; exec apache2-foreground"]

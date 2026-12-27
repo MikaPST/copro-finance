@@ -1,5 +1,14 @@
 # Historique des livraisons
 
+## Copro Finance 1.5.6
+
+- **E-mails** · Logo personnalisé et illustration contextuelle intégrés aux messages de maintenance, de connexion, de rappel et de test SMTP. Bouton centré avec des espacements adaptés aux clients de messagerie.
+
+- **Docker Compose** · Un seul fichier au choix pour SQLite ou MariaDB. Le premier démarrage prépare le code d’installation et les mots de passe SQL. La commande `copro-code` affiche le code uniquement avant installation.
+- **Docker sans Compose** · Une seule commande de démarrage pour SQLite avec un volume persistant.
+- **Documentation** · Commandes génériques, tableau des variables et parcours de mise à jour des anciens modèles avec secrets externes.
+- **Compatibilité** · Aucun changement du schéma des exercices ni de Copro Finance Connect 1.6.0.
+
 ## Copro Finance 1.5.5
 
 - **Comptes locaux** · Prénom et nom séparés, profil individuel et invitation par e-mail avec le logo de la résidence. Le suivi des invitations permet de relancer une personne ou de revenir à la remise manuelle.

@@ -338,10 +338,10 @@ $secret = static function(string $name, string $label, string $autocomplete = 'o
    <div>
    <?php if ($docker): ?>
     <h3>Sur la machine qui héberge Docker</h3>
-    <p>Ouvrez le fichier de votre installation et copiez la ligne qu’il contient.</p>
-    <?php if ($fixed!=='mariadb'): ?><code>var/docker-sqlite/installation</code><?php endif ?>
-    <?php if ($fixed!=='sqlite'): ?><code>var/docker-mariadb/installation</code><?php endif ?>
-    <p>Si vous avez défini <code>COPRO_FINANCE_SECRETS_DIR</code>, remplacez <code>var</code> par ce dossier.</p>
+    <p>Dans le dossier du projet, affichez le code en privé puis collez-le dans l’assistant.</p>
+    <code>docker compose exec web copro-code</code>
+    <p>Avec Docker seul, utilisez le nom de votre conteneur.</p>
+    <code>docker exec copro-finance copro-code</code>
    <?php elseif ($setup['externalKey']): ?>
     <h3>Code fourni par l’hébergement</h3>
     <p>Demandez à la personne qui gère le serveur de consulter le fichier privé défini par <code>COPRO_FINANCE_INSTALL_TOKEN_FILE</code>.</p>

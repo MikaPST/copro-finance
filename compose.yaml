@@ -1,7 +1,8 @@
-# SQLite par défaut. Ajouter compose.mariadb.yaml pour les saisies simultanées fréquentes.
+# SQLite · docker compose up -d --wait
+# Code privé · docker compose exec web copro-code
 services:
   web:
-    image: "${COPRO_FINANCE_IMAGE:-ghcr.io/mikapst/copro-finance:1.5.5}"
+    image: "${COPRO_FINANCE_IMAGE:-ghcr.io/mikapst/copro-finance:1.5.6}"
     restart: unless-stopped
     init: true
     read_only: true
@@ -12,24 +13,11 @@ services:
     ports:
       - "127.0.0.1:${COPRO_FINANCE_PORT:-${ORIGINE_PORT:-8080}}:8080"
     environment:
-      COPRO_FINANCE_DOCKER: "1"
       COPRO_FINANCE_PORTAL: "${COPRO_FINANCE_PORTAL:-${ORIGINE_PORTAL:-http://127.0.0.1:${COPRO_FINANCE_PORT:-${ORIGINE_PORT:-8080}}}}"
       COPRO_FINANCE_PROXY_CIDR: "${COPRO_FINANCE_PROXY_CIDR:-${ORIGINE_PROXY_CIDR:-127.0.0.1/32}}"
       COPRO_FINANCE_DB_DRIVER: sqlite
-      COPRO_FINANCE_CONFIG: /var/lib/copro-finance/local.php
-      COPRO_FINANCE_STORAGE: /var/lib/copro-finance/storage
-      COPRO_FINANCE_INSTALL_TOKEN_FILE: /run/secrets/installation
-    networks: [frontend]
     volumes:
       - sqlite_private:/var/lib/copro-finance
-    secrets:
-      - source: sqlite_installation
-        target: installation
 
-networks:
-  frontend: {}
 volumes:
-  sqlite_private: {}
-secrets:
-  sqlite_installation:
-    file: "${COPRO_FINANCE_SECRETS_DIR:-${ORIGINE_SECRETS_DIR:-./var}}/docker-sqlite/installation"
+  sqlite_private:

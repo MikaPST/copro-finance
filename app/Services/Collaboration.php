@@ -9,7 +9,7 @@ final class Collaboration {
             topic:'Rappel',section:Branding::current()['residence'],title:'Un rappel vous attend',
             copy:'Connectez-vous au portail pour consulter vos notifications et les échéances à venir.',
             note:'Pour choisir les rappels que vous recevez, ouvrez vos préférences de notification dans le portail.',
-            link:rtrim($portal,'/').'/',action:'Ouvrir le portail'
+            link:rtrim($portal,'/').'/',action:'Ouvrir le portail',illustration:'reminder'
         );
     }
 

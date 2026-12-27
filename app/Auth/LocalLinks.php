@@ -91,13 +91,6 @@ final class LocalLinks {
             $configure($mailer);
             $mailer->Timeout=8;
             $mailer->addAddress($email);
-            $logo=false;
-            if (method_exists($mailer,'addStringEmbeddedImage')) {
-                $custom=Branding::favicon();
-                $png=$custom===null ? file_get_contents(dirname(__DIR__,2).'/public/assets/brand/copro.png')
-                    : base64_decode(substr($custom,strlen('data:image/png;base64,')),true);
-                if ($png) $logo=(bool)$mailer->addStringEmbeddedImage($png,'copro-logo','logo.png','base64','image/png');
-            }
             $brand=Branding::current();
             $message=MailTemplate::render(
                 topic:$activation?'Invitation à rejoindre le portail':'Réinitialisation du mot de passe',
@@ -109,7 +102,7 @@ final class LocalLinks {
                 note:$activation?'Si vous n’attendiez pas cette invitation, contactez l’administrateur de votre résidence.'
                     :'Si vous n’êtes pas à l’origine de cette demande, ignorez ce message. Votre mot de passe reste inchangé.',
                 hint:'Ce lien personnel est à usage unique et reste valable '.($activation?'24 heures.':'30 minutes.').' Ne le transférez pas.',
-                link:$url,action:$activation?'Activer mon compte':'Réinitialiser mon mot de passe',embeddedLogo:$logo
+                link:$url,action:$activation?'Activer mon compte':'Réinitialiser mon mot de passe',illustration:$activation?'invitation':'password'
             );
             Smtp::message($mailer,$message);
             if ($mailer->send()) return true;

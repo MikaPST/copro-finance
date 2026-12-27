@@ -1,6 +1,7 @@
 <?php
 declare(strict_types=1);
-// Génération hors du conteneur web. Les fichiers ne sont jamais intégrés à l’image.
+// Les codes sont créés au démarrage ou par l'ancienne commande de préparation.
+use CoproFinance\Environment;
 if (PHP_SAPI!=='cli') exit(1);
 require_once dirname(__DIR__).'/app/Services/Environment.php';
 umask(0077);
@@ -8,8 +9,67 @@ function refuse(string $message): never {
     fwrite(STDERR,$message.PHP_EOL);
     exit(1);
 }
+function present(string $path): bool {
+    return file_exists($path) || is_link($path);
+}
+function writeSecret(string $path,int $mode): void {
+    $file=@fopen($path,'xb');
+    if (!$file || fwrite($file,bin2hex(random_bytes(32)))!==64 || !fclose($file)
+        || (PHP_OS_FAMILY!=='Windows' && !chmod($path,$mode))) {
+        refuse('Échec de préparation. Vérifiez le dossier privé avant toute installation.');
+    }
+}
+function prepareDatabase(string $app,string $admin): void {
+    // Deux volumes distincts. Seul MariaDB reçoit le second en lecture seule.
+    $files=[$app.'/application',$admin.'/root'];
+    if (present($files[0]) || present($files[1])) {
+        foreach ($files as $file) {
+            if (is_link($file) || !is_file($file) || !is_readable($file) || filesize($file)!==64) {
+                refuse('Secrets MariaDB incomplets. Restaurez les deux volumes de mots de passe.');
+            }
+        }
+        return;
+    }
+    foreach ([$app,$admin] as $dir) {
+        if (is_link($dir) || !is_dir($dir) || !is_writable($dir) || count(scandir($dir))!==2) {
+            refuse('Volumes de mots de passe indisponibles ou déjà utilisés.');
+        }
+    }
+    foreach ($files as $file) writeSecret($file,0444);
+}
+function preparePortal(bool $show): void {
+    $config=Environment::get('CONFIG');
+    $storage=Environment::get('STORAGE');
+    $code=Environment::get('INSTALL_TOKEN_FILE');
+    if (!$config || !$storage || !$code) refuse('Configuration Docker incomplète.');
+    if (present($config) || present($config.'.pending') || present($config.'.installed')) {
+        if ($show) refuse('Installation déjà effectuée ou interrompue. Vérifiez la configuration existante.');
+        return;
+    }
+    if ($show) {
+        $value=is_file($code)?@file_get_contents($code,false,null,0,1025):false;
+        if (!is_string($value) || !preg_match('/\A[^\r\n\x00]{32,1024}\r?\n?\z/D',$value)) {
+            refuse('Code d’installation absent ou illisible.');
+        }
+        echo rtrim($value,"\r\n").PHP_EOL;
+        return;
+    }
+    // Ne jamais remplacer un code existant ni créer un secret fourni par l'hébergeur.
+    if (present($code) || $code!==dirname($config).'/installation.key') return;
+    if (!is_dir($storage) || is_link($storage) || count(scandir($storage))!==2 ||
+        array_diff(scandir(dirname($config)),['.','..','storage'])) {
+        refuse('Volume privé non vide. Restaurez la configuration avant de démarrer.');
+    }
+    writeSecret($code,0600);
+}
 $driver=$argv[1]??'sqlite';
 if (count($argv)>2) refuse('Indiquez un seul mode d’installation.');
+if (in_array($driver,['--start','--code','--database'],true)) {
+    if (Environment::get('DOCKER')!=='1') refuse('Commande réservée au conteneur.');
+    if ($driver==='--database') prepareDatabase('/run/secrets','/run/db-admin');
+    else preparePortal($driver==='--code');
+    exit(0);
+}
 if ($driver==='--choisir') {
     echo "Quelle installation Docker souhaitez-vous ?\n";
     echo "1. SQLite · Installation simplifiée pour un usage courant (par défaut)\n";
@@ -41,14 +101,7 @@ if (file_exists($directory) || is_link($directory) || !mkdir($directory,0700)) {
 // Compose monte chaque fichier séparément. Le répertoire parent reste privé (0700).
 // Les services www-data et mysql utilisent des identifiants Unix différents.
 $names=$driver==='sqlite'?['installation']:['installation','application','root'];
-foreach ($names as $name) {
-    $target=$directory.'/'.$name;
-    $file=fopen($target,'xb');
-    if (!$file || fwrite($file,bin2hex(random_bytes(32)))!==64 || !fclose($file)
-        || (PHP_OS_FAMILY!=='Windows' && !chmod($target,0444))) {
-        refuse('Échec de préparation. Vérifiez le dossier privé avant toute installation.');
-    }
-}
+foreach ($names as $name) writeSecret($directory.'/'.$name,0444);
 echo "Secrets créés dans $directory".PHP_EOL;
 if ($driver==='sqlite' && $base==='/var/lib/copro-finance') {
     echo "Démarrez le portail avec le même volume en suivant la commande docker run du README.".PHP_EOL;
@@ -57,5 +110,4 @@ if ($driver==='sqlite' && $base==='/var/lib/copro-finance') {
     exit(0);
 }
 echo 'Ouvrez uniquement le fichier installation pour saisir le code dans l’assistant.'.PHP_EOL;
-echo 'Commande de démarrage depuis la racine du projet'.PHP_EOL;
-echo ($driver==='sqlite'?'docker compose':'docker compose -f compose.yaml -f compose.mariadb.yaml')." up -d --wait\n";
+echo 'Ces fichiers sont destinés aux anciens modèles Compose avec secrets externes.'.PHP_EOL;

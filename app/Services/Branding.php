@@ -53,6 +53,10 @@ final class Branding {
 
     /** Le logo déjà enregistré reste la seule source, y compris sur les anciennes installations. */
     public static function favicon(): ?string {
+        return self::squareLogo(64);
+    }
+
+    public static function squareLogo(int $sizeLimit): ?string {
         $logo=self::$brand['logo'];
         if ($logo==='') return null;
         $data=base64_decode(substr($logo,strlen('data:image/png;base64,')),true);
@@ -60,7 +64,7 @@ final class Branding {
         if (!$size || $size[2]!==IMAGETYPE_PNG || min($size[0],$size[1])<1 || max($size[0],$size[1])>256) return null;
         if (!extension_loaded('gd')) return $logo;
         $source=@imagecreatefromstring($data);
-        return $source?self::resize($source,64,true):null;
+        return $source?self::resize($source,$sizeLimit,true):null;
     }
 
     private static function resize(\GdImage $source,int $limit,bool $square=false): string {

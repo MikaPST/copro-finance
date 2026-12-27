@@ -44,6 +44,7 @@
 !public/assets/*.css
 !public/assets/*.js
 !public/assets/brand/copro.png
+!public/assets/brand/mail-*.png
 !public/assets/fonts/*.woff2
 !public/assets/fonts/LICENSE-*.txt
 !public/assets/recognition/*.js

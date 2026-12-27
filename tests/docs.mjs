@@ -89,21 +89,22 @@ const classic=blocks.find(b=>b.includes('php bin/install.php prepare'))
 assert(classic?.includes('$base/latest')&&classic.includes('mkdir copro-finance'))
 assert(classic.includes(`trap 'rm -f -- "$zip" "$zip.sha256"' EXIT`),'Nettoyage du ZIP et de son empreinte manquant')
 assert.match(classic,/set -e[\s\S]*sha256sum --check --strict "\$zip\.sha256"[\s\S]*unzip -q "\$zip"[\s\S]*php bin\/install\.php prepare/)
-for(const engine of ['sqlite','mariadb']){
- const block=blocks.find(b=>b.includes('php docker/prepare.php '+engine)&&b.includes('docker compose up'))
- assert(block?.includes('/releases/latest/download/compose.yaml'),'Fichier Compose stable absent pour '+engine)
- const imageLine='image="$(docker compose config --images web)"'
- assert(block.includes(imageLine)&&block.includes('COPRO_FINANCE_SECRETS_DIR=/secrets "$image"'))
- if(engine==='mariadb'){
-  assert(block.includes('v${image##*:}')&&block.indexOf(imageLine)<block.indexOf('.env.mariadb.example'),'Lire la version du portail avant d’ajouter MariaDB')
+for(const file of ['compose.yaml','compose.mariadb.yaml']){
+ const block=blocks.find(b=>b.includes('/releases/latest/download/'+file+' &&'))
+ assert(block && block.startsWith('mkdir -m 700 copro-finance && cd ./copro-finance &&'),'Un dossier neuf par installation')
+ assert(block.includes('curl -fsSLo compose.yaml ')&&block.endsWith('docker compose up -d --wait &&\ndocker compose exec web copro-code'))
+ assert(!block.includes('docker run')&&!block.includes('prepare.php')&&(block.match(/curl /g)||[]).length===1,'Un seul fichier à télécharger')
+ const config=read(file)
+ assert(config.includes('ghcr.io/mikapst/copro-finance:'+version+'}"'))
+ for(const [,name] of config.matchAll(/\$\{(COPRO_FINANCE_\w+)/gm)){
+  assert(docker.includes('`'+name+'`'),'Variable manquante '+name)
  }
+ for(const [,name] of config.matchAll(/^\s+(MARIADB_\w+|COPRO_FINANCE_\w+):/gm))assert(docker.includes('`'+name+'`'),name)
 }
-const image='ghcr.io/mikapst/copro-finance:latest'
-assert(docker.includes('docker pull '+image+' &&')&&docker.includes('docker run -d'))
-assert(docker.includes(image+' php docker/prepare.php sqlite'))
-assert(docker.includes('COPRO_FINANCE_INSTALL_TOKEN_FILE=/var/lib/copro-finance/docker-sqlite/installation'))
-const manual=read('compose.yaml').trim().replace('ghcr.io/mikapst/copro-finance:'+version,image)
-assert.equal(docker.split('```yaml\n')[1]?.split('```')[0].trim(),manual,'Exemple Compose différent du fichier livré hors tag latest')
+const runBlock=blocks.find(b=>b.includes('docker run -d'))
+assert(runBlock?.includes('ghcr.io/mikapst/copro-finance:latest') && runBlock.includes('127.0.0.1:8080:8080'))
+assert(runBlock.includes('copro-finance-data:/var/lib/copro-finance')&&runBlock.includes('--cap-drop ALL'))
+assert(docker.includes('docker exec copro-finance copro-code')&&!docker.includes('php docker/prepare.php'))
 const shots=['installation','vue-ensemble','depenses','mobile','documents','actions','budgets','comparatifs','revue','travaux','mcp','contacts']
 for(const shot of shots){
  const path='docs/captures/portail/'+shot+'.png'

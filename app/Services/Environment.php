@@ -11,9 +11,11 @@ final class Environment {
         if ($previous!==false || $key==='DOCKER' || self::get('DOCKER')!=='1') return $previous;
         return match ($key) {
             'PORTAL'=>'http://127.0.0.1:8080',
+            'DB_DRIVER'=>'sqlite',
             'CONFIG'=>'/var/lib/copro-finance/local.php',
             'STORAGE'=>'/var/lib/copro-finance/storage',
-            'INSTALL_TOKEN_FILE'=>'/run/secrets/installation',
+            'INSTALL_TOKEN_FILE'=>is_file('/run/secrets/installation')
+                ? '/run/secrets/installation' : '/var/lib/copro-finance/installation.key',
             default=>false,
         };
     }

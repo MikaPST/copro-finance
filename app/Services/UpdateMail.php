@@ -86,7 +86,7 @@ final class UpdateMail {
         $footer='Vous recevez ce message en tant qu’administrateur. Gérez ces e-mails dans Administration → Maintenance → Mises à jour.';
         return MailTemplate::render(
             topic:$subject,section:'Maintenance du portail',title:$title,copy:$copy,note:$footer,
-            context:"$date · $site",versions:[$left=>$from,$right=>$to],link:$link,action:$cta
+            context:"$date · $site",versions:[$left=>$from,$right=>$to],link:$link,action:$cta,illustration:'maintenance'
         );
     }
 }

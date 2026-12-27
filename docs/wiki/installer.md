@@ -7,7 +7,7 @@
 | Votre hébergement | Fichier de la livraison | Parcours |
 |---|---|---|
 | Serveur web ou hébergement mutualisé avec PHP 8.5 en 64 bits | `Copro-Finance-VERSION.zip` | [Installation classique](#installation-classique) |
-| Hôte avec conteneurs Linux et Docker Compose v2 | `ghcr.io/mikapst/copro-finance:1.5.5` et `compose.yaml` | [Installation avec Docker](#installation-avec-docker) |
+| Hôte avec conteneurs Linux et Docker Compose v2 | Un fichier Compose au choix et l’image officielle | [Installation avec Docker](#installation-avec-docker) |
 
 Remplacez `VERSION` par le numéro de la livraison. Comparez l’empreinte SHA-256 du ZIP au fichier `.sha256` fourni avant d’extraire l’archive. En cas de différence, interrompez l’installation et vérifiez la provenance du fichier. Le ZIP **Copro Finance Connect** sert uniquement à relier WordPress.
 
@@ -29,23 +29,12 @@ Le critère utile est le nombre de personnes susceptibles d’enregistrer en mê
 
 ## Installation avec Docker
 
-[Choisir le modèle SQLite ou MariaDB et démarrer avec Docker Compose](../../README.md#docker). Les instructions ci-dessous donnent le parcours SQLite sans modèle.
+1. Choisissez [SQLite](../docker.md#sqlite-avec-compose) ou [MariaDB](../docker.md#mariadb-avec-compose). Téléchargez le fichier de ce moteur sous le nom `compose.yaml` dans un nouveau dossier.
+2. Pour un domaine de résidence, préparez [HTTPS](../docker.md#ouvrir-le-portail-en-https) et les [réglages facultatifs](../../README.md#variables-docker).
+3. Dans ce dossier, exécutez `docker compose up -d --wait` puis `docker compose exec web copro-code`. Gardez ce code privé.
+4. Ouvrez votre domaine ou [le portail sur la machine Docker](http://127.0.0.1:8080/). Le moteur est déjà sélectionné. Saisissez le code et suivez l’assistant.
 
-Pour une première installation SQLite sur Linux amd64, partez d’un dossier vide avec Docker Compose. Les secrets sont créés par l’image et restent sur l’hôte.
-
-```sh
-docker pull ghcr.io/mikapst/copro-finance:1.5.5
-curl -fLO https://github.com/MikaPST/copro-finance/releases/download/v1.5.5/compose.yaml
-mkdir -m 700 var
-docker run --rm --user "$(id -u):$(id -g)" -v "$PWD/var:/secrets" -e COPRO_FINANCE_SECRETS_DIR=/secrets \
-  ghcr.io/mikapst/copro-finance:1.5.5 php docker/prepare.php sqlite
-docker compose up -d --wait
-docker compose exec -T web php docker/smoke.php
-```
-
-Ouvrez `http://127.0.0.1:8080/` depuis cet hôte. Consultez en privé le fichier `var/docker-sqlite/installation` pour obtenir le code. Pour un domaine de résidence ou WordPress, [préparez HTTPS](../docker.md#ouvrir-le-portail-en-https) avant de valider l’installation.
-
-**Autres configurations** · [MariaDB avec Compose](../docker.md#mariadb-avec-compose) · [Hôte sans PHP](../docker.md#préparer-les-secrets-sans-php-local) · [Image Linux déjà construite](../docker.md#utiliser-une-image-déjà-construite). Conservez les mêmes options Compose pour chaque commande du parcours retenu.
+[Installation hors ligne](../docker.md#utiliser-une-image-déjà-construite) · [Volumes à sauvegarder](../docker.md#conservation-et-maintenance)
 
 ## Terminer avec l’assistant
 

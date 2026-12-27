@@ -120,7 +120,7 @@ final class Smtp {
         $mailer->CharSet='UTF-8';
         $mailer->isHTML(true);
         $mailer->Subject=$parts['subject'];
-        $mailer->Body=$parts['html'];
+        $mailer->Body=MailTemplate::embed($mailer,$parts);
         $mailer->AltBody=$parts['text'];
     }
 
