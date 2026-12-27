@@ -197,6 +197,41 @@ async function exercise(browser,mode){
   }
   await button.waitFor()
   if(!bootstrap)await badge('available','Mise à jour disponible')
+  if(web){
+   const hits=()=>fs.readFileSync(log,'utf8').trim().split('\n').length
+   const reopen=async age=>{
+    await p.locator('[data-admin-section=home]').click()
+    // Une mise à jour s’est terminée juste avant la publication du correctif suivant.
+    change(s=>{
+     s.latest=from
+     s.checked=new Date(Date.now()-age).toISOString()
+     s.job={status:'installed',from:'1.0.0',to:from,created:s.checked}
+    })
+    await p.locator('[data-admin-section=system]').click()
+   }
+   await reopen(1000)
+   await badge('current','À jour')
+   assert.equal(hits(),1,'Une ouverture rapprochée réutilise le résultat commun')
+   assert.equal(await button.count(),0)
+   for(const count of [2,3]){
+    const response=await check()
+    assert.deepEqual(response.request().postDataJSON(),{})
+    await badge('available','Mise à jour disponible')
+    assert.equal(hits(),count,'Chaque clic manuel interroge le dépôt immédiatement')
+    assert(await card.locator('[data-release-check]').isEnabled())
+   }
+   await reopen(12*60*60*1000)
+   await badge('current','À jour')
+   assert.equal(await send('updatesDiscover'),200)
+   assert.equal(hits(),3,'Les visites automatiques restent espacées de 24 h')
+   await check()
+   await button.waitFor()
+   assert.equal(hits(),4,'La recherche manuelle ignore le cache des visites')
+   assert.equal(read().job.status,'installed')
+   change(s=>s.job=null)
+   verifyMessages(1)
+   console.log('Maintenance · visites espacées de 24 h, recherches manuelles consécutives et nouvelle offre après installation OK')
+  }
   const previousAssets=web?await assetVersion():null
   assert((await button.innerText()).includes(to))
   assert.equal(await card.locator('[data-release-auto]').isChecked(),series)
@@ -254,6 +289,13 @@ async function exercise(browser,mode){
    assert.equal(fs.readFileSync(log,'utf8'),'appel\n','Annuler ne télécharge aucun paquet')
    unchanged()
    await p.setViewportSize({width:1270,height:940})
+   if(mode==='series')await card.evaluate(el=>{
+    // Vérifier les valeurs même si l’hébergeur regroupe les lignes du flux.
+    window.observedPercent=[]
+    new MutationObserver(list=>{
+     for(const item of list)if(item.target.tagName==='PROGRESS')window.observedPercent.push(item.oldValue,item.target.value)
+    }).observe(el,{subtree:true,attributes:true,attributeFilter:['value'],attributeOldValue:true})
+   })
    await button.click()
    const [accepted]=await Promise.all([p.waitForResponse(isAction('updatesInstall')),confirm.click()])
    assert.equal(accepted.status(),200)
@@ -290,6 +332,10 @@ async function exercise(browser,mode){
    }
    await reload.waitFor({timeout:30000})
    assert.equal(read().job.mode,workerSeries?'worker':'web')
+   if(mode==='series'){
+    const observed=await p.evaluate(()=>window.observedPercent.map(Number))
+    for(const n of [42,48,55,62,68,78,85,95])assert(observed.includes(n),'Étape reçue dans Chrome · '+n+' %')
+   }
    if(!workerSeries)assert.deepEqual(steps.map(s=>s.step),['queued','sourceReady','packagesReady'])
    verifyMessages(2)
    console.log(mode+' · changement automatique refusé, alerte unique, annulation et confirmation explicite vérifiées')
@@ -319,7 +365,8 @@ async function exercise(browser,mode){
    assert.equal(paused.mode,'web')
    assert.equal(paused.status,'sourceReady')
    assert.deepEqual(lost,{id:paused.id,step:'queued'})
-   assert.equal(await progress.getAttribute('value'),'2')
+   assert.equal(await progress.getAttribute('value'),'20')
+   assert.equal(await card.locator('[data-release-percent]').innerText(),'20 %')
    assert.equal(await post(),409)
    assert.equal(await send('updatesStep',lost),409)
    const next={id:paused.id,step:'sourceReady'}
@@ -341,24 +388,50 @@ async function exercise(browser,mode){
    verifyMessages(1)
    await p.setViewportSize({width:1270,height:940})
    // Un clic sans tâche planifiée. Perdre la toute dernière réponse ne doit pas rejouer le remplacement.
-   const steps=[],values=[]
+   const steps=[],values=[],reported=[]
+   let proceed
+   const pause=new Promise(resolve=>{proceed=resolve})
    await p.route(routeSteps,async route=>{
     const step=route.request().postDataJSON()
     steps.push(step)
     values.push(await progress.getAttribute('value'))
-    if(step.step==='sourceReady')await shot('progress')
+    if(step.step==='sourceReady')await pause
     if(step.step==='packagesReady'){
-     await route.fetch()
+     const response=await route.fetch()
+     for(const line of (await response.text()).trim().split('\n')){
+      const event=JSON.parse(line)
+      if(event.phase)reported.push(event.phase)
+     }
      await route.abort('connectionreset')
     }else await route.continue()
    })
-   await button.click()
+   const second=req=>isAction('updatesStep')(req)&&req.postDataJSON().step==='sourceReady'
+   try{
+    await Promise.all([p.waitForRequest(second),button.click()])
+    await card.locator('.release-phases summary').click()
+    assert.equal(await card.locator('.release-phases li[aria-current=step]').innerText(),'Télécharger la nouvelle version')
+    await shot('progress')
+    await p.setViewportSize({width:360,height:800})
+    await mobile()
+    // Décaler uniquement le chronomètre de cet onglet. Garder les mesures réseau natives après rechargement.
+    await p.evaluate(()=>{performance.now=()=>Performance.prototype.now.call(performance)+31000})
+    await card.locator('[data-release-wait]').filter({hasText:'Aucun nouveau signal'}).waitFor()
+    assert.equal(await progress.getAttribute('value'),'20','Le temps écoulé ne simule aucun avancement')
+    await p.setViewportSize({width:1270,height:940})
+   }finally{
+    await p.evaluate(()=>{delete performance.now})
+    proceed()
+   }
    await reload.waitFor({timeout:30000})
    await p.unroute(routeSteps)
-   assert.deepEqual(values,['1','2','3'])
+   assert.deepEqual(values,['0','20','40'])
+   assert.deepEqual([...new Set(reported)],['checking','preparing','backup','attachments','compressing','verifyingBackup','replacing','verifyingInstall'])
    assert.deepEqual(steps,['queued','sourceReady','packagesReady'].map(step=>({id:read().job.id,step})))
-   assert.equal(await progress.getAttribute('value'),'4')
-   assert.equal(await progress.getAttribute('max'),'4')
+   assert.equal(await progress.getAttribute('value'),'100')
+   assert.equal(await progress.getAttribute('max'),'100')
+   assert.equal(await card.locator('[data-release-percent]').innerText(),'100 %')
+   assert.equal(await card.locator('.release-phases li.is-done').count(),5)
+   assert(!await card.locator('[data-release-wait]').isVisible())
    assert.equal(read().job.mode,'web')
    assert.equal(read().heartbeat,null)
    assert.equal(await send('updatesStep',steps.at(-1)),409)
@@ -411,6 +484,10 @@ async function exercise(browser,mode){
    assert.equal(read().job.status,'expired')
    assert.equal(await post(),200)
    change(s=>s.job.status='checking')
+   await p.reload()
+   await card.locator('[data-release-stage]').filter({hasText:'Téléchargement et vérification des fichiers'}).waitFor()
+   assert.equal(await progress.getAttribute('value'),'1')
+   assert.equal(await card.locator('.release-phases li.is-done').count(),0,'Les téléchargements de la tâche viennent de commencer')
    run()
    assert.equal(read().job.status,'interrupted')
    assert(!fs.existsSync(log),'Aucun rejeu après annulation, expiration ou interruption')

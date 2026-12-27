@@ -51,7 +51,7 @@ final class Backups {
         return $manifest;
     }
     public static function create(Store $s,?string $publicKey=null,?array $exercises=null,
-        ?array $pdfs=null,#[\SensitiveParameter] ?string $passphrase=null,?Identity $actor=null): array {
+        ?array $pdfs=null,#[\SensitiveParameter] ?string $passphrase=null,?Identity $actor=null,?\Closure $progress=null): array {
         if ($exercises!==null) {
             ensure(($publicKey!==null && $publicKey!=='') || $passphrase!==null,'Configurer la clé publique de sauvegarde');
             ensure(array_is_list($exercises) && $exercises!==[],'Choisir au moins un exercice');
@@ -75,6 +75,7 @@ final class Backups {
                 if (self::hasSmtpTable($db)) {$db->exec('DELETE FROM smtp_settings');$cleared=true;}
                 if ($cleared) $db->exec('VACUUM');
             }
+            if ($progress) $progress('attachments');
             $sources=['finance.sqlite'=>$tmp];
             foreach ($db->query('SELECT id,sha256 FROM files') as $file) {
                 $path=Vault::child(Vault::child($s->root,'vault',true),$file['id']);
@@ -100,7 +101,14 @@ final class Backups {
                 ensure($z->addFile($path,$key),'Ajout impossible');
             }
             $z->addFromString('manifest.json',encode($manifest));
+            if ($progress) {
+                $progress('compressing');
+                if (method_exists($z,'registerProgressCallback')) {
+                    $z->registerProgressCallback(0.05,static fn(float $ratio)=>$progress('compressing',(int)($ratio*100)));
+                }
+            }
             ensure($z->close(),'Écriture de la sauvegarde impossible');
+            if ($progress) $progress('verifyingBackup');
             self::verifyArchive($archive,null,$passphrase!==null);
             if ($exercises!==null) {
                 self::seal($archive,$publicKey??'',$sealed,$passphrase);

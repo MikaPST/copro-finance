@@ -73,8 +73,16 @@ try {
     $stamp=bin2hex(random_bytes(32));
     $send=static fn(array $actor,array $p,string $session='test')=>Authority::directory($s,$c,$issuer,$token,$actor,$session,$p);
     $apply=static fn(array $ticket,string $proof)=>['op'=>'apply','review'=>$ticket['review'],'confirm'=>true,'proof'=>$proof];
+    $confirm=static fn(array $ticket)=>['op'=>'apply','review'=>$ticket['review'],'confirm'=>true];
+    $change=['op'=>'adminProfile','id'=>8,'stamp'=>$stamp,'profile'=>'administrator'];
+    $council=['profile'=>ProfileIds::COUNCIL]+$change;
+    $unbound=$send($a,$council);
+    verifyAuthority($unbound['requiresProof'],'Sans titulaire local, pas de dispense');
+    authorityRefusal(fn()=>$send($a,$confirm($unbound)),403,'Titulaire non établi localement');
     $claim=['op'=>'claim','revision'=>$stamp];
     $ticket=$send($legacy,$claim);
+    verifyAuthority($ticket['requiresProof'],'Une désignation exige une preuve');
+    authorityRefusal(fn()=>$send($legacy,$confirm($ticket)),403,'Désignation sans clé');
     $key=Authority::issue($s);
     $request=$apply($ticket,$key);
     authorityRefusal(fn()=>$send($legacy,$request,'autre'),409,'Aperçu lié à une seule session');
@@ -88,17 +96,40 @@ try {
         'Désignation, retrait des autres sessions, preuve consommée et réponse minimale');
     authorityRefusal(fn()=>$send($legacy,$request),409,'Confirmation non rejouable');
     authorityRefusal(fn()=>$send($a,$claim),403,'Désignation impossible une fois le titulaire établi');
-    $change=['op'=>'adminProfile','id'=>8,'stamp'=>$stamp,'profile'=>'administrator'];
     authorityRefusal(fn()=>$send($a,['id'=>45]+$change),403,'Impossible de modifier son propre profil');
+    authorityRefusal(fn()=>$send($a,['id'=>45]+$council),403,'Impossible de se rétrograder');
+    foreach ([ProfileIds::COUNCIL,ProfileIds::OWNER,ProfileIds::MANAGER,''] as $profile) {
+        $ticket=$send($a,['profile'=>$profile]+$change);
+        $direct=$confirm($ticket);
+        verifyAuthority($ticket['requiresProof']===false,'Choix individuel sans clé');
+        authorityRefusal(fn()=>$send($a,$direct,'autre'),409,'Choix lié à la session');
+        authorityRefusal(fn()=>$send($a,['confirm'=>false]+$direct),409,'Confirmation explicite obligatoire');
+        authorityRefusal(fn()=>$send($a,$direct+['profile'=>'administrator']),409,'Le choix ne peut pas changer à la confirmation');
+        $c->answer=['applied'=>'adminProfile','id'=>8,'sub'=>$b['sub'],'profile'=>$profile]+$c->answer;
+        verifyAuthority($send($a,$direct)===['applied'=>'adminProfile','id'=>8],'Choix appliqué sans fichier');
+        authorityRefusal(fn()=>$send($a,$direct),409,'Le choix ne peut pas être rejoué');
+        authorityRefusal(fn()=>Authority::check($s,$issuer,$b),403,'Pas de droit administrateur implicite');
+    }
+    $c->answer['profile']=ProfileIds::COUNCIL;
+    $send($a,$apply($send($a,$council),Authority::issue($s)));
+    verifyAuthority(!is_file($dir.'/administrator.key'),'Clé fournie par un ancien écran consommée');
     $ticket=$send($a,$change);
-    $c->answer=['applied'=>'adminProfile','id'=>8,'sub'=>$b['sub']]+$c->answer;
+    verifyAuthority($ticket['requiresProof'],'Une délégation exige une preuve');
+    authorityRefusal(fn()=>$send($a,$confirm($ticket)),403,'Délégation sans clé');
+    authorityRefusal(fn()=>$send($a,$confirm($ticket)+['requiresProof'=>false]),409,'Dispense imposée par le client refusée');
+    $c->answer['profile']='administrator';
     authorityRefusal(fn()=>$send($a,$apply($ticket,$request['proof'])),403,'Ancienne preuve refusée pour une nouvelle opération');
     $send($a,$apply($ticket,Authority::issue($s)));
     Authority::check($s,$issuer,$b);
     authorityRefusal(fn()=>Authority::check($s,$issuer,$b,true),403,'Pas de droit réservé au principal pour le délégué');
     $policy=['op'=>'adminPolicy','revision'=>$stamp,'defaultProfile'=>'administrator','notify'=>false];
     $transfer=['op'=>'transfer','id'=>8,'stamp'=>$stamp];
-    foreach ([$change,$transfer,$policy] as $q) authorityRefusal(fn()=>$send($b,$q),403,'Délégué refusé pour '.$q['op']);
+    foreach ([$change,$council,$transfer,$policy] as $q) authorityRefusal(fn()=>$send($b,$q),403,'Délégué refusé pour '.$q['op']);
+    foreach ([$transfer,$policy,['profile'=>'inherit']+$change] as $q) {
+        $ticket=$send($a,$q);
+        verifyAuthority($ticket['requiresProof'],'Preuve nécessaire pour '.$q['op']);
+        authorityRefusal(fn()=>$send($a,$confirm($ticket)),403,'Changement protégé sans clé');
+    }
     $c->answer=['applied'=>'adminPolicy','id'=>45,'sub'=>$a['sub'],'defaultProfile'=>'administrator']+$c->answer;
     $send($a,$apply($send($a,$policy),Authority::issue($s)));
     Authority::check($s,$issuer,$d);
@@ -108,7 +139,9 @@ try {
     $send($a,$apply($send($a,['notify'=>true]+$policy),Authority::issue($s)));
     verifyAuthority($sessions()===2,'La notification seule ne ferme pas de session');
     $c->answer=['applied'=>'adminProfile','id'=>16,'sub'=>$d['sub'],'profile'=>'']+$c->answer;
-    $send($a,$apply($send($a,['id'=>16,'profile'=>'']+$change),Authority::issue($s)));
+    $direct=$confirm($send($a,['id'=>16,'profile'=>'']+$change));
+    authorityRefusal(fn()=>$send($b,$direct),403,'Le délégué ne peut pas confirmer le choix du titulaire');
+    $send($a,$direct);
     authorityRefusal(fn()=>Authority::check($s,$issuer,$d),403,'Exception individuelle prioritaire');
     verifyAuthority($sessions()===1,'La restriction retire la session du compte concerné');
     $c->interrupted=true;

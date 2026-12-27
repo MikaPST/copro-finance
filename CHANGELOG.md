@@ -1,5 +1,13 @@
 # Historique des livraisons
 
+## Copro Finance 1.5.4
+
+- **Maintenance** · Le contrôle automatique reste quotidien. Chaque clic sur « Vérifier maintenant » interroge GitHub. Le retour dans Maintenance relit le dernier résultat du serveur.
+- **Installation** · Le suivi affiche un pourcentage estimé, le temps écoulé et cinq étapes dépliables. Après 30 secondes sans nouveau signal, un message invite à laisser la mise à jour se terminer.
+- **Identité visuelle** · L’onglet reprend le logo enregistré et retrouve celui de Copro Finance après son retrait. Les tests SMTP, les rappels et les notifications de maintenance utilisent le nom et la palette du portail.
+- **Accès WordPress** · L’administrateur principal peut attribuer individuellement les profils Conseil syndical, Copropriétaire, Syndic ou Aucun accès sans fichier ni SSH. La délégation et le transfert de l’administration restent protégés. La confirmation par fichier indique l’emplacement habituel `config/administrator.key` et garde le code masqué.
+- **Compatibilité** · Copro Finance Connect reste en version 1.6.0. Aucune migration de la base depuis la 1.5.3.
+
 ## Copro Finance 1.5.3
 
 - **Maintenance** · La version installée apparaît dès l’ouverture. Une pastille verte « À jour » confirme qu’elle correspond à la dernière version stable vérifiée. Le portail distingue une version disponible, une vérification expirée et une erreur réseau.

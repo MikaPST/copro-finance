@@ -6,7 +6,8 @@ use CoproFinance\Connect\GitHubRelease;
 
 /** Moteur commun à la ligne de commande et au parcours web administrateur. */
 final class ReleaseInstaller {
-    public function __construct(private readonly string $root,private readonly GitHubRelease $github) {}
+    public function __construct(private readonly string $root,private readonly GitHubRelease $github,
+        private readonly ?\Closure $report=null) {}
 
     /** Capturer aussi le PHP du portail si un autre interpréteur exécutera la demande en arrière-plan. */
     public static function runtime(): array {
@@ -204,6 +205,7 @@ final class ReleaseInstaller {
             $old=$this->inventory("$tmp/$from.zip",$from);
             $new=$this->inventory("$tmp/$to.zip",$to);
             self::checkSchema($s,$old,$new);
+            if ($this->report) ($this->report)('preparing');
             $zip=new \ZipArchive();
             ensure($zip->open("$tmp/$to.zip",\ZipArchive::RDONLY)===true,'ZIP indisponible.');
             // Une exception peut conserver le ZIP dans sa trace et empêcher son retrait sous Windows.
@@ -234,7 +236,7 @@ final class ReleaseInstaller {
                 if (function_exists('set_time_limit')) @set_time_limit(300);
             }
             if ($progress) $progress('backup');
-            $backup=Backups::create($s,$backupKey);
+            $backup=Backups::create($s,$backupKey,progress:$this->report);
             if ($progress) $progress('replacing',$backup['file']);
             $previous=$this->root.'/.copro-previous.zip';
             ensure(!is_link($previous) && rename("$tmp/$from.zip",$previous),'Conservation du paquet précédent impossible.');
@@ -259,6 +261,7 @@ final class ReleaseInstaller {
                     $added[]=$target;
                 }
                 clearstatcache();
+                if ($this->report) ($this->report)('verifyingInstall');
                 foreach ($new as $name=>$hash) {
                     if ($name!=='app/update.lock') $this->inspectPath($name,$hash);
                 }

@@ -8,7 +8,7 @@ final class Api {
 
     public function __construct(public Portal $portal,private array $cfg,private ?LocalAccounts $accounts=null,
         private ?OidcAuth $oidc=null,private mixed $updateGate=null) {}
-    public function dispatch(string $action): mixed {
+    public function dispatch(string $action,?\Closure $updateProgress=null): mixed {
         $portal=$this->portal;
         $s=$portal->s;
         $u=$portal->user;
@@ -101,7 +101,7 @@ final class Api {
                 'updatesMode'=>Updates::mode($s,$u,$p),
                 'updatesMail'=>Updates::mailSettings($s,$u,$p),
                 'updatesInstall'=>Updates::request($s,$u,$p),
-                'updatesStep'=>Updates::advance($s,$u,$p,$this->cfg['backup_public_key']??null,$this->updateGate),
+                'updatesStep'=>Updates::advance($s,$u,$p,$this->cfg['backup_public_key']??null,$this->updateGate,$updateProgress),
                 'updatesCancel'=>Updates::cancel($s,$u,$p),
             };
             if ($action==='updatesStep' && $data['job']['status']==='installed' && is_resource($this->updateGate)) {

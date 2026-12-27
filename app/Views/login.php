@@ -19,6 +19,7 @@ $passwordFields = $change ? [
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title><?= $title ?> · <?= $appName ?></title>
+<?= \CoproFinance\WebAssets::favicon() ?>
 <meta name="color-scheme" content="light dark">
 <script src="<?= \CoproFinance\WebAssets::url('login.js') ?>"></script>
 <link rel="stylesheet" href="<?= \CoproFinance\WebAssets::url('style.css') ?>">

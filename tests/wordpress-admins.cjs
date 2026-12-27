@@ -50,7 +50,7 @@ const list=[primary,member,other]
     if(p.op==='roles')return send(demo)
     if(p.op==='members')return send({members:list.filter(m=>!p.role||m.roles.includes(p.role)),more:false})
     if(p.op==='apply'){
-     if(p.proof!==expectedCode||p.confirm!==true||p.review!==review)errors.push('Preuve ou confirmation incorrecte')
+     if((expectedCode===undefined?Object.hasOwn(p,'proof'):p.proof!==expectedCode)||p.confirm!==true||p.review!==review)errors.push('Preuve ou confirmation incorrecte')
      if(fail)return route.fulfill({status:409,json:{error:'Demande expirée.'}})
      if(request.op==='claim'){
       authority.state='principal'
@@ -65,7 +65,8 @@ const list=[primary,member,other]
      return send({applied:request.op,id:request.id??authority.self})
     }
     request=p
-    return send({review,op:p.op,member:p.id===member.id?member:undefined})
+    const simple=p.op==='adminProfile'&&[owner,council,manager,''].includes(p.profile)
+    return send({review,op:p.op,member:p.id===member.id?member:undefined,requiresProof:simple?false:undefined})
    }
    if(url.pathname==='/')return route.fulfill({contentType:'text/html',body:html})
    if(/^\/assets\/(?:accounts\.(?:css|js)|style\.css|ui\.js|fonts\/[\w-]+\.woff2)$/.test(url.pathname))
@@ -98,6 +99,11 @@ const list=[primary,member,other]
    await target.locator('[data-admin-review]').click()
    await apply.waitFor()
    assert.deepEqual(request,{op:'adminProfile',id:member.id,stamp,profile:value})
+   if([owner,council,manager,''].includes(value)){
+    assert.equal(await d.locator('.wp-proof,[name=proof],[data-method]').count(),0)
+    assert(await apply.isEnabled())
+    expectedCode=undefined
+   }else assert(await apply.isDisabled())
   }
   const open=()=>page.locator('[data-act="wordpressAccess:members"]').click()
   await page.goto(site)
@@ -126,7 +132,12 @@ const list=[primary,member,other]
    return value
   }
   expectedCode=await get()
-  assert(/^[a-f0-9]{64}$/.test(expectedCode)&&expectedCode===await code.inputValue())
+  assert(/^[a-f0-9]{64}$/.test(expectedCode))
+  assert.equal(await code.inputValue(),'')
+  assert(!await code.isVisible())
+  assert(!await d.locator('[data-reveal]').isVisible())
+  assert.equal(await d.locator('[data-file] code').innerText(),'config/administrator.key')
+  assert.match(await d.locator('[data-file]').innerText(),/à côté de local\.php/)
   assert.equal(expectedCode,await get())
   assert.equal(await code.getAttribute('type'),'password')
   assert(await apply.isDisabled())
@@ -188,15 +199,21 @@ const list=[primary,member,other]
   await choose(council)
   await show('profil')
   fail=true
-  await ssh()
+  await apply.click()
   await d.locator('.warn').filter({hasText:'Demande expirée'}).waitFor()
   assert.equal(await code.count(),0)
   await d.locator('[data-back]').click()
   fail=false
   await choose(council)
-  await ssh()
+  await apply.click()
   await target.locator('b').filter({hasText:'Conseil syndical'}).waitFor()
   assert.equal(await target.locator('[data-transfer]').count(),0)
+  await choose(manager)
+  await apply.click()
+  await target.locator('b').filter({hasText:'Syndic'}).waitFor()
+  await choose('')
+  await apply.click()
+  await target.locator('b').filter({hasText:'Aucun accès'}).waitFor()
   await choose(admin)
   await ssh()
   await target.locator('[data-transfer]').click()

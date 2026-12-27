@@ -178,6 +178,25 @@ let browser,server
  // setInputFiles peut agir sur le champ masqué avant la fin de la lecture des réglages.
  await admin.locator('[data-branding-form]').waitFor({state:'visible'})
  const logo=admin.locator('[data-branding-form] input[name=logo]')
+ const favicon=p=>p.locator('head link[rel=icon][type="image/png"]').evaluate(async link=>{
+  const image=new Image()
+  image.src=link.href
+  await image.decode()
+  const c=document.createElement('canvas')
+  c.width=64;c.height=64
+  const ctx=c.getContext('2d')
+  ctx.drawImage(image,0,0,64,64)
+  return {href:link.href,w:image.naturalWidth,h:image.naturalHeight,
+   alpha:[2,18,32].map(x=>ctx.getImageData(x,32,1,1).data[3]),top:ctx.getImageData(32,2,1,1).data[3]}
+ })
+ const original=await favicon(admin)
+ assert.match(original.href,/\/assets\/brand\/copro\.png\?v=[0-9a-f]{16}$/)
+ assert.equal(original.w,original.h)
+ const saveLogo=async()=>{
+  await Promise.all([admin.waitForNavigation(),admin.locator('[data-branding-form] button[type=submit]').click()])
+  await admin.locator('[data-branding-form]').waitFor({state:'visible'})
+  return favicon(admin)
+ }
  const sample=await admin.evaluate(()=>{
   const c=document.createElement('canvas')
   c.width=512;c.height=256
@@ -203,12 +222,30 @@ let browser,server
  }
  await logo.setInputFiles({name:'logo.png',mimeType:'image/png',buffer:Buffer.from(sample,'base64')})
  await checkLogo(admin,'.brand-sample img')
- await Promise.all([admin.waitForNavigation(),admin.locator('[data-branding-form] button[type=submit]').click()])
+ const custom=await saveLogo()
+ assert.match(custom.href,/^data:image\/png;base64,/)
+ assert.deepEqual([custom.w,custom.h,custom.alpha[0],custom.alpha[2]],[64,64,0,255])
+ assert(Math.abs(custom.alpha[1]-128)<=2)
  for(const selector of ['.brand-sample img','.brand img','.mobile-logo','.print-brand img'])await checkLogo(admin,selector)
  const login=await browser.newPage()
  await login.goto(url)
  await checkLogo(login,'.brand img')
+ assert.deepEqual(await favicon(login),custom)
  await login.close()
+ await agent.reload()
+ assert.deepEqual(await favicon(agent),custom)
+ const replacement=await admin.evaluate(()=>{
+  const c=document.createElement('canvas')
+  c.width=200;c.height=100
+  return c.toDataURL('image/jpeg').split(',')[1]
+ })
+ await logo.setInputFiles({name:'logo.jpg',mimeType:'image/jpeg',buffer:Buffer.from(replacement,'base64')})
+ const replaced=await saveLogo()
+ assert.notEqual(replaced.href,custom.href)
+ assert.deepEqual([replaced.w,replaced.h,replaced.top,replaced.alpha[0]],[64,64,0,255])
+ await admin.locator('[data-brand-remove]').click()
+ assert.deepEqual(await saveLogo(),original)
+ console.log('Favicon · logo par défaut, PNG transparent, connexion, syndic, remplacement JPEG et retrait vérifiés')
  await admin.locator('[data-admin-section=system]').click()
  const updates=admin.locator('[data-release-info]')
  await updates.locator('.release-guide summary').click()

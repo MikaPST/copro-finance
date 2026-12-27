@@ -4,12 +4,13 @@ namespace CoproFinance;
 
 final class Collaboration {
     /** Aucun montant, nom de fournisseur ou détail de la tâche dans le courriel. */
-    public static function reminder(): array {
-        $brand=Branding::current();
-        return [
-            'subject'=>str_replace(["\r","\n"],' ',$brand['name']).' · rappel',
-            'body'=>$brand['residence']."\n\nUn rappel est disponible dans votre espace authentifié.",
-        ];
+    public static function reminder(string $portal): array {
+        return MailTemplate::render(
+            topic:'Rappel',section:Branding::current()['residence'],title:'Un rappel vous attend',
+            copy:'Connectez-vous au portail pour consulter vos notifications et les échéances à venir.',
+            note:'Pour choisir les rappels que vous recevez, ouvrez vos préférences de notification dans le portail.',
+            link:rtrim($portal,'/').'/',action:'Ouvrir le portail'
+        );
     }
 
     /** Seuls ces trois types prédéfinis peuvent déclencher une alerte. */

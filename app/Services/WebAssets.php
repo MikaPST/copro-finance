@@ -14,6 +14,11 @@ final class WebAssets {
         return '/assets/'.$file.self::suffix();
     }
 
+    public static function favicon(): string {
+        $href=Branding::favicon()??self::url('brand/copro.png');
+        return '<link rel="icon" type="image/png" href="'.htmlspecialchars($href,ENT_QUOTES|ENT_SUBSTITUTE,'UTF-8').'">'."\n";
+    }
+
     public static function styles(string ...$names): string {
         $tags=[];
         foreach ($names as $name) {

@@ -157,7 +157,7 @@ export function brandingCard(){
  queueMicrotask(setupBranding)
  return `<article data-branding aria-labelledby="branding-title">
   <h2 id="branding-title">Identité visuelle</h2>
-  <p>Personnalisez le portail et la page de connexion pour tous les membres de la résidence.</p>
+  <p>Le logo apparaît sur le portail, sur la page de connexion et dans l’onglet du navigateur. Les e-mails reprennent le nom et les couleurs de l’application.</p>
   <form data-branding-form hidden>
    <fieldset class="brand-editor" aria-label="Identité du portail">
     <div class="brand-fields">

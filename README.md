@@ -82,7 +82,7 @@ Pour une **première installation**, les commandes ci-dessous choisissent la der
 
 **SQLite suffit pour les deux installations** sur un serveur unique avec disque local. **MariaDB est facultative** et convient aux saisies simultanées fréquentes. [Comparer les deux modes de stockage](docs/stockage.md)
 
-> **WordPress en 1.5.0** · Le compte qui crée puis confirme une nouvelle liaison avec Connect 1.6.0 devient administrateur principal. Les autres administrateurs WordPress sont sans accès par défaut. Sur une installation existante, [désignez le titulaire depuis le portail](docs/wiki/acces.md#administrateur-principal).
+> **Accès WordPress** · Le compte qui crée puis confirme une nouvelle liaison avec Connect 1.6.0 devient administrateur principal. Les autres administrateurs WordPress sont sans accès par défaut. Une fois [le titulaire désigné](docs/wiki/acces.md#administrateur-principal), il peut [attribuer un profil individuel](docs/wiki/acces.md#attribuer-un-profil-individuel) comme Conseil syndical directement dans le portail. La délégation d’administration reste protégée par une preuve d’hébergement.
 
 > **Déjà en 1.3.x ?** Le carnet nécessite la migration 021. Sauvegardez vos données et suivez la [mise à niveau du portail](docs/wiki/maintenance.md#mettre-à-jour-une-installation) ou la [procédure Docker](docs/docker.md#mise-à-jour-de-limage). Avec WordPress, remplacez l’extension en place par Connect 1.6.0 en la gardant active.
 
@@ -158,7 +158,9 @@ Avec Docker, suivez le [guide de mise à jour de l’image](docs/docker.md#mise-
 
 **Aucune tâche planifiée à configurer.** Sur une installation classique issue du ZIP, seuls les administrateurs voient la version proposée et peuvent l’installer. Un correctif s’installe en un clic. Le passage à une série plus récente de la même version majeure demande une confirmation. PHP doit pouvoir écrire dans le dossier du logiciel et le stockage privé.
 
-La première visite d’un membre connecté, y compris un copropriétaire ou le syndic, déclenche la recherche de la dernière version stable sur GitHub. Le serveur conserve le résultat **24 h pour toute l’installation**. En cas d’échec, il attend 15 minutes avant qu’une nouvelle visite puisse relancer la recherche.
+**Recherche automatique.** La première visite d’un membre connecté, y compris un copropriétaire ou le syndic, déclenche la recherche de la dernière version stable sur GitHub. Le serveur partage le résultat pendant 24 h. En cas d’échec, la prochaine visite peut relancer la recherche après 15 minutes.
+
+**Recherche manuelle.** Dans **Administration → Maintenance**, chaque clic sur **Vérifier maintenant** interroge GitHub. Vous pouvez recommencer dès la fin de la requête, même si le contrôle automatique vient de passer. La vérification seule ne lance aucune installation.
 
 1. Une notification signale la nouvelle version aux administrateurs. Ouvrez **Administration → Maintenance → Mises à jour**. Pour relancer la recherche manuellement, choisissez **Vérifier maintenant**.
 2. Lisez les notes et cliquez sur **Mettre à jour vers…**. Pour un changement de série, vérifiez les deux versions et confirmez. **Gardez l’onglet ouvert jusqu’à la fin.** La barre de progression indique les étapes. Le portail crée et vérifie une sauvegarde des exercices et des pièces avant de remplacer les fichiers. Si la sauvegarde échoue, les fichiers restent en place.
@@ -170,7 +172,7 @@ Si vous fermez l’onglet pendant la préparation, revenez dans **Mises à jour*
 
 **Tester le SMTP.** Ouvrez **Administration → Services connectés → Configurer le SMTP**, saisissez une **Adresse de test** puis cliquez sur **Envoyer un e-mail de test**. PHPMailer est inclus. L’essai utilise les champs affichés, même si les notifications sont désactivées. Vérifiez la réception, puis cliquez sur **Enregistrer** pour conserver vos réglages. [Guide SMTP](docs/exploitation.md#messagerie-smtp)
 
-**Passage à la 1.5.3.** Depuis une version 1.5.x antérieure, ouvrez **Administration → Maintenance**, puis choisissez **Vérifier maintenant** et **Mettre à jour vers 1.5.3**. Si l’ancien écran masque encore le bouton, rechargez la page avec **Ctrl + F5** avant de lancer la mise à jour. Une fois l’installation terminée, cliquez sur **Actualiser le portail**. La pastille verte **À jour** confirme que vous utilisez la dernière version stable vérifiée.
+**Passage à la 1.5.4.** Depuis une version 1.5.x antérieure, ouvrez **Administration → Maintenance**, puis choisissez **Vérifier maintenant** et **Mettre à jour vers 1.5.4**. Si l’ancien écran masque encore le bouton, rechargez la page avec **Ctrl + F5** avant de lancer la mise à jour. Une fois l’installation terminée, cliquez sur **Actualiser le portail**. La pastille verte **À jour** confirme que vous utilisez la dernière version stable vérifiée. Le nouveau suivi détaillé sera visible lors de la mise à jour suivante.
 
 Depuis la 1.4.x, utilisez une dernière fois la [commande de secours](docs/wiki/maintenance.md#commande-de-secours) après sauvegarde. Les migrations de base de données et les changements de version majeure restent manuels.
 
@@ -380,7 +382,9 @@ Les deux options écoutent uniquement sur l’hôte Docker. Pour un serveur dist
 | Copropriétaire | Consulter la publication et les documents autorisés en lecture seule, gérer sa propre fiche de contact. |
 | Syndic | Répondre aux questions, consulter les fiches du cabinet, des prestataires et des personnes qui partagent leurs coordonnées avec le syndic. |
 
-La résidence peut personnaliser le nom, le logo et les couleurs. Vous utilisez déjà WordPress ? L’[extension facultative Copro Finance Connect](https://github.com/MikaPST/copro-finance/releases/latest/download/copro-finance-connect.zip) permet de [relier les comptes au portail](docs/wiki/acces.md) via OpenID Connect.
+Dans **Administration → Résidence → Identité visuelle**, choisissez le nom, le logo et la palette du portail. Le logo devient aussi l’icône de l’onglet du navigateur. Les [e-mails du portail](docs/exploitation.md#messagerie-smtp) reprennent le nom et les couleurs enregistrés.
+
+Vous utilisez déjà WordPress ? L’[extension facultative Copro Finance Connect](https://github.com/MikaPST/copro-finance/releases/latest/download/copro-finance-connect.zip) permet de [relier les comptes au portail](docs/wiki/acces.md) via OpenID Connect.
 
 <details>
 <summary>Découvrir le carnet de contacts</summary>
@@ -407,6 +411,6 @@ Un assistant autorisé à lire un PDF peut en recevoir **l’intégralité**. S�
 - **Conseil syndical** · [Premiers pas](docs/wiki/demarrer.md) · [Import et publication](docs/wiki/import-et-publication.md) · [Questions fréquentes](docs/wiki/questions.md)
 - **Administration** · [Exploitation et sauvegardes](docs/exploitation.md) · [Sécurité](docs/securite.md) · [Modèles d’import](docs/import-annuel.md)
 - **Développement** · [Contribuer](CONTRIBUTING.md) · [API](docs/api.md) · [Modèle de données](docs/modele.md) · [Signaler un problème de sécurité](SECURITY.md)
-- **Vie du projet** · [Notes de la version 1.5.3](docs/releases/1.5.3.md) · [Tests et distributions](https://github.com/MikaPST/copro-finance/actions/workflows/distributions.yml) · [Signaler une anomalie avec un exemple fictif](https://github.com/MikaPST/copro-finance/issues)
+- **Vie du projet** · [Notes de la version 1.5.4](docs/releases/1.5.4.md) · [Tests et distributions](https://github.com/MikaPST/copro-finance/actions/workflows/distributions.yml) · [Signaler une anomalie avec un exemple fictif](https://github.com/MikaPST/copro-finance/issues)
 
 Le portail est sous [GNU AGPL version 3](LICENSE). L’extension WordPress est sous [GNU GPL version 2 ou ultérieure](wordpress-integration/copro-finance-connect/LICENSE.txt). Consultez les [crédits et licences des composants](NOTICE.md).

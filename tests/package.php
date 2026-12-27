@@ -28,7 +28,8 @@ $extra=['Dockerfile','.dockerignore','compose.yaml','compose.mariadb.yaml','comp
 if (array_intersect($classic,$extra) || array_diff(['app/update.lock','app/update.json','bin/update.php','app/Services/ReleaseInstaller.php',
     'app/ThirdParty/PHPMailer/Exception.php','app/ThirdParty/PHPMailer/SMTP.php','app/ThirdParty/PHPMailer/PHPMailer.php',
     'app/ThirdParty/PHPMailer/LICENSE.txt',
-    'app/Services/Updates.php','app/Services/UpdateMail.php','wordpress-integration/copro-finance-connect/includes/Updates.php'],$classic))
+    'app/Services/Updates.php','app/Services/UpdateMail.php','app/Services/MailTemplate.php',
+    'wordpress-integration/copro-finance-connect/includes/Updates.php'],$classic))
     throw new RuntimeException('Contenu du ZIP classique incorrect');
 foreach ([...$templates,'docs/import-annuel.md','bin/annual-import.php','bin/import_annuel.py','app/Services/AnnualImport.php',
           'public/assets/meeting.css','public/assets/meeting.js',

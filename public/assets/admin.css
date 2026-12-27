@@ -132,6 +132,24 @@
 .release-result progress::-webkit-progress-bar{background:var(--card)}
 .release-result progress::-webkit-progress-value{background:var(--control-pine);border-radius:10px}
 .release-result progress::-moz-progress-bar{background:var(--control-pine)}
+@media (prefers-reduced-motion:no-preference){
+ .release-result progress::-webkit-progress-value{transition:width .25s ease}
+ .release-result progress::-moz-progress-bar{transition:width .25s ease}
+}
+.release-caption,.release-detail{display:flex;align-items:baseline;justify-content:space-between;gap:6px 12px;flex-wrap:wrap;font-variant-numeric:tabular-nums}
+.release-caption strong{font-size:18px;white-space:nowrap}
+.release-detail{margin-top:8px;font-size:13px}
+.release-card .release-phases{margin:0}
+.release-result>.admin-icon{align-self:flex-start}
+.release-result [data-release-wait][hidden]{display:none}
+.release-phases summary{font-weight:650;cursor:pointer}
+.release-phases ol{list-style:none;padding:0;margin:8px 0}
+.release-phases li{display:flex;align-items:baseline;gap:8px;padding:3px 0}
+.release-phases li::before{content:'○';width:1em;text-align:center;flex:none}
+.release-phases li.is-done::before{content:'✓'}
+.release-phases li[aria-current]{font-weight:750}
+.release-phases li[aria-current]::before{content:'●'}
+.release-result [data-release-wait]:not([hidden]){background:var(--control-warm);color:var(--control-warm-text);border-radius:8px;padding:8px 10px}
 .release-card [data-release-info]{min-width:0}
 .release-card .admin-line label{display:flex;flex-direction:row;align-items:center;gap:10px;font-weight:650}
 .release-card input[type=checkbox]{flex-shrink:0}

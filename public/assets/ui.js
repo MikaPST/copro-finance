@@ -107,8 +107,30 @@ export const canEdit=()=>state.data.user.edit && state.data.view?.exercise.state
 export function url(action,params={}) {
  return '?'+new URLSearchParams({v:'1',action,exercise:state.id,...params})
 }
-export async function api(action,p=null,file=null,params={}) {
+// Les lignes intermédiaires ne valident jamais l’étape. Une coupure impose une relecture du statut.
+async function updateStream(res,onProgress){
+ const reader=res.body.getReader(),decoder=new TextDecoder()
+ let buffer=''
+ try{
+  for(;;){
+   const {value,done}=await reader.read()
+   buffer+=decoder.decode(value,{stream:!done})
+   const lines=buffer.split('\n')
+   buffer=done?'':lines.pop()
+   for(const line of lines){
+    if(!line.trim())continue
+    const event=JSON.parse(line)
+    if(event.result)return event.result
+    if(event.error)throw new Error(event.error)
+    onProgress(event.phase,event.percent)
+   }
+   if(done)throw new Error('Suivi de la mise à jour interrompu.')
+  }
+ }finally{reader.releaseLock()}
+}
+export async function api(action,p=null,file=null,params={},onProgress=null) {
  const options={cache:'no-store',credentials:'same-origin',redirect:'error',headers:{}}
+ if(action==='updatesStep'&&onProgress&&typeof ReadableStream!=='undefined')options.headers.Accept='application/x-ndjson'
  if(p!==null){
   options.method='POST';options.headers['X-Finance-Nonce']=state.data.nonce
   if(file){
@@ -120,6 +142,7 @@ export async function api(action,p=null,file=null,params={}) {
   if(action==='documentReview'&&options.body.length<60000)options.keepalive=true
  }
  const res=await fetch(url(action,params),options)
+ if(res.ok&&onProgress&&res.headers.get('content-type')?.startsWith('application/x-ndjson'))return updateStream(res,onProgress)
  if(res.ok && ['export','transferExport','wordpressPlugin'].includes(action))return res.blob()
  const data=await res.json()
  if(!res.ok){

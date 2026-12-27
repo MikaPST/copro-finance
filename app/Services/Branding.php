@@ -48,13 +48,31 @@ final class Branding {
             max($size[0],$size[1])<=512,'Format de logo invalide ou dimensions supérieures à 512 px.');
         $source=@imagecreatefromstring($data);
         ensure((bool)$source,'Logo illisible.');
-        $scale=min(1,256/max($size[0],$size[1]));
-        $w=max(1,(int)round($size[0]*$scale));
-        $h=max(1,(int)round($size[1]*$scale));
-        $img=imagecreatetruecolor($w,$h);
+        return self::resize($source,256);
+    }
+
+    /** Le logo déjà enregistré reste la seule source, y compris sur les anciennes installations. */
+    public static function favicon(): ?string {
+        $logo=self::$brand['logo'];
+        if ($logo==='') return null;
+        $data=base64_decode(substr($logo,strlen('data:image/png;base64,')),true);
+        $size=$data?@getimagesizefromstring($data):false;
+        if (!$size || $size[2]!==IMAGETYPE_PNG || min($size[0],$size[1])<1 || max($size[0],$size[1])>256) return null;
+        if (!extension_loaded('gd')) return $logo;
+        $source=@imagecreatefromstring($data);
+        return $source?self::resize($source,64,true):null;
+    }
+
+    private static function resize(\GdImage $source,int $limit,bool $square=false): string {
+        $scale=min(1,$limit/max(imagesx($source),imagesy($source)));
+        $w=max(1,(int)round(imagesx($source)*$scale));
+        $h=max(1,(int)round(imagesy($source)*$scale));
+        $edge=max($w,$h);
+        $img=imagecreatetruecolor($square?$edge:$w,$square?$edge:$h);
         imagealphablending($img,false);
         imagesavealpha($img,true);
-        imagecopyresampled($img,$source,0,0,0,0,$w,$h,$size[0],$size[1]);
+        if ($square) imagefill($img,0,0,imagecolorallocatealpha($img,0,0,0,127));
+        imagecopyresampled($img,$source,intdiv(imagesx($img)-$w,2),intdiv(imagesy($img)-$h,2),0,0,$w,$h,imagesx($source),imagesy($source));
         ob_start();
         try {ensure(imagepng($img,null,7),'Conversion du logo impossible.');$png=ob_get_contents();}
         finally {ob_end_clean();}

@@ -28,18 +28,24 @@ Avec Copro Finance 1.5.0 et Connect 1.6.0 ou ultérieurs, chaque liaison WordPre
 3. Confirmez avec le code de l’hébergement. Cette étape retire l’accès au portail aux autres administrateurs WordPress. Elle laisse leurs rôles WordPress inchangés.
 4. Laissez **Aucun accès** dans **Accès par défaut au portail** si vous souhaitez rester seul. Vous pouvez activer la notification envoyée par la messagerie de WordPress lorsqu’un administrateur y est ajouté.
 
+### Attribuer un profil individuel
+
+En tant qu’administrateur principal, ouvrez **Accès WordPress → Comptes** et filtrez sur **Administrateur**. Choisissez **Conseil syndical**, **Copropriétaire**, **Syndic** ou **Aucun accès** en face du compte concerné. Cliquez sur **Modifier le profil**, relisez le changement puis cliquez sur **Confirmer le profil**. Tout se fait dans le portail, sans fichier ni accès SSH.
+
+Ce choix individuel prime sur la règle générale. Le compte conserve son rôle WordPress. Ses sessions du portail sont fermées et ses accès MCP révoqués. Il devra se reconnecter pour utiliser son nouveau profil.
+
 ### Confirmer avec l’hébergement
 
-Pour les changements concernant les administrateurs, l’aperçu reste valable cinq minutes. Le code est à usage unique et valable dix minutes. Utilisez l’une des deux méthodes suivantes.
+Cette vérification reste nécessaire pour désigner le titulaire d’une ancienne liaison, déléguer ou transférer l’administration, modifier les réglages généraux des administrateurs ou revenir au profil par défaut ou aux rôles WordPress. L’aperçu reste valable cinq minutes. Le code est à usage unique et valable dix minutes.
 
 - **Avec SSH** · Depuis le dossier privé de l’application, lancez `php bin/owner.php`. Avec Docker, lancez `docker compose exec web php bin/owner.php`. Saisissez le code dans la fenêtre du portail, puis confirmez.
-- **Avec le gestionnaire de fichiers** · Cliquez sur **Générer et télécharger administrator.key** dans le portail. Déposez le fichier sous ce nom exact à côté de `local.php`, hors du dossier public. Revenez confirmer dans le portail. Effacez le fichier de vos téléchargements. Le serveur retire sa copie après utilisation.
+- **Avec le gestionnaire de fichiers** · Cliquez sur **Générer et télécharger administrator.key**. Dans une installation classique, ouvrez le dossier privé du portail puis **`config/`**. Après une installation par la commande Linux, affichez les dossiers cachés pour trouver `.copro-finance-…/config/`. Déposez `administrator.key` directement à côté de `local.php`, sans le renommer. Si l’emplacement de la configuration a été personnalisé, utilisez le dossier privé qui contient le fichier de configuration actif. Cochez la case dans le portail et confirmez. Vous n’avez aucun code à saisir. Effacez ensuite la copie téléchargée. Le serveur retire sa copie après utilisation.
 
 Conservez ce code sur votre appareil. Ne l’envoyez jamais par messagerie et ne le déposez jamais dans un dépôt de code.
 
 ### Autoriser une personne ou passer le relais
 
-Dans **Comptes**, choisissez le profil d’un administrateur WordPress. Vous pouvez lui donner accès comme copropriétaire, membre du conseil, syndic ou administrateur secondaire, ou lui refuser l’accès. Un choix individuel prime sur la règle générale. Un administrateur secondaire peut gérer les exercices et les comptes ordinaires. Seul le titulaire peut changer les droits des administrateurs et transmettre sa responsabilité.
+Un administrateur secondaire peut gérer les exercices et les comptes ordinaires. Seul le titulaire peut changer les droits des administrateurs et transmettre sa responsabilité.
 
 Pour passer le relais, attribuez d’abord explicitement le profil administrateur à la personne. Sélectionnez ensuite **Transférer la responsabilité**, vérifiez son identité et confirmez. Votre accès au portail prend fin. Le nouveau titulaire peut ensuite vous attribuer un autre profil.
 

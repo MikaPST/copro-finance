@@ -188,7 +188,8 @@
 .wp-proof small{display:block;font-size:12px;margin-top:8px}
 .wp-proof-field button{min-width:90px}
 .wp-proof input:not([type=checkbox]),.wp-proof code{font:13px/1.5 ui-monospace,Consolas,monospace}
-.wp-proof code{padding:3px 6px;background:var(--card);color:var(--action);border-radius:5px}
+.wp-proof code{padding:3px 6px;background:var(--card);color:var(--action);border-radius:5px;overflow-wrap:anywhere}
+.wp-proof [data-deposited]{margin-block:8px}
 .wp-proof [data-proof-field]>label{margin-bottom:5px}
 .wp-sensitive>h3:focus{outline:none}
 .wp-list div>small:last-child,.wp-member b+.accounts-state{display:block;width:fit-content;margin-top:3px}

@@ -307,7 +307,7 @@ async function smtpSettings(){
    <p class="smtp-hint" role="status" hidden></p>
    <label>Mot de passe SMTP<input name="password" type="password" maxlength="512" autocomplete="new-password" placeholder="${prefs.hasPassword?'Mot de passe enregistré':''}"></label>
    <label>Adresse d’expédition<input name="fromEmail" type="email" value="${esc(prefs.fromEmail)}" maxlength="254"></label>
-   <label>Nom d’expédition<input name="fromName" value="${esc(prefs.fromName)}" maxlength="100"></label>
+   <label>Nom d’expédition<input name="fromName" value="${esc(prefs.fromName)}" placeholder="${esc(document.documentElement.dataset.appName)}" maxlength="100"><small>Vide, ce champ reprend le nom du portail.</small></label>
   </div>
   ${prefs.hasPassword?'<label class="transfer-year smtp-toggle"><input name="removePassword" type="checkbox"> Effacer le mot de passe enregistré</label>':''}
   <section class="smtp-test" aria-labelledby="smtp-test-title">

@@ -51,3 +51,32 @@ $disabled=array_replace($smtpForm,['enabled'=>false,'password'=>'','removePasswo
 $smtpStore->tx(fn()=>Smtp::save($smtpAdmin,$disabled));
 ok(!Smtp::settings($smtpStore)['hasPassword'] && !Smtp::configure($smtpStore,true,static fn()=>throw new \RuntimeException('Activation inattendue')),
     'effacement du mot de passe et désactivation des courriels');
+
+// Identité fictive, relue depuis le stockage comme dans une requête ou la tâche de rappels.
+$mailBrand=['name'=>'Jardins & Lumière','residence'=>'Résidence témoin','rev'=>1,'logo'=>''];
+$mailEvent=['from'=>'1.5.1','to'=>'1.5.2','at'=>'2026-07-14T08:03:00Z'];
+foreach (['foret','ocean','lavande','terracotta','ardoise'] as $palette) {
+    file_put_contents($smtpRoot.'/branding.json',encode($mailBrand+['theme'=>$palette]));
+    Branding::load($smtpRoot);
+    $colors=Branding::current();
+    $messages=[
+        'Test SMTP'=>MailTemplate::test(),
+        'Rappel'=>Collaboration::reminder('https://portail.example.test'),
+        'Version disponible'=>UpdateMail::message('https://portail.example.test','available',$mailEvent),
+        'Installation'=>UpdateMail::message('https://portail.example.test','installed',$mailEvent),
+    ];
+    foreach ($messages as $kind=>$parts) {
+        ok(str_starts_with($parts['subject'],$mailBrand['name'].' · ')
+            && str_contains($parts['text'],$mailBrand['name']) && str_contains($parts['html'],'Jardins &amp; Lumière')
+            && !str_contains(implode(' ',$parts),'Copro Finance') && !str_contains($parts['html'],'src=')
+            && str_contains($parts['html'],$colors['primary']) && str_contains($parts['html'],$colors['secondary'])
+            && str_contains($parts['html'],$colors['accent'])
+            && substr_count($parts['html'],'href=')===($kind==='Test SMTP'?0:1),
+            "Nom, couleurs et liens du message · $palette · $kind");
+    }
+}
+rejects(422,fn()=>Collaboration::reminder('javascript:alert(1)'),'Pas de lien de rappel externe au format inattendu');
+file_put_contents($smtpRoot.'/branding.json',encode(['name'=>"Nom\r\nBcc: autre@example.test"]+$mailBrand+['theme'=>'ocean']));
+Branding::load($smtpRoot);
+ok(MailTemplate::test()['subject']==='Copro Finance · Test SMTP','Nom par défaut si une identité invalide tente d’ajouter un en-tête');
+Branding::load($root);

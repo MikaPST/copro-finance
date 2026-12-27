@@ -7,7 +7,7 @@ final class Smtp {
         $row=$s->one('SELECT config,secret,rev FROM smtp_settings WHERE id=1');
         return $row?decode($row['config'])+['hasPassword'=>$row['secret']!==null,'rev'=>$row['rev']]:
             ['enabled'=>false,'host'=>'','port'=>587,'security'=>'starttls','username'=>'',
-             'fromEmail'=>'','fromName'=>Branding::current()['name'],'hasPassword'=>false,'rev'=>0];
+             'fromEmail'=>'','fromName'=>'','hasPassword'=>false,'rev'=>0];
     }
 
     public static function loadMailer(array $cfg): void {
@@ -107,13 +107,21 @@ final class Smtp {
             $mailer->SMTPSecure=$config['security']==='smtps'?'ssl':'tls';
             $mailer->SMTPAutoTLS=false;
             $mailer->SMTPDebug=0;
-            $mailer->XMailer='Copro Finance';
+            $mailer->XMailer=false;
             $mailer->SMTPOptions=[];
             $mailer->SMTPAuth=$config['username']!=='';
             $mailer->Username=$config['username'];
             $mailer->Password=$password;
-            $mailer->setFrom($config['fromEmail'],$config['fromName']);
+            $mailer->setFrom($config['fromEmail'],$config['fromName']!==''?$config['fromName']:Branding::current()['name']);
         };
+    }
+
+    public static function message(object $mailer,array $parts): void {
+        $mailer->CharSet='UTF-8';
+        $mailer->isHTML(true);
+        $mailer->Subject=$parts['subject'];
+        $mailer->Body=$parts['html'];
+        $mailer->AltBody=$parts['text'];
     }
 
     /** Essai ponctuel. Aucun réglage ni destinataire n’est enregistré. */
@@ -137,19 +145,10 @@ final class Smtp {
             self::loadMailer($cfg);
             $mail=new \PHPMailer\PHPMailer\PHPMailer(true);
             $setup($mail);
-            $mail->CharSet='UTF-8';
             $mail->Timeout=8;
             $mail->getSMTPInstance()->Timelimit=12;
             $mail->addAddress($recipient);
-            $mail->isHTML(true);
-            $mail->Subject='Copro Finance · Test SMTP';
-            $body='Vous avez reçu ce message parce qu’un administrateur a testé l’envoi d’e-mails depuis Copro Finance.';
-            $note='Cet essai ne modifie ni les réglages ni vos abonnements aux notifications.';
-            $mail->AltBody="Test SMTP réussi\n\n$body\n\n$note";
-            $mail->Body='<div lang="fr" style="background:#edf5f1;padding:24px;font:16px/1.5 Arial,sans-serif;color:#153b34">'
-                .'<div style="max-width:540px;margin:auto;background:#fff;border-radius:12px;padding:24px">'
-                .'<strong style="color:#146655">Copro Finance</strong><h1 style="font-size:23px">Test SMTP réussi</h1>'
-                .'<p>'.$body.'</p><p style="font-size:14px;color:#526960">'.$note.'</p></div></div>';
+            self::message($mail,MailTemplate::test());
             $sent=$mail->send();
         } catch (\Throwable) {$sent=false;}
         ensure($sent,'Envoi impossible. Vérifiez le serveur, le port, le chiffrement, les identifiants et les adresses SMTP.',502);

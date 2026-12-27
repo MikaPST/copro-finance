@@ -135,9 +135,16 @@ function relay(socket){
  await open()
  assert.equal(await email.inputValue(),'')
  assert.equal(await field('password').inputValue(),'')
+ fs.writeFileSync(path.join(isolated,'branding.json'),JSON.stringify({
+  name:'Horizon Finance',residence:'Les Jardins',theme:'ocean',rev:1,logo:''
+ }))
  await email.fill(recipient)
  await attempt(200)
  assert.equal(received.length,2)
+ assert(received[0].body.includes('Copro Finance')&&received[0].body.includes('#103F36'))
+ assert.match(received[1].body,/^From: Horizon Finance <smtp@example\.test>$/m)
+ assert(received[1].body.includes('#123951')&&received[1].body.includes('Horizon Finance'))
+ assert(!received[1].body.includes('Copro Finance'))
  for(const message of received){
   assert.equal(message.to,'RCPT TO:<'+recipient+'>')
   assert.match(message.body,/multipart\/alternative/i)

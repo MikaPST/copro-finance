@@ -112,7 +112,7 @@ function setupUpdates(root){
   return d.latest===d.current?'current':'newer'
  }
  const project='https://github.com/MikaPST/copro-finance'
- const when=t=>new Date(t).toLocaleString('fr-FR',{dateStyle:'short',timeStyle:'short'})
+ const when=(t,timeStyle='short')=>new Date(t).toLocaleString('fr-FR',{dateStyle:'short',timeStyle})
  const last={installed:'Version installée',current:'Portail à jour',manual:'Intervention requise',failed:'Échec de la tentative',interrupted:'Installation interrompue'}
  const steps={
   queued:'En attente du prochain passage de la tâche. Vous pouvez fermer cet onglet.',
@@ -125,7 +125,22 @@ function setupUpdates(root){
  const webSteps={
   queued:'Récupération de la version actuelle pour le retour arrière…',
   sourceReady:'Téléchargement et vérification de la nouvelle version…',
-  packagesReady:'Contrôle des fichiers, sauvegarde puis installation…'
+  packagesReady:'Les deux archives sont prêtes. Démarrage des contrôles…'
+ }
+ // Jalons réels. Seuls les téléchargements et la compression avancent entre deux jalons.
+ const phases=['Préparer le retour arrière','Télécharger la nouvelle version','Contrôler la compatibilité','Sauvegarder et vérifier les données','Installer et contrôler le portail']
+ const milestones={
+  queued:[0,0,20],sourceReady:[1,20,20],packagesReady:[2,40],
+  workerChecking:[0,1],
+  checking:[2,42,0,'Contrôle des archives et de la compatibilité…'],
+  preparing:[2,48,0,'Vérification des fichiers du portail…'],
+  backup:[3,55,0,'Sauvegarde de la base de données…'],
+  attachments:[3,62,0,'Contrôle des justificatifs à sauvegarder…'],
+  compressing:[3,68,10,'Compression de la sauvegarde…'],
+  verifyingBackup:[3,78,0,'Vérification de la sauvegarde…'],
+  replacing:[4,85,0,'Installation des nouveaux fichiers…'],
+  verifyingInstall:[4,95,0,'Contrôle du portail installé…'],
+  installed:[5,100]
  }
  const results={
   installed:'Mise à jour terminée. Actualisez le portail pour charger les nouveaux fichiers.',
@@ -144,6 +159,45 @@ function setupUpdates(root){
  }
  let loaded=false,busy=false,timer,deadline=0,active=false,paused=false,initialVersion
  const canAdvance=job=>job?.mode==='web'&&Object.hasOwn(webSteps,job.status)
+ let clock,lastSignal,started,trackedJob
+ function signal(phase,percent=0){
+  if(!Object.hasOwn(milestones,phase))return
+  const bar=info.querySelector('progress')
+  if(!bar)return
+  const [index,base,span=0,message]=milestones[phase]
+  lastSignal=performance.now()
+  info.querySelector('[data-release-wait]').hidden=true
+  bar.value=Math.max(bar.value,base+Math.floor(span*Math.max(0,Math.min(100,percent))/100))
+  info.querySelector('[data-release-percent]').textContent=bar.value+' %'
+  const stage=info.querySelector('[data-release-stage]')
+  if(message&&stage.textContent!==message)stage.textContent=message
+  info.querySelectorAll('.release-phases li').forEach((el,i)=>{
+   el.classList.toggle('is-done',i<index)
+   if(i===index)el.setAttribute('aria-current','step')
+   else el.removeAttribute('aria-current')
+  })
+ }
+ function watch(job){
+  clearInterval(clock)
+  const bar=info.querySelector('progress')
+  if(!bar)return
+  if(trackedJob!==job.id){
+   trackedJob=job.id
+   started=performance.now()-Math.max(0,Date.now()-Date.parse(job.created))
+  }
+  // La tâche démarre avec « checking » avant de télécharger les deux archives.
+  signal(job.mode==='worker'&&job.status==='checking'?'workerChecking':job.status)
+  if(!active||paused)return
+  const elapsed=info.querySelector('[data-release-elapsed]'),wait=info.querySelector('[data-release-wait]')
+  const tick=()=>{
+   if(!bar.isConnected){clearInterval(clock);return}
+   const now=performance.now(),seconds=Math.floor((now-started)/1000),silence=Math.floor((now-lastSignal)/1000)
+   elapsed.textContent=`Temps écoulé · ${Math.floor(seconds/60)} min ${String(seconds%60).padStart(2,'0')} s`
+   wait.hidden=silence<30
+  }
+  tick()
+  clock=setInterval(tick,1000)
+ }
  function progress(d){
   const job=d.job
   if(!job)return ''
@@ -152,13 +206,21 @@ function setupUpdates(root){
   const message=paused?'Préparation en pause. Reprenez dans les 15 minutes suivant votre demande.':
    canAdvance(job)?webSteps[job.status]:success&&!reload?'Mise à jour terminée.':
    steps[job.status]||results[job.status]||'Vérifiez le journal de maintenance.'
-  const done={queued:1,sourceReady:2,packagesReady:3,checking:1,backup:2,replacing:3,installed:4}[job.status]
+  const track=active||reload,open=info.querySelector('.release-phases')?.open
   const warning=!active&&!success&&job.status!=='cancelled'
-  return `<div class="release-result admin-flex ${warning?'is-warning':''}" data-release-result role="status">
+  return `<div class="release-result admin-flex ${warning?'is-warning':''}" data-release-result>
     <span class="admin-icon">${icon(success?'checked':active?'clock':'history')}</span>
-    <div><b>${esc(job.from)} → ${esc(job.to)}</b> · ${esc(when(job.created))}
-     ${active||reload?`<progress max="4" value="${done}" aria-label="Progression de la mise à jour"></progress>`:''}
-     <p>${esc(message)}</p>
+    <div><div class="release-caption"><span><b>${esc(job.from)} → ${esc(job.to)}</b> · ${esc(when(job.created))}</span>
+     ${track?'<strong data-release-percent></strong>':''}</div>
+     ${track?'<progress max="100" value="0" aria-label="Progression estimée de la mise à jour"></progress>':''}
+     <p data-release-stage role="status">${esc(message)}</p>
+     ${track?`<div class="release-detail">
+      <details class="release-phases" ${open?'open':''}>
+       <summary>Détail des étapes</summary>
+       <ol>${phases.map(label=>`<li>${label}</li>`).join('')}</ol>
+      </details>
+      <span aria-live="off" data-release-elapsed></span>
+     </div><small hidden role="status" data-release-wait>Aucun nouveau signal depuis au moins 30 secondes. Le serveur peut encore travailler. Gardez cet onglet ouvert sans relancer l’installation.</small>`:''}
      ${canAdvance(job)&&!paused?'<small>Gardez cet onglet ouvert jusqu’à la fin.</small>':''}
      ${job.backup?`<small>Sauvegarde privée vérifiée · <code>${esc(job.backup)}</code></small>`:''}
     </div>
@@ -273,12 +335,13 @@ function setupUpdates(root){
   const release=d.latest?`<a href="${project}/releases/tag/v${esc(d.latest)}" target="_blank" rel="noopener noreferrer">Version ${esc(d.latest)} ↗</a>`:'Non vérifiée'
   info.innerHTML=`<div class="admin-period">
     <div><h3>Version installée · ${esc(d.current)}</h3><p>${d.docker?'Image Docker':'Installation classique'}</p></div>
-    <div><h3>${release}</h3><p>${d.checked?'Vérifiée le '+esc(when(d.checked)):'Aucune vérification récente.'}</p></div>
+    <div><h3>${release}</h3><p>${d.checked?'Vérifiée le '+esc(when(d.checked,'medium')):'Aucune vérification récente.'}</p></div>
    </div>
-   ${d.classic?'<p class="release-frequency">Recherche automatique à la première visite d’un membre connecté, une fois par 24 h.</p>':''}
+   ${d.classic?'<p class="release-frequency">Recherche automatique toutes les 24 h à la première visite d’un membre connecté. « Vérifier maintenant » interroge GitHub à chaque clic.</p>':''}
    ${d.docker?`<div class="admin-line"><p>Les mises à jour se font sur l’hôte Docker. Les volumes et la configuration sont conservés.</p>
     <a href="${project}/blob/main/docs/docker.md" target="_blank" rel="noopener noreferrer">Mettre à jour l’image ↗</a></div>`:classic(d)}
    ${S.data.authMode==='wordpress_oidc'?`<div class="admin-line"><p><b>Copro Finance Connect</b> · Dès la version 1.3.0, activez les mises à jour automatiques dans WordPress → Extensions installées. Pour une version antérieure, remplacez le ZIP une première fois sans désactiver l’extension.</p></div>`:''}`
+  watch(d.job)
   const bind=(attr,fn)=>info.querySelector('['+attr+']')?.addEventListener('click',fn)
   for(const key of ['release','worker'])bind('data-'+key+'-copy',async()=>{
    const command=info.querySelector('[data-'+key+'-command]')
@@ -296,7 +359,11 @@ function setupUpdates(root){
   })
   bind('data-worker-refresh',()=>request('updates',null,'worker'))
   bind('data-release-install',e=>series(d)?confirmSeries(d,e.currentTarget):request('updatesInstall',{version:d.latest,offer:d.offer}))
-  bind('data-release-resume',()=>request('updatesStep',{id:d.job.id,step:d.job.status}))
+  bind('data-release-resume',()=>{
+   if(busy)return
+   render(d,true)
+   request('updatesStep',{id:d.job.id,step:d.job.status})
+  })
   bind('data-release-cancel',()=>request('updatesCancel',{id:d.job.id}))
   bind('data-release-reload',()=>location.reload())
   const toggle=info.querySelector('[data-release-auto]')
@@ -329,22 +396,27 @@ function setupUpdates(root){
   if(reason!=='follow')notice.textContent=action==='updatesCheck'?'Vérification sur GitHub…':''
   let delay=5000,readTimeout
   const reading=action==='updatesCheck'||(action==='updates'&&reason!=='follow')
-  if(reading)showStatus('checking')
+  if(reading){
+   showStatus('checking')
+   check.textContent=action==='updatesCheck'?'Vérification en cours…':'Lecture du statut…'
+  }
   try{
    // Limiter seulement l’attente de lecture, sans interrompre une installation ni la rejouer.
    const read=async()=>{
+    // Seule la lecture du statut peut partager la recherche automatique de connexion.
     const discovered=action==='updates'&&discovery?await discovery:null
     return discovered??api(action,payload)
    }
+   const step=body=>api('updatesStep',body,null,{},signal)
    let data=reading?await Promise.race([read(),new Promise((_,reject)=>{
     readTimeout=setTimeout(()=>reject(new Error('La vérification prend trop de temps. Réessayez avec « Vérifier maintenant ».')),30000)
-   })]):await api(action,payload)
+   })]):action==='updatesStep'?await step(payload):await api(action,payload)
    if(action==='updatesInstall'||action==='updatesStep'){
     const id=data.job?.id
     // Une étape validée par réponse. Sur perte de connexion, le suivi relit uniquement l’état.
     for(let i=0;i<3&&canAdvance(data.job)&&data.job.id===id;i++){
      render(data,true)
-     data=await api('updatesStep',{id,step:data.job.status})
+     data=await step({id,step:data.job.status})
     }
    }
    render(data)
@@ -370,6 +442,7 @@ function setupUpdates(root){
    clearTimeout(readTimeout)
    busy=false
    buttons.forEach(el=>el.disabled=false)
+   check.textContent='Vérifier maintenant'
    check.disabled=active
    const install=info.querySelector('[data-release-install]')
    if(install)install.disabled=active
@@ -380,7 +453,12 @@ function setupUpdates(root){
  root.addEventListener('smtp-saved',()=>{
   if(loaded&&!active&&!busy)request('updates')
  })
- return ()=>{if(!loaded){loaded=true;request('updates')}}
+ return visible=>{
+  if(!visible){loaded=false;return}
+  if(loaded)return
+  loaded=true
+  request('updates')
+ }
 }
 
 function diagnosticsCard(){
@@ -453,10 +531,10 @@ function setup(){
   for(const control of controls)control.setAttribute('aria-pressed',String(!query&&section===control.dataset.adminSection))
   for(const {node,index,section:id} of cards){
    node.hidden=query?!words.every(word=>index.includes(word)):id!==section
+   if(node.querySelector('[data-releases]'))loadUpdates(!node.hidden)
    if(!node.hidden){
     count++
     if(id==='system'||id==='services')loadInfo()
-    if(node.querySelector('[data-releases]'))loadUpdates()
    }
   }
   matches.hidden=!query||!count

@@ -70,11 +70,8 @@ function reminders(Store $s,array $cfg): array {
         }
         $mail=new \PHPMailer\PHPMailer\PHPMailer(true);
         $configure($mail);
-        $mail->CharSet='UTF-8';
         $mail->addAddress($email);
-        $reminder=Collaboration::reminder();
-        $mail->Subject=$reminder['subject'];
-        $mail->Body=$reminder['body'].' '.$cfg['portal'].'/';
+        Smtp::message($mail,Collaboration::reminder($cfg['portal']));
         return $mail->send();
     });
 }

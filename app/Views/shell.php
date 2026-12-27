@@ -8,6 +8,7 @@
 <?php endif; ?>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title><?= $appName ?> · <?= $residence ?></title>
+<?= \CoproFinance\WebAssets::favicon() ?>
 <?= \CoproFinance\WebAssets::styles(
     'style','finance','compare','review','exercise','patrimoine','assembly',
     'documents','actions','task-labels','task-dashboard','task-carry','task-share','meeting',

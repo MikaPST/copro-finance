@@ -407,9 +407,12 @@ function hostingProof(panel,submit){
    <button type="button" data-method="ssh" aria-pressed="false">Terminal SSH</button>
   </div>
   <div data-file>
-   <p>Déposez <b>administrator.key</b> dans le dossier privé contenant <b>local.php</b>, hors de la racine publique du site. Conservez le nom exact du fichier.</p>
+   <p>Installation classique · <code>config/administrator.key</code><br>
+    Déposez le fichier sans le renommer, à côté de <b>local.php</b>, hors du dossier public.</p>
    <button type="button" data-download>${icon('export')}<span>Générer et télécharger administrator.key</span></button>
    <p role="alert" hidden></p>
+   <div data-deposited hidden><label>J’ai déposé le fichier à côté de local.php.<input type="checkbox"></label></div>
+   <small>Aucun code à saisir. Confirmez sous 5 minutes, puis supprimez la copie téléchargée.</small>
   </div>
   <p data-ssh hidden>Depuis le dossier privé du portail, lancez <code>php bin/owner.php</code>, puis collez le code de 64 caractères.</p>
   <div data-proof-field hidden>
@@ -418,9 +421,8 @@ function hostingProof(panel,submit){
     <input id="wp-proof-value" type="password" maxlength="120" name="proof" autocomplete="one-time-code" spellcheck="false" autocapitalize="off" readonly>
     <button type="button" data-reveal>Afficher</button>
    </div>
-   <label data-deposited>J’ai déposé le fichier dans le dossier privé du portail.<input type="checkbox"></label>
-  </div>
-  <small>Confirmez sous 5 minutes. Le code reste valable 10 minutes. Gardez-le confidentiel et supprimez la copie téléchargée après utilisation.</small>`
+   <small>Confirmez sous 5 minutes. Le code reste valable 10 minutes. Gardez-le confidentiel.</small>
+  </div>`
  const find=s=>panel.querySelector(s)
  const field=find('[data-proof-field]'),input=find('[name=proof]'),reveal=find('[data-reveal]'),download=find('[data-download]')
  const deposited=find('[data-deposited]'),ready=deposited.querySelector('input'),error=find('[role=alert]')
@@ -428,11 +430,15 @@ function hostingProof(panel,submit){
   input.type=hidden?'password':'text'
   reveal.textContent=hidden?'Afficher':'Masquer'
  }
- const valid=()=>!field.hidden&&/^[a-f0-9]{64}$/i.test(input.value.trim())&&(!input.readOnly||ready.checked)
+ // En mode fichier, aucun code à recopier ni à exposer dans le formulaire.
+ let fileCode=''
+ const valid=()=>field.hidden?!!fileCode&&ready.checked:/^[a-f0-9]{64}$/i.test(input.value.trim())
  const update=()=>{submit.disabled=!valid()}
  const reset=()=>{
+  fileCode=''
   input.value=''
   ready.checked=false
+  deposited.hidden=true
   toggle(true)
   update()
  }
@@ -442,7 +448,7 @@ function hostingProof(panel,submit){
   for(const item of panel.querySelectorAll('[data-method]'))item.setAttribute('aria-pressed',String(item===option))
   const file=option.dataset.method==='file'
   input.readOnly=field.hidden=find('[data-ssh]').hidden=file
-  deposited.hidden=find('[data-file]').hidden=!file
+  find('[data-file]').hidden=!file
   error.hidden=true
   download.querySelector('span').textContent='Générer et télécharger administrator.key'
   if(!file)input.focus()
@@ -450,18 +456,18 @@ function hostingProof(panel,submit){
  download.onclick=()=>{
   let url
   try{
-   if(field.hidden){
+   if(!fileCode){
     const bytes=window.crypto.getRandomValues(new Uint8Array(32))
-    input.value=Array.from(bytes,n=>n.toString(16).padStart(2,'0')).join('')
+    fileCode=Array.from(bytes,n=>n.toString(16).padStart(2,'0')).join('')
     bytes.fill(0)
    }
-   url=URL.createObjectURL(new Blob([input.value],{type:'application/octet-stream'}))
+   url=URL.createObjectURL(new Blob([fileCode],{type:'application/octet-stream'}))
    const link=document.createElement('a')
    link.href=url
    link.download='administrator.key'
    panel.append(link)
    try{link.click()}finally{link.remove()}
-   field.hidden=false
+   deposited.hidden=false
    error.hidden=true
    download.querySelector('span').textContent='Télécharger à nouveau le même fichier'
    ready.focus()
@@ -475,7 +481,7 @@ function hostingProof(panel,submit){
  update()
  return ()=>{
   if(!valid())return ''
-  const code=input.value.trim().toLowerCase()
+  const code=field.hidden?fileCode:input.value.trim().toLowerCase()
   reset()
   return code
  }
@@ -690,7 +696,7 @@ async function wordpressAccess(initial='roles'){
     <select data-admin-choice="${i}" aria-label="Profil Copro Finance de ${esc(m.name)} · n° ${esc(m.id)}">
      ${choices([['inherit','Par défaut · '+adminName(defaultProfile)],...adminOptions],m.adminChoice)}
     </select>
-    <button type="button" class="button-confirm" data-admin-review="${i}" hidden>Vérifier le profil</button>
+    <button type="button" class="button-confirm" data-admin-review="${i}" hidden>Modifier le profil</button>
     ${m.adminChoice==='administrator'?`<button type="button" data-transfer="${i}">Transférer la responsabilité</button>`:''}
    </div>`:`<small class="wp-lock">${icon('lock')}${own?'Profil protégé':catalog.authority.state==='legacy'?'Désignation à confirmer':'Modification réservée'}</small>`
   return `<div><b>${esc(label)}</b><span class="accounts-state ${m.profile?'':'is-off'}">${esc(badge)}</span></div>${settings}`
@@ -710,8 +716,9 @@ async function wordpressAccess(initial='roles'){
     return
    }
    const {self,defaultProfile}=catalog.authority
+   const needsProof=result.requiresProof!==false
    const current=claim?'Votre compte WordPress · n° '+esc(self):policy?'Administrateurs sans choix individuel':esc(member.name)+' · n° '+esc(member.id)
-   const heading=claim?'Devenir administrateur principal ?':policy?'Vérifier les accès par défaut':transfer?'Transmettre l’administration du portail ?':'Vérifier le changement de profil'
+   const heading=claim?'Devenir administrateur principal ?':policy?'Vérifier les accès par défaut':transfer?'Transmettre l’administration du portail ?':'Changer le profil dans Copro Finance'
    const restore=member?.formerAdmin&&request.profile==='inherit'
    const next=restore?null:request.profile==='inherit'?defaultProfile:request.profile
    const action=claim?'Devenir administrateur principal':policy?'Enregistrer le réglage':transfer?'Transférer et me déconnecter':'Confirmer le profil'
@@ -728,24 +735,28 @@ async function wordpressAccess(initial='roles'){
      <b>${current}</b><p>${detail}</p>
      ${elevated?'<p>Un administrateur secondaire peut gérer les exercices, les publications et les paramètres du portail.</p>':''}
      ${policy?'<p>Le changement concerne tous les comptes actuels et futurs qui suivent le réglage par défaut.</p>':''}
-     <p>Les rôles WordPress restent inchangés.${policy&&request.defaultProfile===defaultProfile?'':' Les comptes concernés seront déconnectés et leurs accès MCP révoqués.'}</p>
+     ${!needsProof?'<p>Son rôle WordPress ne change pas. Ses sessions sur le portail seront fermées et ses accès MCP révoqués.</p>':
+      `<p>Les rôles WordPress restent inchangés.${policy&&request.defaultProfile===defaultProfile?'':' Les comptes concernés seront déconnectés et leurs accès MCP révoqués.'}</p>`}
     </div>
-    <div class="wp-proof"></div>
+    ${needsProof?'<div class="wp-proof"></div>':''}
     <div class="wp-actions"><button type="button" data-back>Retour</button>
-     <button type="submit" class="${transfer?'button-danger':'button-confirm'}" data-admin-apply disabled>${action}</button></div>
+     <button type="submit" class="${transfer?'button-danger':'button-confirm'}" data-admin-apply ${needsProof?'disabled':''}>${action}</button></div>
    </section>`
-   const submit=find('[data-admin-apply]'),read=hostingProof(find('.wp-proof'),submit)
+   const submit=find('[data-admin-apply]'),read=needsProof?hostingProof(find('.wp-proof'),submit):null
    find('[data-back]').onclick=()=>display(tab)
    form.onsubmit=async e=>{
     e.preventDefault()
     if(submit.disabled||form.hasAttribute('aria-busy')||!valid())return
-    const proof=read()
-    if(!proof)return
+    const confirmation={op:'apply',review,confirm:true}
+    if(read){
+     confirmation.proof=read()
+     if(!confirmation.proof)return
+    }
     const controls=form.querySelectorAll('button,input,select')
     for(const element of controls)element.disabled=true
     form.setAttribute('aria-busy','true')
     try{
-     const saved=await api('wordpressAccess',{op:'apply',review,confirm:true,proof})
+     const saved=await api('wordpressAccess',confirmation)
      if(saved.applied!==op)throw new Error('Résultat inattendu. Actualisez vos accès.')
      if(transfer){location.replace('/');return}
      if(!valid())return
@@ -758,7 +769,7 @@ async function wordpressAccess(initial='roles'){
      if(!valid())return
      for(const el of controls)el.disabled=false
      form.onsubmit=e=>e.preventDefault()
-     find('.wp-proof').replaceChildren()
+     find('.wp-proof')?.replaceChildren()
      submit.hidden=true
      error.textContent=e.message+' Revenez à la liste et vérifiez de nouveau le changement avant de confirmer.'
      find('[data-back]').focus()

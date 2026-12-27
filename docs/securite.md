@@ -6,7 +6,9 @@ Pour une nouvelle liaison avec Connect 1.6.0, l’assistant vérifie deux fois l
 
 Le portail conserve sa décision dans `.wordpress-authority.json` dans le stockage privé. Incluez ce fichier dans la sauvegarde complète de l’hébergement. Protégez aussi l’accès à WordPress, à sa base et aux extensions installées. L’autorité d’identité demeure WordPress. Un opérateur capable de modifier son code ou d’usurper une session relève d’un autre niveau de confiance.
 
-Une modification sensible exige un aperçu de cinq minutes lié à la session, une confirmation explicite et une preuve privée à usage unique de dix minutes. Le serveur du portail vérifie et consomme `administrator.key` sans l’envoyer au connecteur. La vérification de l’identité reste active sur les sessions et les accès MCP. Une suppression du titulaire ne transfère aucun droit à son successeur.
+Chaque modification des droits d’un administrateur WordPress exige un aperçu de cinq minutes lié à la session et une confirmation explicite. Le titulaire déjà établi sur le portail peut attribuer individuellement les profils copropriétaire, conseil syndical, syndic ou aucun accès sans clé. Le serveur revérifie son identité et le choix enregistré avant de confirmer l’opération.
+
+La désignation, la délégation, le transfert, les réglages généraux et le retour aux règles héritées exigent en plus une preuve privée à usage unique de dix minutes. Le serveur vérifie et consomme `administrator.key` sans l’envoyer au connecteur. La vérification de l’identité reste active sur les sessions et les accès MCP. Une suppression du titulaire ne transfère aucun droit à son successeur.
 
 ## Source des comptes
 

@@ -125,6 +125,13 @@ final class WordPressAuthority {
         return array_filter(self::read($s->root.self::REVIEWS)??[],static fn($r)=>is_array($r) && ($r['until']??0)>time());
     }
 
+    /** Seul un choix individuel explicitement non administrateur peut se passer de la preuve. */
+    private static function requiresProof(Store $s,array $context): bool {
+        return $context['op']!=='adminProfile'
+            || !in_array($context['profile']??null,['',ProfileIds::OWNER,ProfileIds::COUNCIL,ProfileIds::MANAGER],true)
+            || self::policy($s)===null;
+    }
+
     /** Le code du serveur ne quitte jamais le portail. Chaque aperçu est lié à une session et une opération. */
     public static function directory(Store $s,OidcClient $client,string $issuer,#[\SensitiveParameter] string $token,
         #[\SensitiveParameter] array $actor,#[\SensitiveParameter] string $session,#[\SensitiveParameter] array $p): array {
@@ -143,6 +150,7 @@ final class WordPressAuthority {
                 ensure($result['authority']['self']===$actor['wp_id'] && $result['authority']['state']===$actor['authority'],self::CHANGED,409);
             }
             if (isset($result['review'])) {
+                if ($protected) $result['requiresProof']=self::requiresProof($s,$p);
                 self::locked($s,static function() use ($s,$p,$op,$result,$session) {
                     $pending=self::previews($s);
                     ensure(count($pending)<512,'Trop de vérifications en cours. Réessayez dans cinq minutes.',429);
@@ -165,7 +173,8 @@ final class WordPressAuthority {
             if ($sensitive) {
                 self::check($s,$issuer,$actor,true);
                 ensure(($actor['authority']??null)===($op==='claim'?'legacy':'principal'),self::DENIED,403);
-                self::consume($p['proof']??null);
+                // La décision vient de l’aperçu conservé sur le serveur. Consommer aussi la clé d’un ancien écran.
+                if (self::requiresProof($s,$context) || array_key_exists('proof',$p)) self::consume($p['proof']??null);
             }
             unset($pending[$key]);
             self::write($s->root.self::REVIEWS,encode($pending));

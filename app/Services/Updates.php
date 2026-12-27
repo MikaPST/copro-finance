@@ -8,22 +8,34 @@ require_once dirname(__DIR__,2).'/wordpress-integration/copro-finance-connect/in
 
 /** Le navigateur autorise une version précise. Les chemins et les URL restent déterminés par le serveur. */
 final class Updates {
-    public static function client(): GitHubRelease {
-        return new GitHubRelease(static function(string $url,int $max): array {
+    public static function client(?\Closure $download=null): GitHubRelease {
+        return new GitHubRelease(static function(string $url,int $max) use ($download): array {
             ensure(extension_loaded('curl'),'Activez cURL pour contacter GitHub.',503);
             $curl=curl_init($url);
             if (PHP_OS_FAMILY==='Windows' && defined('CURLSSLOPT_NATIVE_CA')) {
                 curl_setopt($curl,CURLOPT_SSL_OPTIONS,CURLSSLOPT_NATIVE_CA);
             }
+            if (str_ends_with($url,'/releases/latest')) {
+                curl_setopt($curl,CURLOPT_HTTPHEADER,['Cache-Control: no-cache']);
+            }
             $body='';
+            $last=0;
+            $track=$download && !str_starts_with($url,'https://api.github.com/');
             curl_setopt_array($curl,[
                 CURLOPT_PROTOCOLS=>CURLPROTO_HTTPS,CURLOPT_FOLLOWLOCATION=>false,
                 CURLOPT_SSL_VERIFYPEER=>true,CURLOPT_SSL_VERIFYHOST=>2,
                 CURLOPT_CONNECTTIMEOUT=>5,CURLOPT_TIMEOUT=>$max>524288?120:15,
                 CURLOPT_USERAGENT=>'Copro-Finance-Updates',CURLOPT_NOSIGNAL=>true,
-                CURLOPT_WRITEFUNCTION=>static function($ch,string $chunk) use (&$body,$max): int {
+                CURLOPT_WRITEFUNCTION=>static function($ch,string $chunk) use (&$body,$max,$download,$track,&$last): int {
                     if (strlen($body)+strlen($chunk)>$max) return 0;
                     $body.=$chunk;
+                    if ($track && curl_getinfo($ch,CURLINFO_RESPONSE_CODE)===200) {
+                        $percent=intdiv(100*strlen($body),$max);
+                        if ($percent>=$last+5) {
+                            $last=$percent;
+                            $download($percent);
+                        }
+                    }
                     return strlen($chunk);
                 },
             ]);
@@ -167,7 +179,7 @@ final class Updates {
         return self::view($state);
     }
 
-    /** Toutes les visites authentifiées partagent le même délai, même en cas d’ouvertures simultanées. */
+    /** Détection automatique partagée. Le bouton de vérification appelle directement check(). */
     public static function discover(Store $s,?GitHubRelease $client=null): array {
         $refresh=false;
         self::state($s,static function($state) use (&$refresh) {
@@ -311,7 +323,7 @@ final class Updates {
     }
 
     /** Une étape par POST. L’appelant ne peut fournir ni chemin, ni ZIP, ni commande. */
-    public static function advance(Store $s,Identity $user,array $p,?string $backupKey,mixed $gate): array {
+    public static function advance(Store $s,Identity $user,array $p,?string $backupKey,mixed $gate,?\Closure $progress=null): array {
         $user->administrator();
         ensure(count($p)===2 && is_string($p['id']??null) && in_array($p['step']??null,self::PREPARING,true),
             'Étape de mise à jour invalide.');
@@ -323,7 +335,8 @@ final class Updates {
             ensure(($job['mode']??null)==='web' && $job['instance']===self::instance() && $job['id']===$p['id']
                 && $job['status']===$p['step'] && $job['from']===self::current() && self::approved($job),
                 'Cette étape a expiré ou a déjà été traitée.',409);
-            self::perform($s,$job,$backupKey,self::client(),$user,$gate);
+            $download=$progress?static fn(int $percent)=>$progress($job['status'],$percent):null;
+            self::perform($s,$job,$backupKey,self::client($download),$user,$gate,$progress);
             return self::view(self::state($s));
         } finally {fclose($lock);}
     }
@@ -360,10 +373,10 @@ final class Updates {
     }
 
     private static function perform(Store $s,array $job,?string $backupKey,GitHubRelease $client,
-        ?Identity $admin=null,mixed $gate=null): void {
+        ?Identity $admin=null,mixed $gate=null,?\Closure $progress=null): void {
         $root=dirname(__DIR__,2);
-        $installer=new ReleaseInstaller($root,$client);
-        $record=static function(string $status,?string $backup=null) use ($s,&$job) {
+        $installer=new ReleaseInstaller($root,$client,$progress);
+        $record=static function(string $status,?string $backup=null) use ($s,&$job,$progress) {
             if ($backup!==null) $job['backup']=$backup;
             $job['status']=$status;
             $done=!self::active($job);
@@ -378,6 +391,7 @@ final class Updates {
                 }
                 return $changes+self::completion($job);
             });
+            if ($progress && in_array($status,['checking','backup','replacing'],true)) $progress($status);
             if ($done) {
                 ReleaseInstaller::discard($s,$job);
                 $s->audit('',null,'updates.run',$job['status']);

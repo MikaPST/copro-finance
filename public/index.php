@@ -19,6 +19,7 @@ function finance_headers(): void {
     header("Content-Security-Policy: default-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'; script-src 'self' 'nonce-$nonce'; style-src 'self'; img-src 'self' data:");
 }
 finance_headers();
+$streaming=false;
 // Garder le verrou partagé jusqu’à la fin de la requête, avant tout chargement du portail.
 $docker=getenv('COPRO_FINANCE_DOCKER');
 if (($docker===false?getenv('ORIGINE_DOCKER'):$docker)!=='1') {
@@ -72,15 +73,40 @@ try {
     } else {
         $financeApi=new Api(new Portal($financeStore,$financeUser),$financeConfig,$financeAccounts,
             $financeAuth instanceof CoproFinance\OidcAuth ? $financeAuth : null,$financeGate??null);
-        $financeResult=$financeApi->dispatch($financeAction);
-        header('Content-Type: application/json; charset=UTF-8');
-        echo encode($financeResult);
+        $progress=null;
+        if ($financeAction==='updatesStep' && ($_SERVER['HTTP_ACCEPT']??'')==='application/x-ndjson'
+            && function_exists('ignore_user_abort') && function_exists('flush') && function_exists('ob_flush')) {
+            // Une seule requête autorisée. Aucune autre lecture du portail pendant le verrou exclusif.
+            $progress=static function(string $phase,int $percent=0) use (&$streaming): void {
+                if (!$streaming) {
+                    ignore_user_abort(true);
+                    header('Content-Type: application/x-ndjson; charset=UTF-8');
+                    header('X-Accel-Buffering: no');
+                    // Si PHP tamponne déjà la sortie, retirer uniquement notre tampon supplémentaire.
+                    if (ob_get_level()===2 && ob_list_handlers()[0]==='default output handler') ob_end_clean();
+                    $streaming=true;
+                }
+                echo encode(['phase'=>$phase,'percent'=>$percent])."\n";
+                ob_flush();
+                flush();
+            };
+        }
+        $financeResult=$financeApi->dispatch($financeAction,$progress);
+        if ($streaming) echo encode(['result'=>$financeResult])."\n";
+        else {
+            header('Content-Type: application/json; charset=UTF-8');
+            echo encode($financeResult);
+        }
     }
 } catch (Throwable $e) {
     ob_clean();
     $code=$e instanceof Problem?$e->getCode():500;
     if (isset($financeApi) && $_SERVER['REQUEST_METHOD']==='POST') {
         try {$financeApi->portal->s->audit('', $financeUser,'refus','',null,(string)$code);} catch (Throwable) {}
+    }
+    if ($streaming) {
+        echo encode(['error'=>'Réponse de maintenance incomplète. Vérifiez le statut du portail.'])."\n";
+        exit;
     }
     http_response_code($code);
     header('Content-Type: application/json; charset=UTF-8');
