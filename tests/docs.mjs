@@ -4,7 +4,7 @@ import {execFileSync} from 'node:child_process'
 import {dirname,resolve,relative} from 'node:path'
 import assert from 'node:assert/strict'
 import {createHash} from 'node:crypto'
-const documents=['README.md','NOTICE.md','SECURITY.md','CONTRIBUTING.md',...readdirSync('docs/wiki').filter(s=>s.endsWith('.md')).map(s=>'docs/wiki/'+s)]
+const documents=['README.md','docs/docker.md','NOTICE.md','SECURITY.md','CONTRIBUTING.md',...readdirSync('docs/wiki').filter(s=>s.endsWith('.md')).map(s=>'docs/wiki/'+s)]
 const read=f=>readFileSync(f,'utf8')
 const version=read('app/version.php').match(/return '([0-9.]+(?:-[a-zA-Z0-9.-]+)?)'/)[1]
 const wordpress=read('wordpress-integration/copro-finance-connect/copro-finance-connect.php')
@@ -89,11 +89,31 @@ const classic=blocks.find(b=>b.includes('php bin/install.php prepare'))
 assert(classic?.includes('$base/latest')&&classic.includes('mkdir copro-finance'))
 assert(classic.includes(`trap 'rm -f -- "$zip" "$zip.sha256"' EXIT`),'Nettoyage du ZIP et de son empreinte manquant')
 assert.match(classic,/set -e[\s\S]*sha256sum --check --strict "\$zip\.sha256"[\s\S]*unzip -q "\$zip"[\s\S]*php bin\/install\.php prepare/)
+// Vérifier les trois parcours visibles, y compris les deux qui créent leur propre .env.
+const visible=docker.split(/<details\b|#### Compose avec MariaDB/i)[0]
+const profiles=[...visible.matchAll(/```bash\n([\s\S]*?)\n```/g)].map(m=>m[1])
+assert.equal(profiles.length,3,'Trois commandes Docker directement accessibles')
+const [pc,lan,proxy]=profiles
+assert(!pc.includes('.env')&&!pc.includes('COPRO_FINANCE_'),'Boucle locale par défaut')
+assert(lan.includes('COPRO_FINANCE_BIND_IP=$ip')&&lan.includes('COPRO_FINANCE_PORT=8589')&&
+ lan.includes('COPRO_FINANCE_PORTAL=http://$ip:8589')&&lan.includes('COPRO_FINANCE_ALLOW_HTTP_LAN=1'))
+assert(proxy.includes('COPRO_FINANCE_PORTAL=https://$domaine')&&proxy.includes('COPRO_FINANCE_PROXY_CIDR=$proxy/32'))
+assert.doesNotMatch(proxy,/COPRO_FINANCE_(?:BIND_IP|ALLOW_HTTP_LAN)/,'Seul le proxy local expose le portail')
 for(const file of ['compose.yaml','compose.mariadb.yaml']){
- const block=blocks.find(b=>b.includes('/releases/latest/download/'+file+' &&'))
- assert(block && block.startsWith('mkdir -m 700 copro-finance && cd ./copro-finance &&'),'Un dossier neuf par installation')
- assert(block.includes('curl -fsSLo compose.yaml ')&&block.endsWith('docker compose up -d --wait &&\ndocker compose exec web copro-code'))
- assert(!block.includes('docker run')&&!block.includes('prepare.php')&&(block.match(/curl /g)||[]).length===1,'Un seul fichier à télécharger')
+ const url='https://github.com/MikaPST/copro-finance/releases/latest/download/'+file
+ const commands=blocks.filter(b=>b.includes('curl -fsSLo compose.yaml '+url))
+ if(file==='compose.yaml')assert.deepEqual(commands,profiles,'Trois commandes SQLite visibles')
+ else assert.equal(commands.length,1,'Commande MariaDB')
+ for(const block of commands){
+  if(block===lan||block===proxy){
+   assert.match(block,/^\(\n +set -e\n[\s\S]*mkdir -m 700 copro-finance\n +cd \.\/copro-finance\n/)
+   assert.match(block,/> \.env\n +docker compose up -d --wait\n[\s\S]*docker compose exec web copro-code\n\)$/)
+  }else{
+   assert(block.startsWith('mkdir -m 700 copro-finance && cd ./copro-finance &&'),'Un dossier neuf par installation')
+   assert(block.endsWith('docker compose up -d --wait &&\ndocker compose exec web copro-code'))
+  }
+  assert(!block.includes('docker run')&&!block.includes('prepare.php')&&(block.match(/curl /g)||[]).length===1,'Un seul fichier à télécharger')
+ }
  const config=read(file)
  assert(config.includes('ghcr.io/mikapst/copro-finance:'+version+'}"'))
  for(const [,name] of config.matchAll(/\$\{(COPRO_FINANCE_\w+)/gm)){

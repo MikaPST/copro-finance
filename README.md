@@ -30,8 +30,8 @@ Pour une **première installation**, choisissez une seule commande. Chacune réc
 | Votre environnement | Accès direct aux commandes |
 |:---|:---|
 | Hébergement PHP 8.5 | [Linux en SSH](#installation-classique) · [Sans terminal](docs/installation.md#assistant-de-première-installation) |
-| Docker Compose | [SQLite](#compose-avec-sqlite) · [MariaDB](#compose-avec-mariadb) |
-| Docker seul | [Démarrer avec `docker run`](#docker-sans-compose) |
+| Docker Compose | [Sur ce PC](#sur-ce-pc) · [Réseau local HTTP](#réseau-local-en-http) · [Reverse proxy HTTPS](#https-derrière-un-reverse-proxy) |
+| Autres options Docker | [MariaDB](#compose-avec-mariadb) · [Docker sans Compose](#docker-sans-compose) · [Variables](#variables-docker) |
 
 ### Installation classique
 
@@ -95,13 +95,15 @@ Dans les deux cas, faites pointer le domaine HTTPS uniquement vers `copro-financ
 
 ### Docker
 
-**Première installation sur Linux amd64.** Choisissez un seul bloc. Chaque commande crée un dossier, télécharge un fichier Compose et démarre le portail. Docker génère les secrets. Sans fichier `.env`, le portail s’ouvre uniquement sur la machine Docker.
-
-**Déjà installé ?** Gardez votre projet et vos volumes. Suivez la [mise à jour de l’image](docs/docker.md#mise-à-jour-de-limage).
+**Première installation** · Linux amd64, Bash, `curl` et Docker Compose v2 récent. Copiez **un seul bloc** dans le terminal de la machine Docker. Pour un portail existant, suivez le [guide de mise à jour](docs/docker.md#mise-à-jour-de-limage).
 
 #### Compose avec SQLite
 
-**Recommandé pour démarrer.** Un seul conteneur, avec une base intégrée.
+Chaque bloc crée le dossier privé `copro-finance/`, télécharge la dernière version stable et affiche le code d’installation. Gardez ce code privé et saisissez-le dans l’assistant.
+
+##### Sur ce PC
+
+Pour utiliser le portail uniquement sur la machine Docker, ouvrez [http://127.0.0.1:8080](http://127.0.0.1:8080/) après le démarrage. Choisissez **Comptes locaux**.
 
 ```bash
 mkdir -m 700 copro-finance && cd ./copro-finance &&
@@ -110,9 +112,55 @@ docker compose up -d --wait &&
 docker compose exec web copro-code
 ```
 
+##### Réseau local en HTTP
+
+Pour accéder au portail depuis un autre poste, saisissez l’IPv4 privée du serveur Docker, par exemple `192.168.1.20`. Ouvrez l’adresse affichée et choisissez **Comptes locaux**.
+
+**HTTP transmet en clair le code, les mots de passe et les documents.** Limitez le port `8589` aux postes autorisés du [réseau privé](docs/docker.md#ouvrir-le-portail-en-http-sur-le-réseau-local). Ne l’exposez jamais à Internet.
+
+```bash
+(
+  set -e
+  read -rp 'IPv4 privée du serveur Docker > ' ip
+  [[ $ip =~ ^(10\.[0-9]{1,3}|172\.(1[6-9]|2[0-9]|3[01])|192\.168)(\.[0-9]{1,3}){2}$ ]] ||
+    { echo 'Adresse IPv4 privée attendue.' >&2; exit 1; }
+  mkdir -m 700 copro-finance
+  cd ./copro-finance
+  curl -fsSLo compose.yaml https://github.com/MikaPST/copro-finance/releases/latest/download/compose.yaml
+  printf '%s\n' "COPRO_FINANCE_BIND_IP=$ip" "COPRO_FINANCE_PORT=8589" \
+    "COPRO_FINANCE_PORTAL=http://$ip:8589" "COPRO_FINANCE_ALLOW_HTTP_LAN=1" > .env
+  docker compose up -d --wait
+  echo "Ouvrez http://$ip:8589"
+  docker compose exec web copro-code
+)
+```
+
+##### HTTPS derrière un reverse proxy
+
+Pour **WordPress**, le **serveur MCP** ou un accès depuis Internet, [configurez le proxy inverse](docs/docker.md#ouvrir-le-portail-en-https) sur la machine Docker. Il reçoit le trafic HTTPS sur le port `443` avec le certificat du domaine et le transmet à `http://127.0.0.1:8080`. Conservez `Host` et `Authorization`, puis remplacez `X-Forwarded-Proto` par `https`.
+
+Saisissez le domaine seul, par exemple `finance.example.org`, puis l’IPv4 du proxy **vue par Apache**, sans `/32`. Avec Docker, il peut s’agir de la passerelle du réseau.
+
+```bash
+(
+  set -e
+  read -rp 'Domaine du portail > ' domaine
+  read -rp 'IPv4 du proxy vue par Apache > ' proxy
+  [[ $domaine =~ ^[a-zA-Z0-9-]+(\.[a-zA-Z0-9-]+)+$ && $proxy =~ ^[0-9]{1,3}(\.[0-9]{1,3}){3}$ ]] ||
+    { echo 'Vérifiez le domaine et l’adresse IPv4 du proxy.' >&2; exit 1; }
+  mkdir -m 700 copro-finance
+  cd ./copro-finance
+  curl -fsSLo compose.yaml https://github.com/MikaPST/copro-finance/releases/latest/download/compose.yaml
+  printf '%s\n' "COPRO_FINANCE_PORTAL=https://$domaine" "COPRO_FINANCE_PROXY_CIDR=$proxy/32" > .env
+  docker compose up -d --wait
+  echo "Ouvrez https://$domaine"
+  docker compose exec web copro-code
+)
+```
+
 #### Compose avec MariaDB
 
-**Pour les équipes qui saisissent souvent en même temps.** Le fichier contient aussi la base privée. Le service `prepare` crée les mots de passe puis s’arrête normalement.
+**Pour les saisies simultanées fréquentes.** Le service `prepare` génère les mots de passe de la base privée, puis s’arrête. Pour le réseau local ou HTTPS, reprenez le bloc correspondant ci-dessus et remplacez uniquement `/download/compose.yaml` par `/download/compose.mariadb.yaml` dans l’URL. Pour ce PC, utilisez directement ce bloc.
 
 ```bash
 mkdir -m 700 copro-finance && cd ./copro-finance &&
@@ -121,7 +169,7 @@ docker compose up -d --wait &&
 docker compose exec web copro-code
 ```
 
-**Terminez dans le navigateur.** Sur la machine Docker, ouvrez [127.0.0.1:8080](http://127.0.0.1:8080/) et saisissez le code affiché dans votre terminal privé. Depuis un autre poste, configurez l’adresse définitive avant de valider l’assistant. Choisissez [HTTPS avec un proxy inverse](docs/docker.md#ouvrir-le-portail-en-https) ou [HTTP sur un réseau privé de confiance](docs/docker.md#ouvrir-le-portail-en-http-sur-le-réseau-local).
+Ouvrez [http://127.0.0.1:8080](http://127.0.0.1:8080/) sur la machine Docker et saisissez le code affiché.
 
 #### Docker sans Compose
 
@@ -143,7 +191,7 @@ docker exec copro-finance copro-code
 
 #### Variables Docker
 
-**Tous les réglages Compose sont facultatifs.** Ajoutez uniquement les lignes utiles dans `.env` à côté de `compose.yaml`, puis exécutez `docker compose up -d --wait`. Les [exemples SQLite](https://github.com/MikaPST/copro-finance/blob/main/.env.example) et [MariaDB](https://github.com/MikaPST/copro-finance/blob/main/.env.mariadb.example) sont prêts à adapter.
+Les blocs réseau local et HTTPS créent le fichier `.env` à côté de `compose.yaml`. Consultez les exemples [SQLite](https://github.com/MikaPST/copro-finance/blob/main/.env.example) et [MariaDB](https://github.com/MikaPST/copro-finance/blob/main/.env.mariadb.example). Pour [changer l’adresse d’un portail existant](docs/docker.md#changer-ladresse-dun-portail-existant), mettez aussi à jour sa configuration privée.
 
 | Variable du fichier `.env` | Par défaut | Effet et exemple |
 |---|---|---|
@@ -156,35 +204,6 @@ docker exec copro-finance copro-code
 | `COPRO_FINANCE_DB_NAME` | `copro_finance` | Nom de la base MariaDB. À choisir avant la première installation. |
 | `COPRO_FINANCE_DB_USER` | `copro_finance` | Compte applicatif MariaDB. À choisir avant la première installation. |
 | `COMPOSE_FILE` | `compose.yaml` | Fichier à lancer. Avec les deux fichiers du dépôt, indiquez `compose.mariadb.yaml` pour une nouvelle instance MariaDB. |
-
-<details>
-<summary><strong>Accès direct en HTTP depuis le réseau local</strong></summary>
-
-**Le code d’installation, les mots de passe et les documents circulent en clair.** Réservez ce mode à un réseau privé de confiance. Restreignez le port aux postes autorisés et ne le redirigez jamais depuis Internet. Préférez HTTPS pour les données réelles. WordPress et l’accès MCP distant exigent HTTPS.
-
-```dotenv
-COPRO_FINANCE_BIND_IP=192.168.1.20
-COPRO_FINANCE_PORT=8589
-COPRO_FINANCE_PORTAL=http://192.168.1.20:8589
-COPRO_FINANCE_ALLOW_HTTP_LAN=1
-```
-
-Remplacez l’adresse aux deux endroits par l’IPv4 privée de la machine Docker. Après `docker compose up -d --wait`, ouvrez l’adresse de `COPRO_FINANCE_PORTAL` et choisissez **Comptes locaux**. [Exemple avec un proxy HTTP local](docs/docker.md#ouvrir-le-portail-en-http-sur-le-réseau-local).
-
-</details>
-
-<details>
-<summary><strong>Exemple pour un domaine HTTPS et un port personnalisé</strong></summary>
-
-```dotenv
-COPRO_FINANCE_PORT=8090
-COPRO_FINANCE_PORTAL=https://finance.example.org
-COPRO_FINANCE_PROXY_CIDR=192.0.2.10/32
-```
-
-Remplacez le domaine et l’adresse du proxy par les vôtres. Le [proxy inverse](docs/docker.md#ouvrir-le-portail-en-https) reçoit les connexions HTTPS sur le port 443 et les transmet à `http://127.0.0.1:8090`. Avec `docker run`, adaptez `-p` et transmettez l’adresse du portail et celle du proxy avec `-e`.
-
-</details>
 
 <details>
 <summary><strong>Variables internes, secrets et compatibilité des anciens projets</strong></summary>
