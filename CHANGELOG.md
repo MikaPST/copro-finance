@@ -1,5 +1,11 @@
 # Historique des livraisons
 
+## Copro Finance 1.5.11
+
+- Dans **Actions**, l’aperçu, le lien partagé et l’iframe reprennent le liseré de 2 px du portail. Au survol, seule la carte visée prend une teinte plus soutenue.
+- Les liens et codes d’intégration existants restent valables. Après la mise à jour, rechargez la page pour voir les nouveaux contours.
+- Copro Finance Connect reste en version 1.6.1. Aucune migration de la base de données.
+
 ## Copro Finance 1.5.10
 
 - Dans **Actions**, un liseré de 2 px reprend la couleur de la colonne sur les quatre côtés de chaque carte. La teinte se renforce au survol ou quand on parcourt la carte au clavier.

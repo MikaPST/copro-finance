@@ -63,15 +63,13 @@
 .task-hint { margin:13px 2px;color:var(--muted);font-size:13px; }
 .task-hint [data-shown] { color:var(--control-pine);font-weight:700; }
 .task-lanes { display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px; }
+/* Les couleurs des colonnes et le liseré commun aux deux tableaux sont dans task-share.css. */
 .task-lane {
- --tone:light-dark(#905414,#ffcf91);--accent:light-dark(#d3964d,#d3964d);
  --pale:color-mix(in srgb,var(--accent) 10%,var(--card));
  min-width:0;min-height:320px;padding:0 12px 12px;border-radius:15px;
  border:1px solid color-mix(in srgb,var(--accent) 24%,var(--edge));
  background:linear-gradient(180deg,var(--pale),color-mix(in srgb,var(--accent) 5%,var(--card)) 240px);
 }
-.task-lane[data-lane="1"] { --tone:light-dark(#255d93,#b9dbff);--accent:#5d95ce; }
-.task-lane[data-lane="2"] { --tone:light-dark(#16644f,#9ee3c9);--accent:#32987b; }
 .lane-head { display:flex;align-items:center;gap:9px;padding:10px 4px;min-height:61px;color:var(--tone); }
 .lane-head h2 { font-size:17px; }
 .lane-dot { width:14px;height:14px;border:2px solid currentColor;border-radius:50%; }
@@ -89,16 +87,7 @@
 .lane-empty svg { width:48px;height:48px;border-radius:16px;padding:11px;background:var(--pale);color:var(--tone);margin-bottom:5px; }
 .lane-empty b { color:var(--ink);font-size:14px; }
 .lane-empty span { max-width:225px; }
-.task-card {
- --task-highlight:color-mix(in srgb,var(--accent) 72%,var(--tone));
- cursor:default;min-width:0;padding:13px 15px 9px;border-radius:12px;
- border:2px solid color-mix(in srgb,var(--accent) 56%,var(--card));
- box-shadow:0 2px 5px #14372a07;
-}
-.task-card:focus-within { border-color:var(--task-highlight); }
-@media (hover:hover){
- .task-card:hover { border-color:var(--task-highlight);box-shadow:0 3px 12px #14372a12; }
-}
+.task-card { cursor:default;min-width:0;padding:13px 15px 9px;border-radius:12px; }
 .task-head { margin:-5px -5px 6px 0; }
 .task-tools { display:flex;align-items:center;gap:4px; }
 .task-pin[aria-pressed=true],.task-pin-note { background:var(--control-mint);color:var(--control-pine); }
@@ -197,9 +186,6 @@
  .task-grid { grid-template-columns:minmax(0,1fr); }
  .task-stamp span { display:none; }
  .task-form input,.task-form select { min-width:0;max-width:100%; }
-}
-@media(prefers-reduced-motion:no-preference){
- .task-card { transition:border-color .15s,box-shadow .15s; }
 }
 @media print{
  .task-toolbar { display:none; }
