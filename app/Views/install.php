@@ -110,6 +110,11 @@ $secret = static function(string $name, string $label, string $autocomplete = 'o
       </label>
      <?php endif ?>
      </fieldset>
+     <?php if (!empty($setup['lan'])): ?>
+      <div class="install-tip" role="note"><b>HTTP sur le réseau local</b>
+       <p>Les mots de passe et les documents circulent sans chiffrement. Réservez cet accès à un réseau privé de confiance. WordPress et le serveur MCP nécessitent HTTPS.</p>
+      </div>
+     <?php endif ?>
      <div class="install-grid">
       <label>Adresse du portail<input type="url" name="portal" value="<?= $escape($setup['portal']) ?>" placeholder="https://finance.example.org" spellcheck="false" required></label>
       <?php $secret('token', 'Code d’installation') ?>
@@ -290,15 +295,10 @@ $secret = static function(string $name, string $label, string $autocomplete = 'o
   <?php if ($fixed): ?>
    <details id="docker-choice">
     <summary><?= $fixed==='sqlite' ? 'SQLite est configuré. Comment installer MariaDB sous Docker ?' : 'MariaDB est configuré. Comment installer SQLite sous Docker ?' ?></summary>
-    <p>Pour une installation neuve, lancez ces commandes dans le dossier du projet sur la machine hôte. Si les secrets de ce mode existent déjà, conservez-les et passez directement à la commande Docker.</p>
-    <?php if ($fixed==='sqlite'): ?>
-     <code>php docker/prepare.php mariadb</code>
-     <code>docker compose -f compose.yaml -f compose.mariadb.yaml up --build -d --wait</code>
-    <?php else: ?>
-     <code>php docker/prepare.php sqlite</code>
-     <code>docker compose up --build -d --wait</code>
-    <?php endif ?>
-    <p>Rouvrez l’assistant avec le code du mode choisi. Chaque mode utilise ses propres volumes. Ces commandes ne transfèrent aucune donnée existante.</p>
+    <p>Pour une installation neuve avec Docker Compose, arrêtez le service actuel. Dans un dossier vide, enregistrez le fichier <b><?= $fixed==='sqlite'?'compose.mariadb.yaml':'compose.yaml' ?></b> de la livraison sous le nom <b>compose.yaml</b>. Conservez vos réglages réseau dans le fichier .env.</p>
+    <code>docker compose up -d --wait</code>
+    <code>docker compose exec web copro-code</code>
+    <p>Rouvrez l’assistant avec le nouveau code. Cette procédure ne transfère aucune donnée existante.</p>
    </details>
   <?php endif ?>
   <table aria-label="Comparatif des modes d’installation">

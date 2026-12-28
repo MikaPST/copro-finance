@@ -15,6 +15,7 @@ final class McpServer {
         try {
             $local=Access::mode($config)==='local';
             $origin=Access::localOrigin($config);
+            ensure(!Installer::dockerLan(),'L’accès MCP sur le réseau nécessite HTTPS.',403);
             ensure(($_SERVER['HTTP_ORIGIN']??$origin)===$origin &&
                 in_array($_SERVER['HTTP_SEC_FETCH_SITE']??'none',['same-origin','none'],true),'Origine refusée',403);
             if ($_SERVER['REQUEST_METHOD']!=='POST') {

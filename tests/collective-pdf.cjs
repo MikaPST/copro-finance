@@ -51,7 +51,7 @@ async function fixture(confidential){
   const context=await browser.newContext()
   const requests=[]
   const origin='http://127.0.0.1/'
-  const assets=['collective-pdf.js','redaction-memory.js','recognition/pdf.js','recognition/pdf.worker.js','recognition/openjpeg_nowasm_fallback.js']
+  const assets=['collective-pdf.js','redaction-memory.js','document-crypto.js','recognition/pdf.js','recognition/pdf.worker.js','recognition/openjpeg_nowasm_fallback.js']
   await context.route('**/*',route=>{
    const url=route.request().url()
    if(url===origin)return route.fulfill({contentType:'text/html',body:'<!doctype html><title>Test</title>'})

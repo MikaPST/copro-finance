@@ -149,6 +149,9 @@ async function exercise(browser,mode){
    assert.equal(await send('updatesDiscover',{},'invalide'),403)
    return {p,data,send}
   }
+  // Un échec ancien ne doit pas bloquer l’annonce d’une version plus récente.
+  const oldNotice={version:'1.5.3',status:'failed'}
+  if(web)fs.writeFileSync(state,JSON.stringify({notices:{available:oldNotice}}))
   if(web)for(const role of ['copro_finance_conseil_syndical','copro_finance_coproprietaire','copro_finance_syndic']){
    const {p,data,send}=await login(role)
    assert.deepEqual(data,{ok:true},role+' · aucune donnée de maintenance renvoyée')
@@ -262,7 +265,12 @@ async function exercise(browser,mode){
    await previous.locator('summary').click()
    await p.setViewportSize({width:1270,height:940})
    await checkPlacement(false)
-   change(s=>s.job=null)
+   assert.deepEqual(read().notices.available,{version:to,status:'sent'})
+   // Simuler un échec pour la version proposée, puis revérifier sans réexpédier.
+   change(s=>{s.job=null;s.notices.available.status='failed'})
+   await check()
+   assert.equal(await card.locator('.release-mail .warn').innerText(),'Échec de l’envoi · '+to)
+   assert.match(await card.locator('.release-mail').innerText(),/Testez l’envoi.*Messagerie SMTP/)
    verifyMessages(1)
    console.log('Maintenance · visites espacées de 24 h, recherches manuelles consécutives et nouvelle offre après installation OK')
   }
@@ -578,6 +586,13 @@ async function exercise(browser,mode){
    await card.getByText('Version installée · '+to).waitFor()
    assert.equal(await p.locator('[data-admin-section=system]').getAttribute('aria-pressed'),'true')
    await check()
+   const notifications=card.locator('.release-mail')
+   assert.equal(await notifications.locator('.warn').count(),0,'L’annonce ne concerne plus une version déjà installée')
+   change(s=>s.notices.available=oldNotice)
+   await check()
+   assert.deepEqual(read().notices.available,oldNotice,'La trace du dernier essai reste intacte')
+   assert(!(await notifications.innerText()).includes(oldNotice.version),'Une ancienne annonce ne décrit pas l’état actuel')
+   assert.deepEqual(await notifications.locator('small').filter({hasText:'Envoyé'}).allInnerTexts(),['Envoyé · '+to])
    verifyMessages(2)
    // Les deux messages ont été générés avec les préférences initiales. Vérifier ensuite les réglages.
    const field=card.locator('[data-release-mail="available"]')

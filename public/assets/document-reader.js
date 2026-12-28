@@ -1,4 +1,5 @@
 import {layout} from './syndic-tables.js'
+import {digestHex} from './document-crypto.js'
 import {hasGrid,landscape,readAnnex,sheetFrame} from './syndic-annex.js'
 import {collectionKind} from './syndic-review.js'
 import {textMaskHints,scanMaskHints} from './pdf-mask-hints.js'
@@ -13,9 +14,7 @@ const local=name=>new URL('./recognition/'+name,import.meta.url).href
 // Les scripts lancés dans un Worker ne passent pas par la table des imports de la page.
 const workerUrl=name=>local(name)+new URL(import.meta.url).search
 export async function fingerprint(file){
- if(!crypto.subtle)throw Error('La vérification des doublons nécessite une connexion HTTPS ou une démo locale.')
- const bytes=await crypto.subtle.digest('SHA-256',await file.arrayBuffer())
- return Array.from(new Uint8Array(bytes),b=>b.toString(16).padStart(2,'0')).join('')
+ return digestHex(await file.arrayBuffer())
 }
 function lines(items){
  const texts=[]

@@ -62,7 +62,8 @@ final class UpdateMail {
     /** Un seul modèle, également utilisable hors ligne pour la recette visuelle. */
     public static function message(string $portal,string $type,array $event): array {
         ensure(in_array($type,['available','installed'],true)
-            && preg_match('~\A(?:https://[a-z0-9.-]+|http://127\.0\.0\.1:[0-9]{1,5})\z~i',$portal)
+            && (preg_match('~\A(?:https://[a-z0-9.-]+|http://127\.0\.0\.1:[0-9]{1,5})\z~i',$portal)
+                || $portal===Environment::lanOrigin())
             && ConnectPlugin::release($event['from']??null) && ConnectPlugin::release($event['to']??null),
             'Notification invalide.');
         $installed=$type==='installed';

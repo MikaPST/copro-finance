@@ -1,6 +1,7 @@
 import {state as S,api,esc,button,modal,notify,date,canEdit} from './ui.js'
 import {normalize} from './finance-ui.js'
 import {types,key} from './document-analysis.js'
+import {digestHex} from './document-crypto.js'
 
 // Seule la succession de rubriques connues décrit une mise en page. Les valeurs
 // libres, numéros, dates, références et noms de fichiers ne font pas partie du modèle.
@@ -18,8 +19,7 @@ const markers=[
 ]
 async function signature(format,...parts){
  const bytes=new TextEncoder().encode(JSON.stringify([format,...parts]))
- const hash=await crypto.subtle.digest('SHA-256',bytes)
- return Array.from(new Uint8Array(hash),n=>n.toString(16).padStart(2,'0')).join('')
+ return digestHex(bytes)
 }
 const ordinary=d=>d&&!d.work&&!d.attach&&!d.transferGroup&&!d.garageShare&&d.type!=='Provision'&&
  d.nature!=='Ventilation interne'&&!/^671/.test(d.accountCode||'')

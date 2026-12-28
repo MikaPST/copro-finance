@@ -75,6 +75,9 @@ if (!$change && !$redeem) $passwordFields=$forgot?[]:['password'=>['Mot de passe
    <?= $repair?'Assistance administrateur':'Espace privé' ?>
   </div>
   <h1><?= $title ?></h1>
+  <?php if (\CoproFinance\Installer::dockerLan()): ?>
+   <p role="note"><strong>HTTP local</strong> · Connexion non chiffrée. Utilisez uniquement un réseau de confiance.</p>
+  <?php endif ?>
   <?php if ($login['screen']==='login' && $login['message']===''): ?>
    <p id="login-intro">Accédez à l’espace de votre copropriété.</p>
   <?php elseif ($forgot): ?>

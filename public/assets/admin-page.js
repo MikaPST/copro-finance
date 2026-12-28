@@ -238,11 +238,16 @@ function setupUpdates(root){
    mail.ready==='missing'?'Envoi indisponible. Vérifiez la configuration de PHPMailer sur le serveur.':
    'Un message individuel par administrateur actif, une seule fois par version pour chaque événement.'
   const option=(type,label,help)=>{
-   const state=mail.notices?.[type]
+   // Le serveur conserve le dernier essai de chaque type pour éviter les doubles envois.
+   const target=type==='installed'?d.current:d.available&&d.latest
+   const last=mail.notices?.[type]
+   const state=target&&last?.version===target?last:null
    const detail={failed:'Échec de l’envoi',partial:'Envoi partiel',sent:'Envoyé',sending:'Envoi non confirmé'}[state?.status]
+   const test=detail&&state.status!=='sent'&&mail.ready==='ready'
    return `<label><input type="checkbox" data-release-mail="${type}" ${mail[type]?'checked':''}>
     <span><b>${label}</b><small>${help}</small>
-     ${detail?`<small class="${state.status==='sent'?'':'warn'}">${detail} · ${esc(state.version)}</small>`:''}</span></label>`
+     ${detail?`<small class="${state.status==='sent'?'':'warn'}">${detail} · ${esc(state.version)}</small>`:''}
+     ${test?'<small>Testez l’envoi dans Services connectés → Messagerie SMTP.</small>':''}</span></label>`
   }
   return `<fieldset class="release-mail">
    <legend>Notifications par e-mail</legend>

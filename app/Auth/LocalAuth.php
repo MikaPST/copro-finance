@@ -6,6 +6,7 @@ final class LocalAuth {
     public function __construct(private Store $s,private LocalAccounts $accounts) {}
 
     private static function cookieName(): string {
+        if (Installer::dockerLan()) return 'ofLocalLan'.(parse_url(Environment::lanOrigin(),PHP_URL_PORT)??80);
         if (Installer::dockerLoopback()) return 'ofLocal'.parse_url(Environment::get('PORTAL'),PHP_URL_PORT);
         if (PHP_SAPI==='cli-server' && ($_SERVER['SERVER_NAME']??'')==='127.0.0.1' && empty($_SERVER['HTTPS'])) {
             return 'ofLocal'.$_SERVER['SERVER_PORT'];

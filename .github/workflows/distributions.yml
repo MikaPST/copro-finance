@@ -90,6 +90,7 @@ jobs:
           mkdir -p .tools
           php tests/suite.php
           php tests/compatibility.php
+          php tests/http-lan.php
           php tests/lifecycle.php
           php tests/syndic.php
           php tests/contacts.php
@@ -117,6 +118,7 @@ jobs:
           node tests/collective-pdf.cjs
           node tests/collective-optimisation.cjs
           TEST_PHP=php node tests/contacts.cjs
+          TEST_PHP=php node tests/docker-lan.cjs
           TEST_PHP=php node tests/smtp-test.cjs
           TEST_PHP=php node tests/local-invitations.cjs
           node tests/wordpress-admins.cjs
@@ -184,6 +186,35 @@ jobs:
           docker exec copro-finance copro-code | grep -Ex '[0-9a-f]{64}' >/dev/null
           docker exec copro-finance php docker/smoke.php
           docker exec copro-finance php -l bin/owner.php
+          for origin in http://192.168.1.20:8589 https://finance.example.test; do
+            docker rm -f copro-finance >/dev/null
+            options=()
+            if [[ "$origin" == http:* ]]; then options+=(-e COPRO_FINANCE_ALLOW_HTTP_LAN=1); fi
+            docker run -d --name copro-finance --init --read-only --cap-drop ALL \
+              --network none --security-opt no-new-privileges:true \
+              --tmpfs /tmp:rw,noexec,nosuid,nodev,size=256m,mode=1777 \
+              -e "COPRO_FINANCE_PORTAL=$origin" "${options[@]}" -v "$volume:/var/lib/copro-finance" "$image"
+            for attempt in {1..30}; do
+              if docker exec copro-finance php docker/health.php 2>/dev/null; then break; fi
+              sleep 1
+            done
+            docker exec copro-finance php docker/smoke.php
+            docker exec copro-finance php -r '
+              require "docker/health.php";
+              $origin=getenv("COPRO_FINANCE_PORTAL");
+              $tls=str_starts_with($origin,"https:");
+              $host=explode("//",$origin)[1];
+              [$status]=webProbe("",$host);
+              healthCheck($status===($tls?403:200),"Ouverture HTTP");
+              $c=curl_init("http://127.0.0.1:8080/");
+              curl_setopt_array($c,[CURLOPT_HTTPHEADER=>["Host: ".$host,"X-Forwarded-Proto: https"],
+                  CURLOPT_RETURNTRANSFER=>true,CURLOPT_TIMEOUT=>5]);
+              $body=curl_exec($c);
+              healthCheck(curl_getinfo($c,CURLINFO_RESPONSE_CODE)===($tls?200:403),"Origine du mandataire");
+              if($tls) healthCheck(str_contains($body,"id=\"install-form\""),"Assistant HTTPS");
+              foreach(["hashes-2.5.1/sha2.js","ciphers-2.5.0/aes.js"] as $file)
+                healthCheck(webProbe("assets/noble/".$file,$host)[0]===200,"Modules PDF");'
+          done
 
       - name: Installer SQLite et MariaDB depuis l’image directe et l’archive hors ligne
         working-directory: ${{ runner.temp }}/compose

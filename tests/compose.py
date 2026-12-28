@@ -90,6 +90,18 @@ def verify(archive, php, compose, output=None):
             args = ["-p", "copro-test", "-f", "compose.mariadb.yaml" if engine=="mariadb" else "compose.yaml"]
             cfg = json.loads(run(*compose, *args, "config", "--format", "json"))
             check_template(root, engine, compose, run, env, cfg)
+            require(cfg["services"]["web"]["environment"]["COPRO_FINANCE_ALLOW_HTTP_LAN"] == "0", "HTTP LAN par défaut")
+            lan = dict(COPRO_FINANCE_ALLOW_HTTP_LAN="1", COPRO_FINANCE_BIND_IP="192.168.1.20",
+                       COPRO_FINANCE_PORT="8589", COPRO_FINANCE_PORTAL="http://192.168.1.20:8589")
+            env.update(lan)
+            web_lan = json.loads(run(*compose, *args, "config", "--format", "json"))["services"]["web"]
+            require(web_lan["ports"][0]["host_ip"] == lan["COPRO_FINANCE_BIND_IP"]
+                    and str(web_lan["ports"][0]["published"]) == lan["COPRO_FINANCE_PORT"]
+                    and web_lan["environment"]["COPRO_FINANCE_PORTAL"] == lan["COPRO_FINANCE_PORTAL"]
+                    and web_lan["environment"]["COPRO_FINANCE_ALLOW_HTTP_LAN"] == "1"
+                    and "COPRO_FINANCE_BIND_IP" not in web_lan["environment"], "Activation HTTP LAN")
+            for key in lan:
+                del env[key]
             env["ORIGINE_PORT"] = "19001"
             legacy = json.loads(run(*compose, *args, "config", "--format", "json"))["services"]["web"]
             require(str(legacy["ports"][0]["published"]) == "19001"

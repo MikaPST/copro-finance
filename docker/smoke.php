@@ -24,7 +24,8 @@ foreach (['app/bootstrap.php','bin/finance.php','config/local.php','.htaccess'] 
 }
 if (file_exists($config)) {
     echo "Installation détectée, schéma $driver vérifié en lecture seule.".PHP_EOL;
-} elseif (str_starts_with($origin,'http://127.0.0.1:')) {
+} elseif (str_starts_with($origin,'http://127.0.0.1:') || \CoproFinance\Environment::lanOrigin()!==null) {
+    if ($port===80) $authority=$host;
     [$status,$body]=webProbe('',$authority);
     healthCheck($status===200 && is_string($body) && str_contains($body,'id="install-form"'),'Assistant d’installation');
     echo "Assistant disponible, profil $driver.".PHP_EOL;

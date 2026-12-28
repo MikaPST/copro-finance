@@ -1,5 +1,12 @@
 # Historique des livraisons
 
+## Copro Finance 1.5.12
+
+- Une même image Docker permet d’utiliser le portail sur le PC hôte, sur une adresse IPv4 privée en HTTP avec activation explicite ou en HTTPS derrière un proxy inverse. L’assistant précise les limites de chaque configuration.
+- Sur le réseau local en HTTP, les comptes locaux, les empreintes des PDF et la reprise chiffrée des masques fonctionnent aussi quand le navigateur ne propose pas Web Crypto. Le trafic réseau reste en clair.
+- Dans **Maintenance**, les anciennes notifications ne sont plus présentées comme des erreurs de la version actuelle. Les envois déjà traités restent mémorisés.
+- Les fichiers Compose, les exemples d’environnement et l’aide au choix du moteur ont été actualisés. Aucune migration de base de données. Copro Finance Connect reste en version 1.6.1.
+
 ## Copro Finance 1.5.11
 
 - Dans **Actions**, l’aperçu, le lien partagé et l’iframe reprennent le liseré de 2 px du portail. Au survol, seule la carte visée prend une teinte plus soutenue.

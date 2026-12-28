@@ -1,30 +1,27 @@
 import {state as S,api} from './ui.js'
 import {privateDetails,uncoveredDetails} from './pdf-mask-hints.js'
+import {digestHex,documentCipher} from './document-crypto.js'
 
 // Le PDF reste sur le poste. La clé de reprise dépend des octets du fichier,
 // pas de l'empreinte déjà fournie au contrôle des doublons.
 const bytes=value=>new TextEncoder().encode(value)
-const digest=async value=>[...new Uint8Array(await crypto.subtle.digest('SHA-256',bytes(value)))]
- .map(n=>n.toString(16).padStart(2,'0')).join('')
+const digest=value=>digestHex(bytes(value))
 async function codec(file,context){
- const material=await crypto.subtle.importKey('raw',await file.arrayBuffer(),'HKDF',false,['deriveKey'])
- const key=await crypto.subtle.deriveKey({name:'HKDF',hash:'SHA-256',salt:bytes('Copro Finance · relecture PDF'),info:bytes(context)},
-  material,{name:'AES-GCM',length:256},false,['encrypt','decrypt'])
- return cipherFor(key,context)
+ const info=bytes(context),salt=bytes('Copro Finance · relecture PDF')
+ return cipherFor(await documentCipher(await file.arrayBuffer(),{salt,info}),info)
 }
-function cipherFor(key,context){
- const options=iv=>({name:'AES-GCM',iv,additionalData:bytes(context)})
+function cipherFor(cipher,context){
  return {
   async seal(text){
    const iv=crypto.getRandomValues(new Uint8Array(12))
-   const data=new Uint8Array(await crypto.subtle.encrypt(options(iv),key,bytes(text)))
+   const data=new Uint8Array(await cipher.encrypt(iv,bytes(text),context))
    let binary=String.fromCharCode(...iv)
    for(let i=0;i<data.length;i+=8192)binary+=String.fromCharCode(...data.subarray(i,i+8192))
    return btoa(binary)
   },
   async read(sealed){
    const data=Uint8Array.from(atob(sealed),c=>c.charCodeAt(0))
-   const text=await crypto.subtle.decrypt(options(data.subarray(0,12)),key,data.subarray(12))
+   const text=await cipher.decrypt(data.subarray(0,12),data.subarray(12),context)
    return JSON.parse(new TextDecoder().decode(text))
   }
  }
@@ -37,8 +34,9 @@ async function summaryCodec(encoded,actor,year){
  if(!encoded)return null
  try{
   const raw=Uint8Array.from(atob(encoded),c=>c.charCodeAt(0))
-  const key=await crypto.subtle.importKey('raw',raw,'AES-GCM',false,['encrypt','decrypt'])
-  return slot=>cipherFor(key,JSON.stringify(['review-summary-1',actor,year,slot]))
+  if(raw.length!==32)return null
+  const cipher=await documentCipher(raw)
+  return slot=>cipherFor(cipher,bytes(JSON.stringify(['review-summary-1',actor,year,slot])))
  }catch{return null}
 }
 export async function listReviews(){

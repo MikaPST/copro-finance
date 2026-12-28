@@ -2,7 +2,7 @@
 # Code privé · docker compose exec web copro-code
 services:
   web:
-    image: &portal "${COPRO_FINANCE_IMAGE:-ghcr.io/mikapst/copro-finance:1.5.11}"
+    image: &portal "${COPRO_FINANCE_IMAGE:-ghcr.io/mikapst/copro-finance:1.5.12}"
     restart: unless-stopped
     init: true
     read_only: true
@@ -11,9 +11,10 @@ services:
     tmpfs:
       - /tmp:rw,noexec,nosuid,nodev,size=256m,mode=1777
     ports:
-      - "127.0.0.1:${COPRO_FINANCE_PORT:-${ORIGINE_PORT:-8080}}:8080"
+      - "${COPRO_FINANCE_BIND_IP:-127.0.0.1}:${COPRO_FINANCE_PORT:-${ORIGINE_PORT:-8080}}:8080"
     environment:
       COPRO_FINANCE_PORTAL: "${COPRO_FINANCE_PORTAL:-${ORIGINE_PORTAL:-http://127.0.0.1:${COPRO_FINANCE_PORT:-${ORIGINE_PORT:-8080}}}}"
+      COPRO_FINANCE_ALLOW_HTTP_LAN: "${COPRO_FINANCE_ALLOW_HTTP_LAN:-0}"
       COPRO_FINANCE_PROXY_CIDR: "${COPRO_FINANCE_PROXY_CIDR:-${ORIGINE_PROXY_CIDR:-127.0.0.1/32}}"
       COPRO_FINANCE_DB_DRIVER: mariadb
       COPRO_FINANCE_DB_HOST: db

@@ -26,7 +26,9 @@ final class MailTemplate {
     public static function render(string $topic,string $section,string $title,string $copy,string $note,
         string $context='',array $versions=[],string $hint='',string $link='',string $action='',string $illustration='smtp'): array {
         if ($link!=='') {
-            ensure(preg_match('~\A(?:https://[a-z0-9.-]+(?::[0-9]{1,5})?|http://127\.0\.0\.1:[0-9]{1,5})/(?:\?maintenance=updates#admin|\?action=redeem#(?:activation|recuperation)=[0-9a-f]{64})?\z~i',$link)===1,
+            ensure(preg_match('~\A(https?://[^/]+)/(?:\?maintenance=updates#admin|\?action=redeem#(?:activation|recuperation)=[0-9a-f]{64})?\z~i',$link,$parts)===1
+                && (preg_match('~\A(?:https://[a-z0-9.-]+(?::[0-9]{1,5})?|http://127\.0\.0\.1:[0-9]{1,5})\z~i',$parts[1])
+                    || $parts[1]===Environment::lanOrigin()),
                 'Adresse du portail invalide.');
         }
         require_once dirname(__DIR__,2).'/wordpress-integration/copro-finance-connect/includes/MailLayout.php';

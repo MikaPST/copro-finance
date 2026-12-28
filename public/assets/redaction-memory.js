@@ -1,12 +1,11 @@
 import {openCollectivePdf,reviewEdge} from './collective-pdf.js'
+import {digestHex as digest} from './document-crypto.js'
 
 // Une correction concerne une page et un signal précis. Changer la version si
 // la détection ou les conditions de réutilisation changent. Les deux empreintes
 // intermédiaires ne quittent jamais le navigateur.
 const version='copro-masquage-1'
 const rendered=new WeakMap()
-const hex=bytes=>Array.from(new Uint8Array(bytes),b=>b.toString(16).padStart(2,'0')).join('')
-const digest=async data=>hex(await crypto.subtle.digest('SHA-256',data))
 const signature=parts=>digest(new TextEncoder().encode(JSON.stringify(parts)))
 
 function personalMarker(text){

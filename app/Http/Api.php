@@ -55,6 +55,7 @@ final class Api {
         }
         if (in_array($action,['mcpReadSettings','mcpReadIssue','mcpReadRevoke'],true)) {
             $u->editor();
+            ensure(!Installer::dockerLan(),'L’accès MCP sur le réseau nécessite HTTPS.',403);
             $post=$action!=='mcpReadSettings';
         }
         if (in_array($action,['documentReview','documentModel','documentProbe','documentApply','documentVote','documentReconcile','documentFinding','documentTrash','documentRestore','documentRestrict','actionTrash','actionRestore','actionFiles','actionLabel'],true)) {
@@ -285,7 +286,7 @@ final class Api {
                     return ['stamp'=>$stamp,'years'=>$years,'view'=>$view,'modules'=>$modules,'schema'=>Records::schema(),'chartKeys'=>Dashboard::chartKeys($portal,$years),
                         'user'=>['id'=>$u->id,'name'=>$u->name,'role'=>$u->roleLabel,'edit'=>$u->edit,'admin'=>$u->admin]
                             +($canReopen?['canReopen'=>true]:[])
-                            +(McpAccess::delegated($portal)?['mcpDelegated'=>true]:[]),
+                            +(!Installer::dockerLan() && McpAccess::delegated($portal)?['mcpDelegated'=>true]:[]),
                         'nonce'=>Access::nonce($u,'finance-'.$id)]+Access::links($u)
                         +$models+$syndicCount+$connect+($u->admin?['sessionPolicy'=>$policy,'lifecycle'=>ExerciseLifecycle::state($portal,$id)]:[]);
                 case 'read': return (object)$portal->view($year)['fields'];

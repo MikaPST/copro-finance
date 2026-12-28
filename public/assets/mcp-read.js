@@ -72,6 +72,10 @@ function show(cfg,card=$('[data-mcp-read]')){
 }
 export function mcpReadAdmin(){
  if(!S.data.user?.admin)return ''
+ if(document.documentElement.hasAttribute('data-http-lan'))return `<article class="mcp-card">
+  <div class="mcp-card-title"><span class="mcp-card-icon">${icon('review')}</span>
+   <div><h2>Serveur MCP · Assistants IA</h2><p>Utilisez une adresse HTTPS pour connecter un assistant et protéger son jeton.</p></div>
+   <span class="mcp-state">HTTPS requis</span></div></article>`
  queueMicrotask(async()=>{
   const card=$('[data-mcp-read]')
   if(!card||card.dataset.loaded)return

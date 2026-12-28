@@ -20,6 +20,20 @@ final class Environment {
         };
     }
 
+    public static function privateIPv4(string $ip): bool {
+        return filter_var($ip,FILTER_VALIDATE_IP,FILTER_FLAG_IPV4)!==false
+            && preg_match('~^(?:10|172\.(?:1[6-9]|2[0-9]|3[01])|192\.168)\.~D',$ip)===1;
+    }
+
+    /** Origine HTTP explicitement choisie par l’hôte Docker, jamais dérivée d’un en-tête. */
+    public static function lanOrigin(): ?string {
+        if (self::get('DOCKER')!=='1' || getenv('COPRO_FINANCE_ALLOW_HTTP_LAN')!=='1') return null;
+        $url=getenv('COPRO_FINANCE_PORTAL');
+        if (!is_string($url) || !preg_match('~^http://([0-9.]{7,15})(?::([1-9][0-9]{0,4}))?$~D',$url,$m)
+            || !self::privateIPv4($m[1]) || (int)($m[2]??80)>65535) return null;
+        return ($m[2]??'')==='80'?'http://'.$m[1]:$url;
+    }
+
     /** Même volume Docker remonté sous son nouveau chemin. Ne jamais modifier les chemins personnalisés. */
     public static function containerPaths(array $cfg): array {
         if (self::get('DOCKER')!=='1') return $cfg;

@@ -19,7 +19,8 @@ final class Access {
             && ($_SERVER['SERVER_NAME']??'')==='127.0.0.1'
             && $origin==='http://127.0.0.1:'.($_SERVER['SERVER_PORT']??'');
         if (Installer::dockerLoopback()) $loopback=$origin===Environment::get('PORTAL');
-        ensure($loopback || (is_string($origin) && preg_match('~^https://[a-z0-9.-]+$~iD',$origin)===1
+        $lan=Installer::dockerLan() && $origin===Environment::lanOrigin() && self::mode($cfg)==='local';
+        ensure($loopback || $lan || (is_string($origin) && preg_match('~^https://[a-z0-9.-]+$~iD',$origin)===1
             && in_array(strtolower($_SERVER['HTTPS']??''),['on','1'],true)),'Portail HTTPS requis',403);
         ensure(strtolower($_SERVER['HTTP_HOST']??'')===strtolower(explode('://',$origin,2)[1]),'Hôte du portail incorrect',403);
         return $origin;

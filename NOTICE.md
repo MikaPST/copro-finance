@@ -10,6 +10,8 @@ L’extension WordPress **Copro Finance Connect** est distribuée séparément s
 |---|---|---|
 | [PHPMailer 7.5.0](https://github.com/PHPMailer/PHPMailer/tree/v7.5.0) | Envoi SMTP, classes PHPMailer, SMTP et Exception | [GNU LGPL 2.1](app/ThirdParty/PHPMailer/LICENSE.txt) · Marcus Bointon et les contributeurs de PHPMailer |
 | Mozilla PDF.js | Affichage et extraction de texte | [Apache 2.0](public/assets/recognition/LICENSE-pdfjs.txt) |
+| [@noble/hashes 2.5.1](https://www.npmjs.com/package/@noble/hashes/v/2.5.1) | Empreintes et dérivation de clé des relectures en l’absence de Web Crypto | [MIT](public/assets/noble/hashes-2.5.1/LICENSE.txt) |
+| [@noble/ciphers 2.5.0](https://www.npmjs.com/package/@noble/ciphers/v/2.5.0) | Chiffrement AES-GCM des relectures en l’absence de Web Crypto | [MIT](public/assets/noble/ciphers-2.5.0/LICENSE.txt) |
 | OpenJPEG et son intégration à PDF.js | Décodage des images JPEG 2000 | [OpenJPEG](public/assets/recognition/LICENSE-openjpeg.txt) · [Intégration](public/assets/recognition/LICENSE-pdfjs-openjpeg.txt) |
 | Tesseract.js et son moteur | Reconnaissance des scans | [Apache 2.0](public/assets/recognition/LICENSE-tesseract.txt) · [Moteur](public/assets/recognition/LICENSE-core.txt) |
 | Modèle français tessdata_fast | Lecture du texte en français | [Origine, versions, notices et empreinte](public/assets/recognition/NOTICE.txt) |

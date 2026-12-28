@@ -13,6 +13,13 @@ final class Installer {
         return self::docker() && preg_match('~^http://127\.0\.0\.1:[1-9]\d{0,4}$~D',$url)===1
             && $url==='http://'.($_SERVER['HTTP_HOST']??'') && empty($_SERVER['HTTPS']);
     }
+    public static function dockerLan(): bool {
+        $origin=Environment::lanOrigin();
+        if ($origin===null || !empty($_SERVER['HTTPS']) || $origin!=='http://'.($_SERVER['HTTP_HOST']??'')) return false;
+        // Seul le pair TCP est pris en compte. Un proxy doit aussi filtrer ses propres clients.
+        $peer=$_SERVER['REMOTE_ADDR']??'';
+        return $peer==='127.0.0.1' || Environment::privateIPv4($peer);
+    }
     private static function keyFile(): string {
         return Environment::get('INSTALL_TOKEN_FILE') ?: dirname(self::path()).'/installation.key';
     }
@@ -80,10 +87,11 @@ final class Installer {
         $local=PHP_SAPI==='cli-server' && ($_SERVER['REMOTE_ADDR']??'')==='127.0.0.1'
             && ($_SERVER['SERVER_NAME']??'')==='127.0.0.1' && $host==='127.0.0.1:'.($_SERVER['SERVER_PORT']??'');
         $tls=in_array(strtolower($_SERVER['HTTPS']??''),['on','1'],true);
-        ensure(($tls && preg_match('~^[a-z0-9.-]+$~D',$host)) || $local || self::dockerLoopback(),
-            'Ouvrez l’assistant sur l’adresse HTTPS du portail.',403);
+        ensure(($tls && preg_match('~^[a-z0-9.-]+$~D',$host)) || $local || self::dockerLoopback() || self::dockerLan(),
+            self::docker()?'Ouvrez le portail à son adresse HTTPS ou à l’adresse HTTP locale autorisée dans Docker.':
+                'Ouvrez l’assistant sur l’adresse HTTPS du portail.',403);
         $origin=($tls?'https://':'http://').$host;
-        if ($fixed=Environment::get('PORTAL')) ensure($origin===rtrim($fixed,'/'),'Adresse du portail incorrecte.',403);
+        if ($fixed=Environment::lanOrigin()??Environment::get('PORTAL')) ensure($origin===rtrim($fixed,'/'),'Adresse du portail incorrecte.',403);
         return $origin;
     }
     private static function fixed(): string {
@@ -104,14 +112,15 @@ final class Installer {
         $get=$_SERVER['REQUEST_METHOD']==='GET';
         $action=$_GET['action']??'';
         $secure=str_starts_with($portal,'https://');
-        $cookie=($secure?'__Host-':'').'ofInstall';
+        $lan=self::dockerLan();
+        $cookie=($secure?'__Host-':'').'ofInstall'.($lan?'Lan'.(parse_url($portal,PHP_URL_PORT)??80):'');
         $flags=['path'=>'/','samesite'=>'Strict','secure'=>$secure,'httponly'=>true];
         if ($get && $action==='') {
             ensure(in_array(parse_url($_SERVER['REQUEST_URI']??'/',PHP_URL_PATH),['/','/index.php'],true),'Ressource introuvable.',404);
             $existing=$_COOKIE[$cookie]??'';
             $csrf=is_string($existing) && preg_match('/^[0-9a-f]{64}$/D',$existing)?$existing:bin2hex(random_bytes(32));
             setcookie($cookie,$csrf,$flags);
-            $setup=['csrf'=>$csrf,'portal'=>$portal,'docker'=>self::docker(),'driver'=>self::fixed(),
+            $setup=['csrf'=>$csrf,'portal'=>$portal,'docker'=>self::docker(),'lan'=>$lan,'driver'=>self::fixed(),
                 'prerequisiteError'=>self::prerequisiteError(),
                 'desktop'=>PHP_SAPI==='cli-server' && (bool)getenv('COPRO_DESKTOP_HELP'),
                 'externalKey'=>(bool)Environment::get('INSTALL_TOKEN_FILE'),
