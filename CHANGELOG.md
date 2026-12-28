@@ -1,5 +1,10 @@
 # Historique des livraisons
 
+## Copro Finance 1.5.13
+
+- Dans **Administration → Réglages**, les boutons **Associer les rôles** et **Gérer les comptes** utilisent toute la largeur disponible sur mobile. Sur les écrans les plus étroits, ils s’affichent l’un sous l’autre.
+- Copro Finance Connect reste en version 1.6.1. Aucune migration de la base de données.
+
 ## Copro Finance 1.5.12
 
 - Une même image Docker permet d’utiliser le portail sur le PC hôte, sur une adresse IPv4 privée en HTTP avec activation explicite ou en HTTPS derrière un proxy inverse. L’assistant précise les limites de chaque configuration.

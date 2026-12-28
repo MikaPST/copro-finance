@@ -72,7 +72,7 @@ export function accountsAdmin(){
   <h2 id="accounts-title">Utilisateurs et connexion</h2>
   <div class="accounts-current">
    <span class="accounts-symbol">${local?people:icon('connections')}</span>
-   <div><h3>${known&&!local?'WordPress · ':''}${title}</h3><p>${esc(description)}</p></div>
+   <div class="accounts-summary"><h3>${known&&!local?'WordPress · ':''}${title}</h3><p>${esc(description)}</p></div>
    ${local?button('localUsers','Gérer les utilisateurs','admin','button-confirm'):known?`<div class="wp-buttons">
     ${button('wordpressAccess','Associer les rôles','admin','button-confirm')}
     <button type="button" data-act="wordpressAccess:members">${people}Gérer les comptes</button>

@@ -9,7 +9,8 @@ const html=`<!doctype html><html lang="fr"><meta charset="utf-8"><link rel="styl
 <script type="module">
 import {state} from '/assets/ui.js'
 import {accountsAdmin,accountsHandlers} from '/assets/accounts.js'
-state.data={authMode:'wordpress_oidc',user:{admin:true,id:10000000000001},nonce:'test'}
+state.data={authMode:'wordpress_oidc',user:{admin:true,id:10000000000001},nonce:'test',
+ sessionPolicy:{minutes:30,renewable:true}}
 document.querySelector('main').innerHTML=accountsAdmin()
 document.addEventListener('click',e=>{
  const action=e.target.closest('[data-act]')?.dataset.act||''
@@ -107,10 +108,48 @@ const list=[primary,member,other]
   }
   const open=()=>page.locator('[data-act="wordpressAccess:members"]').click()
   await page.goto(site)
+  const accountCard=page.locator('.accounts-current')
+  const accountActions=accountCard.locator('.wp-buttons')
+  const roleButton=accountActions.getByRole('button',{name:'Associer les rôles'})
+  const memberButton=accountActions.getByRole('button',{name:'Gérer les comptes'})
+  await accountActions.waitFor()
+  await page.evaluate(()=>document.fonts.ready)
+  const checkLayout=()=>accountActions.evaluate(group=>{
+   const card=group.parentElement
+   const bounds=group.getBoundingClientRect()
+   const padding=parseFloat(getComputedStyle(card).paddingRight)
+   const buttons=[...group.querySelectorAll('button')].map(button=>{
+    const box=button.getBoundingClientRect()
+    return {width:box.width,height:box.height,top:box.top,right:box.right,left:box.left}
+   })
+   return {width:bounds.width,left:bounds.left,right:bounds.right,
+    available:card.clientWidth-2*padding,overflow:document.documentElement.scrollWidth>innerWidth+1,buttons}
+  })
+  for(const width of [320,360,390,430]){
+   await page.setViewportSize({width,height:800})
+   const layout=await checkLayout()
+   assert(Math.abs(layout.width-layout.available)<=1,`Réglages ${width} px : groupe de ${layout.width} px sur ${layout.available} px disponibles`)
+   assert(!layout.overflow,`Débordement des réglages à ${width} px`)
+   for(const button of layout.buttons){
+    assert(button.width>=120&&button.height>=44&&button.height<=60,`Bouton illisible à ${width} px : ${JSON.stringify(button)}`)
+    assert(button.left>=layout.left-1&&button.right<=layout.right+1,`Bouton hors du panneau à ${width} px`)
+   }
+   const session=page.getByRole('button',{name:'Enregistrer',exact:true})
+   assert(await session.isVisible()&&await session.isDisabled())
+  }
+  await page.setViewportSize({width:320,height:800})
+  await roleButton.focus()
+  await roleButton.press('Enter')
+  await d.locator('[data-tab=roles]').waitFor()
+  await d.locator('[data-act=close]').click()
   await open()
   await target.getByText('Géré dans WordPress').waitFor()
   assert(!await d.locator('[data-tab=admins]').isVisible())
   await d.locator('[data-act=close]').click()
+  await page.setViewportSize({width:1290,height:890})
+  const desktop=await checkLayout()
+  assert(Math.abs(desktop.buttons[0].top-desktop.buttons[1].top)<=1,'Boutons alignés sur ordinateur')
+  assert(await memberButton.isVisible())
   demo.authority=authority
   await open()
   await target.waitFor()

@@ -5,7 +5,7 @@
 }
 .accounts-symbol,.accounts-person>span{display:grid;place-items:center;flex:none;width:40px;height:40px;background:var(--card);border-radius:11px}
 .accounts-symbol svg{width:24px;height:24px}
-.accounts-current>div{flex:1 1 270px;min-width:0}
+.accounts-summary{flex:1 1 270px;min-width:0}
 .accounts-current h3{line-height:1.35;text-wrap:balance}
 .accounts-card p{margin:5px 0 0;font-size:13px}
 .accounts-session{display:flex;align-items:center;gap:12px 26px;flex-wrap:wrap;margin:18px 0;padding:0 2px 18px;border-bottom:1px solid var(--edge)}
@@ -103,8 +103,8 @@
  .accounts-tools{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
  .accounts-tools button{grid-column:1/-1}
  .accounts-current{padding:14px;gap:10px;display:grid;grid-template-columns:40px minmax(0,1fr)}
- .accounts-current>div{display:contents}
- .accounts-current p,.accounts-current button{grid-column:1/-1;margin:0}
+ .accounts-summary{display:contents}
+ .accounts-summary p,.accounts-current>button,.accounts-current .wp-buttons{grid-column:1/-1;margin:0}
  .accounts-current button,.accounts-directory button,.accounts-edit button,.accounts-temporary button{min-height:44px}
 }
 @media(max-width:520px){
@@ -116,6 +116,7 @@
  .accounts-options button,.accounts-temporary button,#dialog:has(.accounts-edit,.accounts-reset) footer button{width:100%;min-height:44px}
 }
 @media(max-width:380px){.accounts-edit fieldset{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:380px){.accounts-current .wp-buttons button{flex-basis:100%}}
 
 /* Accès par rôle et exceptions sur le portail WordPress */
 #dialog:has(.wp-directory){width:min(870px,95vw)}
