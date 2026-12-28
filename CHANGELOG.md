@@ -1,5 +1,11 @@
 # Historique des livraisons
 
+## Copro Finance 1.5.10
+
+- Dans **Actions**, un liseré de 2 px reprend la couleur de la colonne sur les quatre côtés de chaque carte. La teinte se renforce au survol ou quand on parcourt la carte au clavier.
+- Le liseré suit la carte lors d’un changement de colonne et s’adapte aux modes clair et sombre. Le tableau partagé conserve sa présentation.
+- Copro Finance Connect reste en version 1.6.1. Aucune migration de la base de données.
+
 ## Copro Finance 1.5.9
 
 - Sur demande, un assistant MCP peut importer jusqu’à 25 actions par lot dans les colonnes **À faire**, **En cours** et **Terminé**. Les cartes conservent leurs étiquettes, leur description, leur priorité et leur échéance.
