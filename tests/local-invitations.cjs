@@ -66,8 +66,19 @@ final class PHPMailer {
    const source=e.stack?.match(/\/assets\/([a-z0-9.-]+\.js)(?:\?[^:\n]+)?:(\d+)/i)
    errors.push('JavaScript · '+step+(source?' · '+source[1]+':'+source[2]:''))
   })
+  // La synchronisation renvoie au serveur l'empreinte de l'état déjà reçu.
+  // Vérifier sa valeur, car un jeton d'invitation a lui aussi 64 caractères.
+  const stamps=new Set()
+  p.on('response',async response=>{
+   const url=new URL(response.url())
+   if(url.origin!==origin||url.searchParams.get('action')!=='state'||!response.ok())return
+   const data=await response.json().catch(()=>null)
+   if(/^[a-f0-9]{64}$/.test(data?.stamp))stamps.add(data.stamp)
+  })
   await p.route('**/*',route=>{
    const url=new URL(route.request().url())
+   const params=url.searchParams
+   if(params.get('action')==='state'&&params.getAll('stamp').length===1&&stamps.has(params.get('stamp')))params.delete('stamp')
    if(url.origin!==origin||/[a-f0-9]{64}/.test(url.search)){
     const type=url.origin!==origin?'origine externe':'paramètre confidentiel'
     const resource=route.request().resourceType()
