@@ -37,6 +37,57 @@ async function status(page,url,expected,check){
  const code=(await page.goto(url)).status()
  assert.equal(code,expected,check+' · HTTP '+code+' au lieu de '+expected)
 }
+async function opening(page,custom=false){
+ let resume
+ const pending=new Promise(resolve=>{resume=resolve})
+ const state=u=>u.searchParams.get('action')==='state'
+ const hold=async route=>{await pending;await route.continue()}
+ await page.route(state,hold)
+ try{
+  await page.reload({waitUntil:'domcontentloaded'})
+  const panel=page.locator('.portal-opening')
+  await panel.getByRole('status').waitFor()
+  await page.evaluate(()=>document.fonts.ready)
+  assert(await page.locator('#rail').isHidden())
+  const logo=await panel.locator('img').getAttribute('src')
+  assert.equal(logo,await page.locator('#rail .brand img').getAttribute('src'))
+  assert.equal(logo.startsWith('data:image/png;base64,'),custom)
+  if(custom){
+   assert.equal(await panel.locator('h1').innerText(),'Les Jardins')
+   assert.equal(await page.locator('html').getAttribute('data-brand'),'ocean')
+  }
+  assert(await panel.locator('.opening-delay').isHidden())
+  for(const [width,height] of [[1000,620],[375,740]]){
+   await page.setViewportSize({width,height})
+   assert(await panel.evaluate(el=>el.scrollWidth<=el.clientWidth && el.querySelector('img').naturalWidth>0))
+   assert((await panel.locator('.opening-scene').boundingBox()).height>110)
+   if(process.env.TEST_SCREENSHOTS)await page.screenshot({path:path.join(process.env.TEST_SCREENSHOTS,(custom?'perso-':'ouverture-')+width+'.png')})
+  }
+  await page.emulateMedia({reducedMotion:'reduce'})
+  assert.equal(await panel.locator('.opening-track').evaluate(el=>getComputedStyle(el,'::before').animationName),'none')
+  await panel.evaluate(el=>el.querySelector('.opening-delay').getAnimations().forEach(a=>a.finish()))
+  await panel.getByRole('link',{name:'Réessayer'}).waitFor()
+ }finally{
+  resume()
+  await page.unroute(state,hold)
+  await page.setViewportSize({width:1280,height:800})
+ }
+ await page.locator('#nav a[href="#admin"]').waitFor()
+ assert.equal(await page.locator('.portal-opening').count(),0)
+}
+async function updates(page){
+ await page.locator('[data-release-alert]').click()
+ const card=page.locator('[data-releases]')
+ await card.locator('[data-release-status="available"]').waitFor()
+ assert.equal(await card.locator('[data-release-command]').innerText(),'docker pull ghcr.io/mikapst/copro-finance:1.5.15')
+ assert.equal(await card.locator('[data-release-auto],[data-release-install],[data-release-mail="installed"]').count(),0)
+ assert.equal(await card.locator('[data-release-mail="available"]').count(),1)
+ if(process.env.TEST_SCREENSHOTS)await card.screenshot({path:path.join(process.env.TEST_SCREENSHOTS,'maintenance-docker.png')})
+ await card.locator('[data-release-check]').click()
+ await card.locator('[data-release-status="current"]').waitFor()
+ assert.equal(await page.locator('[data-release-alert],[data-release-command]').count(),0)
+ await page.evaluate(()=>history.replaceState(null,'',location.pathname))
+}
 async function share(page,proxy){
  const token=await page.evaluate(async()=>{
   const id='2040-2041'
@@ -85,6 +136,12 @@ async function share(page,proxy){
   await status(closed,origin,403,'HTTP LAN interdit par défaut')
   const enabled=await serve({...env,COPRO_FINANCE_ALLOW_HTTP_LAN:'1'})
   const page=await open(enabled)
+  // Réponses locales indépendantes de la publication réelle, sans requête vers GitHub.
+  await page.route(u=>['updates','updatesCheck','updatesDiscover'].includes(u.searchParams.get('action')),async route=>{
+   const available=new URL(route.request().url()).searchParams.get('action')!=='updatesCheck'
+   return route.fulfill({json:{docker:true,classic:false,current:'1.5.14',latest:available?'1.5.15':'1.5.14',
+    available,checked:new Date().toISOString(),offer:'a'.repeat(64),mail:{available:true,ready:'off'}}})
+  })
   const refusals=async()=>{
    await status(page,wrongPort,403,'Port non déclaré')
    await page.setExtraHTTPHeaders({'X-Forwarded-Proto':'https'})
@@ -124,6 +181,20 @@ async function share(page,proxy){
   await page.locator('#password').fill(password)
   await page.locator('#login-form [type=submit]').click()
   await page.locator('#nav a[href="#admin"]').waitFor()
+  await opening(page)
+  await updates(page)
+  const logo=await page.evaluate(()=>{
+   const c=document.createElement('canvas'),g=c.getContext('2d')
+   c.width=c.height=64
+   g.fillStyle='#87d6e4'
+   g.beginPath();g.ellipse(20,25,11,22,-.8,0,Math.PI*2);g.fill()
+   g.fillStyle='#fff'
+   g.beginPath();g.ellipse(44,23,10,19,.8,0,Math.PI*2);g.fill()
+   g.fillRect(29,36,6,23)
+   return c.toDataURL()
+  })
+  fs.writeFileSync(path.join(storage,'branding.json'),JSON.stringify({name:'Jardins Finance',residence:'Les Jardins',rev:1,theme:'ocean',logo}))
+  await opening(page,true)
   const cookies=await page.context().cookies(origin)
   assert(!cookies.some(c=>c.name.startsWith('ofInstall')))
   const session=cookies.find(c=>c.name==='ofLocalLan8589')

@@ -80,7 +80,7 @@ function showLinks(root,year,{token,expires,linkExpires,linkId,embedOrigin,live,
  embed.searchParams.set('embed',linkId)
  const restricted=embedSwitch===false
  // L'identifiant de la règle de cadrage peut être public. Le jeton reste après #.
- const snippet=`<iframe title="Suivi des actions ${esc(year)}" src="${esc(embed.href)}" width="100%" height="680" loading="lazy" referrerpolicy="no-referrer" sandbox="allow-scripts allow-same-origin" credentialless></iframe>`
+ const snippet=`<iframe title="Suivi des actions ${esc(year)}" src="${esc(embed.href)}" width="100%" height="680" loading="lazy" referrerpolicy="no-referrer" sandbox="allow-scripts allow-same-origin allow-popups" credentialless></iframe>`
  const direct=`<label>Lien de consultation · Les deux vues figées<input class="task-share-url" readonly value="${esc(url.href)}"></label>
    <div class="task-link-tools"><button type="button" class="task-copy">Copier le lien</button>
    <a target="_blank" rel="noopener noreferrer" href="${esc(url.href)}">Voir la page publique ↗</a></div>`

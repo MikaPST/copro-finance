@@ -183,7 +183,7 @@ final class Updates {
     public static function discover(Store $s,?GitHubRelease $client=null): array {
         $refresh=false;
         self::state($s,static function($state) use (&$refresh) {
-            if (!self::classic() || self::active($state['job']) || self::recent($state['attempted'],900)
+            if ((!self::classic() && !self::docker()) || self::active($state['job']) || self::recent($state['attempted'],900)
                 || ($state['digest'] && self::recent($state['checked'],86400))) return [];
             $refresh=true;
             return ['attempted'=>now()];
@@ -204,7 +204,12 @@ final class Updates {
 
     public static function mailSettings(Store $s,Identity $user,array $p): array {
         $user->administrator();
-        ensure(!self::docker() && count($p)===2 && is_bool($p['available']??null) && is_bool($p['installed']??null),
+        if (self::docker()) {
+            ensure(count($p)===1 && is_bool($p['available']??null),'Choisissez la notification d’une nouvelle image.');
+            $s->audit('',$user,'updates.mail',$p['available']?'available/docker':'-/docker');
+            return self::view(self::state($s,static fn($state)=>['mail'=>$p+$state['mail']]));
+        }
+        ensure(count($p)===2 && is_bool($p['available']??null) && is_bool($p['installed']??null),
             'Choisissez les deux préférences de notification.');
         $s->audit('',$user,'updates.mail',($p['available']?'available':'-').'/'.($p['installed']?'installed':'-'));
         return self::view(self::state($s,['mail'=>$p]));
@@ -218,8 +223,8 @@ final class Updates {
     /** Réserver chaque envoi avant le premier appel SMTP. Aucune adresse dans le fichier de suivi. */
     public static function notify(Store $s,array $cfg,array &$data): void {
         try {
-            if (!$data['classic'] || self::active($data['job']) || UpdateMail::readiness($s,$cfg)!=='ready') return;
-            foreach (['installed','available'] as $type) {
+            if ((!$data['classic'] && !self::docker()) || self::active($data['job']) || UpdateMail::readiness($s,$cfg)!=='ready') return;
+            foreach (self::docker()?['available']:['installed','available'] as $type) {
                 $event=null;
                 self::state($s,static function($state) use ($type,&$event) {
                     if (!$state['mail'][$type] || self::active($state['job'])) return [];
@@ -229,7 +234,7 @@ final class Updates {
                         if (($candidate['to']??null)!==$current || !self::recent($candidate['at'],86400)) return [];
                     } else {
                         $latest=ConnectPlugin::release($state['latest']);
-                        if (!$latest || ($state['automatic'] && self::compatible($current,$latest)) || $state['unavailable'] || !$state['digest']
+                        if (!$latest || (!self::docker() && $state['automatic'] && self::compatible($current,$latest)) || $state['unavailable'] || !$state['digest']
                             || !self::recent($state['checked'],86400) || !version_compare($latest,$current,'>')) return [];
                         $candidate=['from'=>$current,'to'=>$latest,'at'=>$state['checked']];
                     }

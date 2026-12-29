@@ -90,41 +90,23 @@ assert(classic?.includes('$base/latest')&&classic.includes('mkdir copro-finance'
 assert(classic.includes(`trap 'rm -f -- "$zip" "$zip.sha256"' EXIT`),'Nettoyage du ZIP et de son empreinte manquant')
 assert.match(classic,/set -e[\s\S]*sha256sum --check --strict "\$zip\.sha256"[\s\S]*unzip -q "\$zip"[\s\S]*php bin\/install\.php prepare/)
 // Vérifier les trois parcours visibles, y compris les deux qui créent leur propre .env.
-const visible=docker.split(/<details\b|#### Compose avec MariaDB/i)[0]
+const visible=docker.split(/<details\b/i)[0]
 const profiles=[...visible.matchAll(/```bash\n([\s\S]*?)\n```/g)].map(m=>m[1])
-assert.equal(profiles.length,3,'Trois commandes Docker directement accessibles')
-const [pc,lan,proxy]=profiles
-assert(!pc.includes('.env')&&!pc.includes('COPRO_FINANCE_'),'Boucle locale par défaut')
-assert(lan.includes('COPRO_FINANCE_BIND_IP=$ip')&&lan.includes('COPRO_FINANCE_PORT=8589')&&
- lan.includes('COPRO_FINANCE_PORTAL=http://$ip:8589')&&lan.includes('COPRO_FINANCE_ALLOW_HTTP_LAN=1'))
-assert(proxy.includes('COPRO_FINANCE_PORTAL=https://$domaine')&&proxy.includes('COPRO_FINANCE_PROXY_CIDR=$proxy/32'))
-assert.doesNotMatch(proxy,/COPRO_FINANCE_(?:BIND_IP|ALLOW_HTTP_LAN)/,'Seul le proxy local expose le portail')
+assert.equal(profiles.length,2,'Une commande native et une commande Compose')
+const [runBlock,compose]=profiles
+assert(runBlock.includes('docker run -d')&&runBlock.includes('ghcr.io/mikapst/copro-finance:latest'))
+assert(runBlock.includes('-v "$DIR:/var/lib/copro-finance"')&&runBlock.includes('--cap-drop ALL'))
+assert(runBlock.includes('COPRO_FINANCE_PORTAL="http://$IP:8589"')&&runBlock.includes('COPRO_FINANCE_ALLOW_HTTP_LAN=1')&&runBlock.includes('-p "$IP:8589:8080"'))
+assert(runBlock.includes('IP=192.168.1.20')&&runBlock.includes('DIR=/mnt/user/appdata/copro-finance'))
+assert(!profiles.some(s=>s.includes('read -')||s.includes('prepare.php')||s.split('\n').length>8))
+assert.equal(compose,'curl -fsSLo compose.yaml https://github.com/MikaPST/copro-finance/releases/latest/download/compose.yaml &&\ndocker compose up -d --wait &&\ndocker compose exec web copro-code')
+assert(visible.includes('compose.mariadb.yaml')&&visible.includes('docker exec copro-finance copro-code'))
 for(const file of ['compose.yaml','compose.mariadb.yaml']){
- const url='https://github.com/MikaPST/copro-finance/releases/latest/download/'+file
- const commands=blocks.filter(b=>b.includes('curl -fsSLo compose.yaml '+url))
- if(file==='compose.yaml')assert.deepEqual(commands,profiles,'Trois commandes SQLite visibles')
- else assert.equal(commands.length,1,'Commande MariaDB')
- for(const block of commands){
-  if(block===lan||block===proxy){
-   assert.match(block,/^\(\n +set -e\n[\s\S]*mkdir -m 700 copro-finance\n +cd \.\/copro-finance\n/)
-   assert.match(block,/> \.env\n +docker compose up -d --wait\n[\s\S]*docker compose exec web copro-code\n\)$/)
-  }else{
-   assert(block.startsWith('mkdir -m 700 copro-finance && cd ./copro-finance &&'),'Un dossier neuf par installation')
-   assert(block.endsWith('docker compose up -d --wait &&\ndocker compose exec web copro-code'))
-  }
-  assert(!block.includes('docker run')&&!block.includes('prepare.php')&&(block.match(/curl /g)||[]).length===1,'Un seul fichier à télécharger')
- }
  const config=read(file)
  assert(config.includes('ghcr.io/mikapst/copro-finance:'+version+'}"'))
- for(const [,name] of config.matchAll(/\$\{(COPRO_FINANCE_\w+)/gm)){
-  assert(docker.includes('`'+name+'`'),'Variable manquante '+name)
- }
+ for(const [,name] of config.matchAll(/\$\{(COPRO_FINANCE_\w+)/gm))assert(visible.includes('| `'+name+'` |'),'Variable absente du tableau '+name)
  for(const [,name] of config.matchAll(/^\s+(MARIADB_\w+|COPRO_FINANCE_\w+):/gm))assert(docker.includes('`'+name+'`'),name)
 }
-const runBlock=blocks.find(b=>b.includes('docker run -d'))
-assert(runBlock?.includes('ghcr.io/mikapst/copro-finance:latest') && runBlock.includes('127.0.0.1:8080:8080'))
-assert(runBlock.includes('copro-finance-data:/var/lib/copro-finance')&&runBlock.includes('--cap-drop ALL'))
-assert(docker.includes('docker exec copro-finance copro-code')&&!docker.includes('php docker/prepare.php'))
 const shots=['installation','vue-ensemble','depenses','mobile','documents','actions','budgets','comparatifs','revue','travaux','mcp','contacts']
 for(const shot of shots){
  const path='docs/captures/portail/'+shot+'.png'

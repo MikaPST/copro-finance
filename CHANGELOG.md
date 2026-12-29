@@ -1,5 +1,13 @@
 # Historique des livraisons
 
+## Copro Finance 1.5.15
+
+- Une installation Docker HTTP avec un dossier hôte pour la configuration, les documents et les données. Le même conteneur accepte un proxy HTTPS. Les anciens volumes restent utilisables.
+- Maintenance annonce aussi les versions disponibles pour Docker, avec contrôle quotidien, alerte SMTP facultative et commande de téléchargement. Le remplacement de l’image reste géré sur l’hôte.
+- L’écran d’ouverture reprend le logo personnalisé, le nom de la résidence et la palette. Un lien de reprise apparaît en cas d’attente prolongée.
+- Dans le détail des cartes partagées, le bandeau reprend la couleur de la colonne. Les adresses HTTP et HTTPS s’ouvrent dans un nouvel onglet. Pour les intégrations existantes, ajoutez `allow-popups` à `sandbox`.
+- Copro Finance Connect reste en 1.6.1. Aucune migration de base de données.
+
 ## Copro Finance 1.5.14
 
 - Dans **Actions**, le bandeau coloré et son pictogramme suivent la colonne de la tâche. Le portail, l’aperçu, le lien et l’iframe partagent les mêmes repères et des étiquettes plus lisibles.

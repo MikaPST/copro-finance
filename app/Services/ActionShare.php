@@ -387,7 +387,7 @@ final class ActionShare {
                 // Remplacer la CSP par défaut uniquement après les contrôles du lien
                 // et le rendu de la page publique. Les erreurs conservent DENY.
                 $nonce=COPRO_FINANCE_ASSET_NONCE;
-                header("Content-Security-Policy: default-src 'none'; script-src 'self' 'nonce-$nonce'; style-src 'self'; connect-src 'self'; img-src 'self' data:; font-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'; sandbox allow-scripts allow-same-origin; frame-ancestors $origin",true);
+                header("Content-Security-Policy: default-src 'none'; script-src 'self' 'nonce-$nonce'; style-src 'self'; connect-src 'self'; img-src 'self' data:; font-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'; sandbox allow-scripts allow-same-origin allow-popups; frame-ancestors $origin",true);
                 header_remove('X-Frame-Options');
             }
             exit;

@@ -116,6 +116,10 @@ final class ExerciseTransfer {
         $parts=explode('/',$relative);
         $name=array_pop($parts);
         $folder=$target->root;
+        if ($parts===['vault']) {
+            $folder=Vault::folder($target->root,true);
+            $parts=[];
+        }
         foreach ($parts as $part) {
             $child=$folder.'/'.$part;
             if (!file_exists($child) && !is_link($child)) ensure(mkdir($child,0700),'Dossier de destination indisponible',500);

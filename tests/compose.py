@@ -102,6 +102,16 @@ def verify(archive, php, compose, output=None):
                     and "COPRO_FINANCE_BIND_IP" not in web_lan["environment"], "Activation HTTP LAN")
             for key in lan:
                 del env[key]
+            folder = root / "appdata"
+            env.update(COPRO_FINANCE_BIND_IP="192.168.1.20", COPRO_FINANCE_PORT="8589",
+                       COPRO_FINANCE_ALLOW_HTTP_LAN="1", COPRO_FINANCE_DATA_DIR=str(folder))
+            host = json.loads(run(*compose, *args, "config", "--format", "json"))["services"]["web"]
+            bind = [v for v in host["volumes"] if v["target"] == "/var/lib/copro-finance"]
+            require(len(bind) == 1 and bind[0]["type"] == "bind" and Path(bind[0]["source"]) == folder
+                    and host["environment"]["COPRO_FINANCE_PORTAL"] == "http://192.168.1.20:8589",
+                    "Montage hôte et adresse HTTP déduite")
+            for key in ("COPRO_FINANCE_BIND_IP","COPRO_FINANCE_PORT","COPRO_FINANCE_ALLOW_HTTP_LAN","COPRO_FINANCE_DATA_DIR"):
+                del env[key]
             env["ORIGINE_PORT"] = "19001"
             legacy = json.loads(run(*compose, *args, "config", "--format", "json"))["services"]["web"]
             require(str(legacy["ports"][0]["published"]) == "19001"

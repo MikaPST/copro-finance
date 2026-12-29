@@ -109,7 +109,7 @@ final class Api {
                 // Rouvrir le portail avant d’attendre le serveur SMTP.
                 flock($this->updateGate,LOCK_SH);
             }
-            if ($data['classic'] && in_array($action,['updatesDiscover','updatesCheck','updatesStep'],true)) {
+            if (in_array($action,['updatesDiscover','updatesCheck','updatesStep'],true)) {
                 Updates::notify($s,$this->cfg,$data);
             }
             if (!$u->admin) return ['ok'=>true];

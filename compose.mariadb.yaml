@@ -2,7 +2,7 @@
 # Code privé · docker compose exec web copro-code
 services:
   web:
-    image: &portal "${COPRO_FINANCE_IMAGE:-ghcr.io/mikapst/copro-finance:1.5.14}"
+    image: &portal "${COPRO_FINANCE_IMAGE:-ghcr.io/mikapst/copro-finance:1.5.15}"
     restart: unless-stopped
     init: true
     read_only: true
@@ -13,7 +13,7 @@ services:
     ports:
       - "${COPRO_FINANCE_BIND_IP:-127.0.0.1}:${COPRO_FINANCE_PORT:-${ORIGINE_PORT:-8080}}:8080"
     environment:
-      COPRO_FINANCE_PORTAL: "${COPRO_FINANCE_PORTAL:-${ORIGINE_PORTAL:-http://127.0.0.1:${COPRO_FINANCE_PORT:-${ORIGINE_PORT:-8080}}}}"
+      COPRO_FINANCE_PORTAL: "${COPRO_FINANCE_PORTAL:-${ORIGINE_PORTAL:-http://${COPRO_FINANCE_BIND_IP:-127.0.0.1}:${COPRO_FINANCE_PORT:-${ORIGINE_PORT:-8080}}}}"
       COPRO_FINANCE_ALLOW_HTTP_LAN: "${COPRO_FINANCE_ALLOW_HTTP_LAN:-0}"
       COPRO_FINANCE_PROXY_CIDR: "${COPRO_FINANCE_PROXY_CIDR:-${ORIGINE_PROXY_CIDR:-127.0.0.1/32}}"
       COPRO_FINANCE_DB_DRIVER: mariadb
@@ -26,7 +26,7 @@ services:
         condition: service_healthy
     networks: [default, database]
     volumes:
-      - mariadb_private:/var/lib/copro-finance
+      - "${COPRO_FINANCE_DATA_DIR:-mariadb_private}:/var/lib/copro-finance"
       - db_application:/run/secrets:ro
 
   # Une seule préparation, sans réseau. Les redémarrages conservent les secrets.

@@ -83,6 +83,12 @@ final class UpdateMail {
                     ?'Cette nouvelle série demande votre confirmation dans Administration → Maintenance. Le portail vérifiera la compatibilité puis sauvegardera les exercices et les pièces avant le remplacement des fichiers.'
                     :'Cette version majeure demande une intervention manuelle. Consultez le guide de mise à jour.'));
         $cta=$installed?'Voir le suivi de la mise à jour':'Consulter la mise à jour';
+        if (!$installed && Updates::docker()) {
+            $subject="Image Docker $to disponible";
+            $title='Une nouvelle image Docker est disponible';
+            $copy="Sauvegardez vos données, puis récupérez ghcr.io/mikapst/copro-finance:$to sur l’hôte Docker. Recréez le conteneur avec les mêmes volumes et réglages.";
+            $cta='Voir les instructions Docker';
+        }
         $date=($installed?'Installation terminée':'Version détectée')." le $when (heure de Paris)";
         $footer='Vous recevez ce message en tant qu’administrateur. Gérez ces e-mails dans Administration → Maintenance → Mises à jour.';
         return MailTemplate::render(

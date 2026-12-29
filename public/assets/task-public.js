@@ -19,6 +19,51 @@ function cardHtml({title,description,labels,status,photos=[]}){
   </article>`
 }
 
+// Conserver le texte tel quel. Seules les adresses web explicites deviennent des liens.
+function showDescription(container,text){
+ let cursor=0
+ for(const match of text.matchAll(/(?:^|[\s([«“"'])(https?:\/\/[^\s<>"«»“”]+)/giu)){
+  const raw=match[1]
+  const start=match.index+match[0].length-raw.length
+  let value=raw.replace(/[.,;:!?'\]}…]+$/u,'')
+  if(value.endsWith(')')&&value.split(')').length>value.split('(').length)value=value.slice(0,-1)
+  let url
+  try{url=new URL(value)}catch{continue}
+  if(!['http:','https:'].includes(url.protocol)||url.username||url.password||/[\\\u0000-\u001f\u202a-\u202e\u2066-\u2069]/u.test(value))continue
+  const link=document.createElement('a')
+  link.textContent=value
+  link.href=url.href
+  link.target='_blank'
+  link.rel='noopener noreferrer nofollow ugc'
+  link.referrerPolicy='no-referrer'
+  link.title='Ouvrir dans un nouvel onglet'
+  container.append(text.slice(cursor,start),link)
+  cursor=start+value.length
+  if(window.self!==window.top){
+   // Les anciennes intégrations ne permettent pas d’ouvrir un onglet.
+   const copy=document.createElement('button')
+   copy.type='button'
+   copy.className='task-copy-address'
+   copy.textContent='Copier le lien'
+   copy.setAttribute('aria-live','polite')
+   copy.onclick=async()=>{
+    try{
+     await navigator.clipboard.writeText(link.href)
+     copy.textContent='Lien copié'
+    }catch{
+     const range=document.createRange(),selection=window.getSelection()
+     range.selectNodeContents(link)
+     selection.removeAllRanges()
+     selection.addRange(range)
+     copy.textContent='Lien sélectionné · Copier'
+    }
+   }
+   container.append(copy)
+  }
+ }
+ container.append(text.slice(cursor))
+}
+
 // Uniquement les champs déjà rendus sur la carte publique, y compris dans l’aperçu administrateur.
 function showDetail(button,loadPhoto){
  const card=button.closest('.task-public-card')
@@ -36,7 +81,7 @@ function showDetail(button,loadPhoto){
  const description=body.querySelector('p')
  const tags=card.querySelector('.task-public-tags')
  if(tags)description.before(tags.cloneNode(true))
- description.textContent=card.querySelector('p')?.textContent||'Aucune description pour cette action.'
+ showDescription(description,card.querySelector('p')?.textContent||'Aucune description pour cette action.')
  const close=()=>dialog.close()
  dialog.querySelector('button').onclick=close
  dialog.onclick=e=>{

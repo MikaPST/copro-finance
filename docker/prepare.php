@@ -37,7 +37,41 @@ function prepareDatabase(string $app,string $admin): void {
     }
     foreach ($files as $file) writeSecret($file,0444);
 }
+/** Préparer uniquement un montage neuf. Aucune reprise implicite d’un dossier partiellement restauré. */
+function prepareDirectories(): void {
+    $base=Environment::DOCKER_ROOT;
+    $storage=$base.'/storage';
+    if (Environment::get('STORAGE')!==$storage ||
+        !in_array(Environment::get('CONFIG'),[$base.'/local.php',$base.'/config/local.php'],true) ||
+        !in_array(Environment::get('INSTALL_TOKEN_FILE'),[$base.'/installation.key',$base.'/config/installation.key'],true)) return;
+    if (!is_dir($base) || is_link($base) || !is_readable($base) || !is_writable($base)) {
+        refuse('Dossier Docker inaccessible. Donnez au compte www-data (UID 33) un dossier privé accessible en écriture.');
+    }
+    $entries=array_diff(scandir($base),['.','..']);
+    if (!present($base.'/config')) {
+        // Les volumes nommés neufs sont préremplis par Docker avec storage/ vide.
+        if (array_diff($entries,['storage']) || (present($storage) &&
+            (is_link($storage) || !is_dir($storage) || !is_readable($storage) || count(scandir($storage))!==2))) return;
+        foreach (['storage','documents','config'] as $name) {
+            $dir=$base.'/'.$name;
+            if (!present($dir) && !mkdir($dir,0700)) refuse('Création des dossiers privés impossible.');
+        }
+    }
+    foreach (['storage','documents','config'] as $name) {
+        $dir=$base.'/'.$name;
+        if (is_link($dir) || !is_dir($dir) || !is_readable($dir) || !is_writable($dir)) {
+            refuse('Dossier privé incomplet. Vérifiez config, documents et storage avant de démarrer.');
+        }
+    }
+    foreach (['local.php','local.php.pending','local.php.installed','installation.key','storage/vault'] as $legacy) {
+        if (present($base.'/'.$legacy)) refuse('Deux configurations Docker détectées. Rétablissez le montage initial.');
+    }
+    if (!present($base.'/config/local.php') && count(scandir($base.'/documents'))!==2) {
+        refuse('Des pièces sont présentes sans configuration. Restaurez le dossier config.');
+    }
+}
 function preparePortal(bool $show): void {
+    if (!$show) prepareDirectories();
     $config=Environment::get('CONFIG');
     $storage=Environment::get('STORAGE');
     $code=Environment::get('INSTALL_TOKEN_FILE');
@@ -47,7 +81,7 @@ function preparePortal(bool $show): void {
         return;
     }
     if ($show) {
-        $value=is_file($code)?@file_get_contents($code,false,null,0,1025):false;
+        $value=is_file($code) && !is_link($code)?@file_get_contents($code,false,null,0,1025):false;
         if (!is_string($value) || !preg_match('/\A[^\r\n\x00]{32,1024}\r?\n?\z/D',$value)) {
             refuse('Code d’installation absent ou illisible.');
         }

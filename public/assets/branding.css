@@ -1,3 +1,35 @@
+/* L’écran disparaît avec le premier rendu du dossier, sans durée minimale. */
+body:has(.portal-opening) :is(#rail,#workspace>header,.skip){display:none}
+body:has(.portal-opening) #workspace{margin:0}
+#main:has(.portal-opening){padding:0}
+.portal-opening{
+ min-height:100vh;min-height:100svh;display:flex;flex-direction:column;align-items:center;
+ justify-content:center;padding:24px 16px;text-align:center;overflow-wrap:anywhere;
+ background:radial-gradient(ellipse at 50% 45%,color-mix(in srgb,var(--brand-tone) 10%,transparent),transparent 65%)
+}
+.opening-panel{
+ width:min(100%,390px);overflow:hidden;border-radius:24px;background:linear-gradient(110deg,var(--brand-deep),var(--brand-tone));color:var(--nav-ink);
+ box-shadow:0 20px 55px -20px #0b251f40,0 0 0 1px var(--edge)
+}
+.opening-brand{display:flex;gap:12px;align-items:center;justify-content:center;padding:28px 20px 4px;font:800 21px/1.2 var(--font-heading)}
+.opening-brand img{object-fit:contain;flex:none}
+.opening-brand span{color:var(--brand-light)}
+.opening-scene{display:block;width:100%;height:auto;fill:none;stroke:none;color:var(--nav-mint)}
+.opening-status{padding:26px 20px 30px;background:var(--card)}
+.opening-status h1{margin:0;color:var(--ink);font:800 clamp(20px,5vw,25px)/1.3 var(--font-heading)}
+.opening-status p{margin:8px 0 21px;color:var(--muted);font-size:14px}
+.opening-track{width:min(100%,214px);margin:auto;height:5px;border-radius:8px;overflow:hidden;background:var(--edge)}
+.opening-track:before{content:"";display:block;width:40%;height:100%;border-radius:8px;background:var(--action);transform:translateX(75%)}
+.opening-delay{max-width:390px;margin-top:18px;font-size:13px;color:var(--muted);visibility:hidden;animation:opening-wait 0s 10s forwards}
+.opening-delay a{display:inline-block;padding:6px;color:var(--action);font-weight:700}
+@keyframes opening-wait{to{visibility:visible}}
+@media(prefers-reduced-motion:no-preference){
+ .opening-track:before{animation:opening-slide 1.4s ease-in-out infinite alternate}
+ .opening-windows{animation:opening-glow 2.4s ease-in-out infinite alternate}
+}
+@keyframes opening-slide{from{transform:translateX(0)}to{transform:translateX(150%)}}
+@keyframes opening-glow{from{opacity:.42}to{opacity:1}}
+
 /* Les échantillons et le portail utilisent les mêmes triplets de couleurs. */
 :is([data-brand="foret"],[data-palette="foret"]){--brand-deep:#103f36;--brand-tone:#146656;--brand-light:#dfb584}
 :is([data-brand="ocean"],[data-palette="ocean"]){--brand-deep:#123951;--brand-tone:#135c79;--brand-light:#87d6e4}

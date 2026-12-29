@@ -107,7 +107,7 @@ final class ExerciseLifecycle {
     private static function vaultFiles(Store $s,string $year): array {
         $files=$s->all('SELECT id FROM files WHERE exercise=?',[$year]);
         if (!$files) return [];
-        $vault=Vault::child($s->root,'vault',true);
+        $vault=Vault::folder($s->root);
         $paths=[];
         foreach ($files as $file) {
             $id=$file['id'];

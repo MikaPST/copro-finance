@@ -78,7 +78,7 @@ final class Backups {
             if ($progress) $progress('attachments');
             $sources=['finance.sqlite'=>$tmp];
             foreach ($db->query('SELECT id,sha256 FROM files') as $file) {
-                $path=Vault::child(Vault::child($s->root,'vault',true),$file['id']);
+                $path=Vault::child(Vault::folder($s->root),$file['id']);
                 ensure(hash_file('sha256',$path)===$file['sha256'],'Pièce altérée');
                 $sources['vault/'.$file['id']]=$path;
             }

@@ -72,6 +72,10 @@ try {
         $manage=static fn(array $p)=>ActionShare::manage($admin,$year,$p);
         $denied(403,fn()=>ActionShare::manage($cs,$year,['mode'=>'photoChoices']));
         $items=$manage(['mode'=>'photoChoices'])['items'];
+        if (Environment::separateDocuments($s->root)) {
+            ensure(Vault::folder($s->root)===dirname($s->root).'/documents'
+                && !file_exists($s->root.'/vault'),'Pièce hors du dossier documents.');
+        }
         ensure(count($items)===1 && $items[0]['title']==='Éclairage du hall','Sélection incorrecte.');
         $key=$items[0]['key'];
         $settings=['previous'=>'','scope'=>'board','exerciseRev'=>$rev(),'hours'=>1,'photos'=>[$key]];

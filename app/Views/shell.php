@@ -33,7 +33,38 @@
 <span id="crumb"></span><select id="year" aria-label="Exercice actif"></select><button id="sync" aria-live="polite" type="button">Connexion…</button><div id="tools"></div>
 </header>
 <div class="print-brand"><img src="<?= $appLogo ?>" width="36" height="36" alt=""><?= $appName ?> · <?= $residence ?></div>
-<main id="main" tabindex="-1"><h1>Ouverture du dossier…</h1></main>
+<main id="main" tabindex="-1">
+ <div class="portal-opening">
+  <div class="opening-panel">
+   <div class="opening-brand"><img src="<?= $appLogo ?>" alt="" width="44" height="44"><strong><?= $wordmark ?></strong></div>
+   <svg class="opening-scene" viewBox="0 0 360 138" aria-hidden="true" focusable="false">
+    <circle cx="238" cy="63" r="44" fill="var(--brand-light)"/>
+    <path d="M0 126Q82 52 190 96T360 83V138H0" fill="currentColor" opacity=".12"/>
+    <path d="M0 117Q146 146 260 107T360 114V138H0" fill="currentColor" opacity=".24"/>
+    <g fill="#fff" opacity=".7"><path d="M50 54a9 9 0 0 1 11-8 13 13 0 0 1 25 3 6 6 0 0 1 8 5Zm215-10a7 7 0 0 1 7-6 10 10 0 0 1 19 2 6 6 0 0 1 7 4Z"/></g>
+    <g fill="var(--brand-deep)"><rect x="248" y="75" width="31" height="47" rx="16"/><rect x="69" y="84" width="25" height="40" rx="13"/></g>
+    <path d="M100 133V68l80-14v79Z" fill="#e1ede9"/>
+    <path d="M148 133V35l81 11v87Z" fill="#fffaf0"/>
+    <path d="m229 46 21 9v78h-21ZM148 35l-13 9v89h13Z" fill="#acd1c7"/>
+    <g fill="var(--brand-deep)">
+     <path d="M97 66l38-7v6l-38 7Zm36-24 15-10 82 11 23 10v6l-24-10-81-11-15 10Z"/>
+     <path d="M109 78h17v16h-17zm0 28h17v18h-17zm48-53h14v16h-14zm24 3h14v13h-14zm24 3h14v10h-14zm-48 21h14v17h-14zm24 0h14v17h-14zm24 0h14v17h-14zm-48 29h14v17h-14zm24 0h14v24h-14zm24 0h14v17h-14Z"/>
+    </g>
+    <path d="M94 96h41m10-26h86m-86 29h86" fill="none" stroke="var(--brand-tone)" stroke-width="5"/>
+    <path class="opening-windows" fill="var(--brand-light)" d="M157 53h14v16h-14zm48 27h14v17h-14zm-96 26h17v18h-17z"/>
+    <path stroke="var(--brand-deep)" stroke-width="3" d="M81 120v14m182-17v17m-195-1h210"/>
+    <path fill="currentColor" d="M47 135a11 11 0 0 1 17-9 13 13 0 0 1 23-3 10 10 0 0 1 16 12Zm183 0a13 13 0 0 1 21-10 20 20 0 0 1 35-2 11 11 0 0 1 18 12Z"/>
+   </svg>
+   <div class="opening-status" role="status">
+    <h1><?= $residence ?></h1>
+    <p>Ouverture de votre espace…</p>
+    <div class="opening-track" aria-hidden="true"></div>
+   </div>
+  </div>
+  <div class="opening-delay">Le chargement prend plus de temps que prévu. <a href="">Réessayer</a></div>
+  <noscript>Activez JavaScript pour ouvrir le portail.</noscript>
+ </div>
+</main>
 </div>
 <dialog id="dialog" aria-labelledby="modalTitle"></dialog>
 <div id="notice" role="alert" hidden></div>

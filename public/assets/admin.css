@@ -161,6 +161,10 @@
 .release-card input[type=checkbox]{flex-shrink:0}
 .release-card details{margin-top:12px}
 .release-card :is(.release-guide,.release-worker,.release-result){padding:14px 16px;border:1px solid var(--edge);border-radius:12px;margin:12px 0}
+.release-card .docker-release{display:flex;flex-wrap:wrap;align-items:center;gap:12px}
+.docker-release :is(h3,p,code){flex-basis:100%;margin:0;min-width:0}
+.docker-release code{display:block;overflow-wrap:anywhere;padding:12px;border-radius:8px;background:var(--soft)}
+.docker-release button{white-space:normal}
 .release-card details p{margin:12px 0}
 .release-card button{max-width:100%;white-space:normal}
 .release-card .release-click{margin:12px 0;font-size:14px}

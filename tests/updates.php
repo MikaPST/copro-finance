@@ -105,6 +105,13 @@ expectUpdate(!Updates::info($s)['automatic'],'Installation dans le conteneur int
 expectUpdate(!Updates::info($s)['workerReady'] && Updates::info($s)['workerCommand']===null,
     'Aucune commande de mise à jour en un clic dans Docker');
 declineUpdate(fn()=>Updates::work($s,null),'Le conteneur refuse la tâche de mise à jour');
+declineUpdate(fn()=>Updates::mode($s,$admin,['automatic'=>true]),'Aucune installation Docker depuis le portail');
+declineUpdate(fn()=>Updates::mailSettings($s,$admin,$preferences),'Pas de notification d’installation ZIP dans Docker');
+expectUpdate(Updates::mailSettings($s,$admin,['available'=>true])['mail']['available'],'Notification de disponibilité Docker');
+$dockerNotice=UpdateMail::message('https://portail.example.test','available',$event);
+expectUpdate(str_contains($dockerNotice['text'],'ghcr.io/mikapst/copro-finance:1.4.2')
+    && !str_contains($dockerNotice['text'],'depuis le portail'),'Notification de téléchargement Docker');
+Updates::mailSettings($s,$admin,['available'=>false]);
 putenv('COPRO_FINANCE_DOCKER');
 $from=Updates::current();
 [$major,$minor,$patch]=explode('.',$from);
@@ -200,6 +207,19 @@ if (Updates::info($s)['classic']) {
         'Indisponibilité du dépôt sans rafale de vérifications automatiques');
 }
 expectUpdate(Updates::check($s,$client)['available'],'Nouvelle version signalée');
+mkdir($root.'/test-docker',0700);
+$container=new Store($root.'/test-docker',true);
+putenv('COPRO_FINANCE_DOCKER=1');
+$status=Updates::discover($container,$client);
+expectUpdate($status['docker'] && $status['available'] && !$status['classic'],'Annonce automatique sur Docker');
+$before=$calls;
+expectUpdate(Updates::discover($container,$down)['available'] && $calls===$before,'Cache Docker de 24 heures');
+declineUpdate(fn()=>Updates::check($container,$down),'La vérification manuelle Docker ignore le cache');
+expectUpdate($calls===$before+1,'Appel manuel immédiat');
+declineUpdate(fn()=>Updates::request($container,$admin,['version'=>$status['latest'],'offer'=>$status['offer']]),
+    'Refus en Docker malgré une offre valide');
+unset($container);
+putenv('COPRO_FINANCE_DOCKER');
 $hits=$calls;
 expectUpdate(Updates::discover($s,$down)['available'] && $calls===$hits,'Vérification partagée en cache pendant 24 heures');
 $readme=$root.'/README.md';

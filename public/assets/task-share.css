@@ -101,7 +101,7 @@
  }
 }
 .task-public-detail { width:min(600px,calc(100vw - 24px)); max-height:calc(100dvh - 24px); padding:0; border-radius:16px; overscroll-behavior:contain; overflow-wrap:anywhere; color:var(--ink); box-shadow:0 12px 60px #102f2d30; }
-.task-detail-bar { display:flex; align-items:center; justify-content:space-between; padding:10px 16px; color:var(--lane-ink); background:color-mix(in srgb,var(--accent) 10%,var(--card)); border-bottom:1px solid var(--edge); position:sticky; top:0; z-index:1; }
+.task-detail-bar { display:flex; align-items:center; justify-content:space-between; padding:10px 16px; color:white; background:linear-gradient(112deg,var(--task-deep),color-mix(in srgb,var(--task-mid) 48%,var(--task-deep))); position:sticky; top:0; z-index:1; }
 .task-detail-bar strong { display:flex; align-items:center; gap:9px; font-size:14px; }
 .task-detail-bar strong::before { content:""; width:9px; height:9px; border-radius:50%; background:currentColor; }
 .task-public-detail button { min-width:38px; min-height:38px; padding:4px; background:var(--card); color:var(--lane-ink); border:1px solid var(--edge); font-size:21px; line-height:1; }
@@ -110,6 +110,10 @@
 .task-detail-body h2 { display:block; font-size:clamp(19px,4vw,23px); color:var(--ink); line-height:1.3; margin:0; }
 .task-detail-body h2::before { display:none; }
 .task-detail-body p { font-size:15px; line-height:1.6; margin:14px 0 0; white-space:pre-wrap; }
+.task-detail-body p a { color:var(--task-link); text-decoration:underline; text-underline-offset:3px; overflow-wrap:anywhere; }
+.task-detail-body p a:focus-visible { outline:2px solid currentColor; outline-offset:2px; }
+.task-public-detail .task-copy-address { display:inline-flex; min-height:30px; margin:3px 4px; padding:4px 8px; align-items:center; font-size:12px; color:var(--task-link); background:var(--task-tint); }
+.task-detail-bar button:focus-visible { outline-color:white; }
 .task-detail-gallery { border-top:1px solid var(--edge); margin-top:20px; padding-top:14px; font-size:14px; }
 .task-detail-gallery>div { display:flex; gap:8px; align-items:center; }
 .task-detail-gallery strong { margin-right:auto; }

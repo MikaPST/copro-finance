@@ -65,7 +65,7 @@ final class ActionSharePhotos {
 
     private static function inspect(Store $s,array $file): ?array {
         try {
-            $path=Vault::child(Vault::child($s->root,'vault',true),$file['id']);
+            $path=Vault::child(Vault::folder($s->root),$file['id']);
             $format=self::format((string)file_get_contents($path,false,null,0,1024));
             if (!$format || filesize($path)>Vault::MAX || filesize($path)!==$format['offset']+$format['length']+strlen($format['suffix']) ||
                 file_get_contents($path,false,null,$format['offset']+$format['length'])!==$format['suffix']) return null;

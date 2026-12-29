@@ -4,6 +4,8 @@ namespace CoproFinance;
 
 /** Une valeur explicite, même vide, a priorité sur la configuration des versions 1.1 et 1.2. */
 final class Environment {
+    public const DOCKER_ROOT='/var/lib/copro-finance';
+
     public static function get(string $key): string|false {
         $value=getenv('COPRO_FINANCE_'.$key);
         if ($value!==false) return $value;
@@ -12,12 +14,22 @@ final class Environment {
         return match ($key) {
             'PORTAL'=>'http://127.0.0.1:8080',
             'DB_DRIVER'=>'sqlite',
-            'CONFIG'=>'/var/lib/copro-finance/local.php',
-            'STORAGE'=>'/var/lib/copro-finance/storage',
+            'CONFIG'=>self::dockerConfig().'/local.php',
+            'STORAGE'=>self::DOCKER_ROOT.'/storage',
             'INSTALL_TOKEN_FILE'=>is_file('/run/secrets/installation')
-                ? '/run/secrets/installation' : '/var/lib/copro-finance/installation.key',
+                ? '/run/secrets/installation' : self::dockerConfig().'/installation.key',
             default=>false,
         };
+    }
+
+    /** Les volumes déjà installés conservent leurs chemins d’origine. */
+    private static function dockerConfig(): string {
+        return is_dir(self::DOCKER_ROOT.'/config') ? self::DOCKER_ROOT.'/config' : self::DOCKER_ROOT;
+    }
+
+    public static function separateDocuments(string $storage): bool {
+        return $storage===self::DOCKER_ROOT.'/storage' && self::get('DOCKER')==='1'
+            && self::get('CONFIG')===self::DOCKER_ROOT.'/config/local.php';
     }
 
     public static function privateIPv4(string $ip): bool {

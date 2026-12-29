@@ -45,7 +45,7 @@ let discovery
 function releaseAlert(d){
  const rail=$('#rail'),current=rail?.querySelector('[data-release-alert]')
  if(!rail||!S.data.user.admin)return
- if(!d.available||!d.classic){current?.remove();return}
+ if(!d.available||!(d.classic||d.docker)||d.unavailable||!d.offer){current?.remove();return}
  if(current?.dataset.releaseAlert===d.latest)return
  current?.remove()
  const link=document.createElement('a')
@@ -232,7 +232,7 @@ function setupUpdates(root){
    </div>`
  }
  function releaseMail(d){
-  if(!d.classic||!d.mail)return ''
+  if(!(d.classic||d.docker)||!d.mail)return ''
   const mail=d.mail
   const note=mail.ready==='off'?'Envoi en pause. Activez le SMTP dans Services connectés.':
    mail.ready==='missing'?'Envoi indisponible. Vérifiez la configuration de PHPMailer sur le serveur.':
@@ -253,8 +253,20 @@ function setupUpdates(root){
    <legend>Notifications par e-mail</legend>
    <p>${note}</p>
    <div>${option('available','Nouvelle version disponible',d.automatic?'Les nouvelles séries sont annoncées. Les correctifs automatiques ne déclenchent pas cette alerte.':'À la détection d’une nouvelle version stable.')}
-   ${option('installed','Mise à jour réussie','Après chaque installation, même automatique.')}</div>
+   ${d.docker?'':option('installed','Mise à jour réussie','Après chaque installation, même automatique.')}</div>
   </fieldset>`
+ }
+ function docker(d){
+  const ready=versionStatus(d)==='available'
+  return `<p class="release-frequency">Vérification automatique à la première visite toutes les 24 h. Vous pouvez vérifier à tout moment.</p>
+   <div class="release-guide docker-release">
+    ${ready?`<h3>Image Docker ${esc(d.latest)} disponible</h3>
+     <p>Sauvegardez vos données. Sur l’hôte Docker, téléchargez l’image puis recréez le conteneur avec les mêmes volumes et réglages.</p>
+     <code data-release-command>docker pull ghcr.io/mikapst/copro-finance:${esc(d.latest)}</code>
+     <button type="button" data-release-copy>${icon('document')} Copier la commande de téléchargement</button>`:
+      '<p>Les mises à jour de l’image se font sur l’hôte Docker.</p>'}
+    <a href="${project}/blob/main/docs/docker.md#mise-à-jour-de-limage" target="_blank" rel="noopener noreferrer">Guide de mise à jour Docker ↗</a>
+   </div>${releaseMail(d)}`
  }
  const series=d=>d.manualCompatible&&!d.compatible
  const manual=d=>!d.classic||(!d.compatible&&!d.manualCompatible)||
@@ -359,8 +371,7 @@ function setupUpdates(root){
     <div><h3>Version installée · ${esc(d.current)}</h3><p>${d.docker?'Image Docker':'Installation classique'}</p></div>
     <div><h3>${release}</h3><p>${d.checked?'Vérifiée le '+esc(when(d.checked,'medium')):'Aucune vérification récente.'}</p></div>
    </div>
-   ${d.docker?`<div class="admin-line"><p>Les mises à jour se font sur l’hôte Docker. Les volumes et la configuration sont conservés.</p>
-    <a href="${project}/blob/main/docs/docker.md" target="_blank" rel="noopener noreferrer">Mettre à jour l’image ↗</a></div>`:classic(d)}
+   ${d.docker?docker(d):classic(d)}
    ${S.data.authMode==='wordpress_oidc'?`<div class="admin-line"><p><b>Copro Finance Connect</b> · Dès la version 1.3.0, activez les mises à jour automatiques dans WordPress → Extensions installées. Pour une version antérieure, remplacez le ZIP une première fois sans désactiver l’extension.</p></div>`:''}`
   installAction(d)
   watch(d.job)

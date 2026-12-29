@@ -4,6 +4,20 @@ Sur Linux amd64, utilisez Docker Compose v2 récent avec la commande `up --wait`
 
 Pour un **portail existant**, gardez les fichiers en place et suivez la [mise à jour de l’image](#mise-à-jour-de-limage). Remplacer un modèle ne migre ni les données ni les mots de passe.
 
+## Dossier hôte privé
+
+L’image fonctionne en HTTP sur le port 8080. Placez le proxy HTTPS devant ce service si vous en utilisez un. Les exemples ci-dessous ne changent que l’adresse et le stockage du même conteneur.
+
+Pour conserver les fichiers sur l’hôte, choisissez un **nouveau dossier dédié**. Sur un NAS Linux, depuis le dossier parent privé, créez-le avec `mkdir -m 700 copro-finance && chown 33:33 copro-finance`. Le conteneur fonctionne sous `www-data` (UID 33) et n’effectue aucun changement de propriétaire. Dans `.env`, indiquez `COPRO_FINANCE_DATA_DIR=/mnt/user/appdata/copro-finance`. Avec `docker run`, utilisez le montage `-v /mnt/user/appdata/copro-finance:/var/lib/copro-finance`. Gardez `.env` et `compose.yaml` à l’extérieur du dossier de données.
+
+| Sous-dossier d’une nouvelle instance | Contenu |
+|---|---|
+| `config/` | Fichier privé `local.php`, clés et configuration de la connexion |
+| `documents/` | Pièces du portail, sous identifiants internes |
+| `storage/` | Base SQLite, comptes, apparence, sauvegardes et suivi des mises à jour |
+
+Les anciens volumes conservent `local.php` à la racine et les fichiers dans `storage/vault/`. Conservez leur montage et leurs chemins. Une nouvelle adresse de stockage vide ouvre une nouvelle installation. Pour MariaDB, les données SQL et les deux volumes de mots de passe se sauvegardent également.
+
 ## SQLite avec Compose
 
 Une instance web et une base intégrée pour les saisies courantes.
@@ -46,23 +60,25 @@ Avec les fichiers du dépôt, SQLite est le choix par défaut. Pour MariaDB, cho
 
 ## Utiliser une image déjà construite
 
-L’[image publique Linux amd64](https://github.com/MikaPST/copro-finance/pkgs/container/copro-finance) est téléchargée automatiquement. La livraison fixe `1.5.14`. Le tag `1.5` suit les correctifs de cette série et `latest` suit les versions stables lors du téléchargement. Pour un serveur en exploitation, préférez une version précise.
+L’[image publique Linux amd64](https://github.com/MikaPST/copro-finance/pkgs/container/copro-finance) est téléchargée automatiquement. La livraison fixe `1.5.15`. Le tag `1.5` suit les correctifs de cette série et `latest` suit les versions stables lors du téléchargement. Pour un serveur en exploitation, préférez une version précise.
 
-Sur une machine isolée, récupérez l’image `Copro-Finance-Image-Linux-amd64-1.5.14.tar.gz`, le modèle choisi et leurs fichiers `.sha256` depuis la [livraison](https://github.com/MikaPST/copro-finance/releases/tag/v1.5.14). Vérifiez leurs empreintes avant de renommer le modèle. MariaDB nécessite également la présence de l’image `mariadb:11.4`.
+Sur une machine isolée, récupérez l’image `Copro-Finance-Image-Linux-amd64-1.5.15.tar.gz`, le modèle choisi et leurs fichiers `.sha256` depuis la [livraison](https://github.com/MikaPST/copro-finance/releases/tag/v1.5.15). Vérifiez leurs empreintes avant de renommer le modèle. MariaDB nécessite également la présence de l’image `mariadb:11.4`.
 
 ```sh
-sha256sum --check Copro-Finance-Image-Linux-amd64-1.5.14.tar.gz.sha256 &&
-docker image load -i Copro-Finance-Image-Linux-amd64-1.5.14.tar.gz
+sha256sum --check Copro-Finance-Image-Linux-amd64-1.5.15.tar.gz.sha256 &&
+docker image load -i Copro-Finance-Image-Linux-amd64-1.5.15.tar.gz
 ```
 
-Enregistrez le modèle sous `compose.yaml` et indiquez `COPRO_FINANCE_IMAGE=copro-finance:1.5.14` dans `.env`. Reprenez [le démarrage](#terminer-linstallation) en ajoutant `--pull never` à la commande `up`.
+Enregistrez le modèle sous `compose.yaml` et indiquez `COPRO_FINANCE_IMAGE=copro-finance:1.5.15` dans `.env`. Reprenez [le démarrage](#terminer-linstallation) en ajoutant `--pull never` à la commande `up`.
 
 ## Mise à jour de l’image
+
+**Administration → Maintenance** signale les nouvelles versions à la première visite toutes les 24 h. Le bouton **Vérifier maintenant** reste disponible et une alerte par e-mail peut être activée avec le SMTP. La commande `docker pull` télécharge l’image. Pour l’appliquer, remplacez le conteneur depuis l’hôte, en conservant ses données.
 
 **Installation en 1.5.5 ou antérieure** · Conservez les fichiers Compose, les montages de secrets, le dossier `var/` et le même projet. Les secrets fournis par l’ancien modèle ont priorité. Si vous lanciez deux fichiers avec `-f compose.yaml -f compose.mariadb.yaml`, gardez ces options pour chaque commande. N’exécutez plus la préparation initiale.
 
 1. Planifiez une période sans écriture et sauvegardez [les volumes, les secrets et la configuration](#conservation-et-maintenance).
-2. Dans le fichier `.env` existant, ajoutez ou modifiez uniquement `COPRO_FINANCE_IMAGE=ghcr.io/mikapst/copro-finance:1.5.14`. Conservez les comptes, le nom de la base, le port, le domaine et les adresses du proxy. Vérifiez le projet avec `docker compose config --quiet`.
+2. Dans le fichier `.env` existant, ajoutez ou modifiez uniquement `COPRO_FINANCE_IMAGE=ghcr.io/mikapst/copro-finance:1.5.15`. Conservez les comptes, le nom de la base, le port, le domaine et les adresses du proxy. Vérifiez le projet avec `docker compose config --quiet`.
 3. Mettez à jour le service web et contrôlez l’intégrité.
 
 ```sh
@@ -80,7 +96,7 @@ Avec `docker run`, recréez le conteneur web depuis la nouvelle image en conserv
 
 ### Changer l’adresse d’un portail existant
 
-Sauvegardez le projet avant toute modification. Utilisez la même adresse dans `COPRO_FINANCE_PORTAL` et dans le champ `portal` de la configuration privée (`/var/lib/copro-finance/local.php` par défaut). Pour activer HTTP sur le réseau local avec un modèle antérieur à la 1.5.12, reportez aussi la ligne de publication du port et l’option `COPRO_FINANCE_ALLOW_HTTP_LAN` du nouveau modèle dans le service `web`. Gardez les volumes et les secrets, puis lancez `docker compose up -d --wait` et reconnectez-vous.
+Sauvegardez le projet avant toute modification. Utilisez la même adresse dans `COPRO_FINANCE_PORTAL` et dans le champ `portal` de la configuration privée (`config/local.php` dans le dossier privé des nouvelles installations, `local.php` à la racine des anciennes). Pour activer HTTP sur le réseau local avec un modèle antérieur à la 1.5.12, reportez aussi la ligne de publication du port et l’option `COPRO_FINANCE_ALLOW_HTTP_LAN` du nouveau modèle dans le service `web`. Gardez les volumes et les secrets, puis lancez `docker compose up -d --wait` et reconnectez-vous.
 
 ## Ouvrir le portail en HTTP sur le réseau local
 
@@ -101,7 +117,7 @@ Ouvrez `http://192.168.1.20:8589` depuis le poste client. Utilisez l’IPv4 priv
 
 Dans les deux cas, Apache doit voir une adresse cliente IPv4 privée ou `127.0.0.1`. Le portail ignore `X-Forwarded-For`. Derrière un proxy, il voit l’adresse de ce dernier.
 
-**Avec `docker run`.** Pour un accès direct, remplacez `-p 127.0.0.1:8080:8080` dans la [commande du README](../README.md#docker-sans-compose) par `-p 192.168.1.20:8589:8080` et ajoutez `-e COPRO_FINANCE_PORTAL=http://192.168.1.20:8589 -e COPRO_FINANCE_ALLOW_HTTP_LAN=1` avant le nom de l’image.
+**Avec `docker run`**, la [commande du README](../README.md#docker) publie déjà le port 8589 sur l’IP privée choisie. Pour un accès uniquement depuis le PC hôte, utilisez `127.0.0.1` et retirez `-e COPRO_FINANCE_ALLOW_HTTP_LAN=1`.
 
 ## Ouvrir le portail en HTTPS
 
@@ -133,15 +149,15 @@ Sur les nouveaux modèles, utilisez la même commande quel que soit le moteur.
 docker compose exec -T web php bin/wordpress.php prepare
 ```
 
-La commande crée `/var/lib/copro-finance/wordpress-repair.key` dans le volume privé et affiche le code. Cliquez sur **J’ai le code**, puis utilisez-le dans les 15 minutes avec les nouveaux identifiants de Copro Finance Connect.
+La commande crée `wordpress-repair.key` à côté de `local.php` dans le volume privé et affiche le code. Cliquez sur **J’ai le code**, puis utilisez-le dans les 15 minutes avec les nouveaux identifiants de Copro Finance Connect.
 
 ## Conservation et maintenance
 
 | Installation | Éléments à préserver |
 |---|---|
-| SQLite avec Compose | `sqlite_private` contient la configuration, les comptes, les bases et les pièces. |
-| MariaDB avec Compose | `mariadb_private` pour le portail et les pièces, `mariadb_data` pour la base, `db_application` et `db_admin` pour les mots de passe. |
-| SQLite avec `docker run` | Volume `copro-finance-data` si vous utilisez la commande du README. |
+| SQLite avec Compose | Le dossier hôte ou `sqlite_private` contient la configuration, les comptes, les bases et les pièces. |
+| MariaDB avec Compose | Le dossier hôte ou `mariadb_private` pour le portail et les pièces, `mariadb_data` pour la base, `db_application` et `db_admin` pour les mots de passe. |
+| SQLite avec `docker run` | Le dossier hôte complet du README ou votre volume Docker existant. |
 | Anciens modèles | Volumes existants et répertoire `var/docker-sqlite` ou `var/docker-mariadb` à son emplacement réel. |
 
 Conservez aussi `compose.yaml` et le cas échéant `.env`. Un arrêt avec `docker compose down` conserve les données. **`docker compose down -v` supprime les volumes.** Pour redémarrer, utilisez `docker compose up -d --wait` dans le même dossier avec le même nom de projet. Le code initial et les mots de passe existants sont conservés. Une fois l’installation terminée, la commande `copro-code` ne révèle plus le code. Les comptes SQL déjà créés ne sont pas renommés par une modification du fichier `.env`.

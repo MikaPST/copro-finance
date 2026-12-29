@@ -4,6 +4,13 @@ namespace CoproFinance;
 
 final class Vault {
     public const MAX=20971520;
+    /** Garder le format logique vault/ des sauvegardes, y compris avec un dossier hôte. */
+    public static function folder(string $root,bool $create=false): string {
+        if (Environment::separateDocuments($root)) return self::child(dirname($root),'documents',true);
+        if ($create && !file_exists($root.'/vault') && !is_link($root.'/vault')) mkdir($root.'/vault',0700);
+        return self::child($root,'vault',true);
+    }
+
     public static function child(string $root,string $name, bool $dir=false): string {
         $path=$root.DIRECTORY_SEPARATOR.$name;
         $real=realpath($path);
@@ -42,8 +49,7 @@ final class Vault {
         }
         $key=identifier();
         if (!$simulate) {
-            if (!file_exists($s->root.'/vault')) mkdir($s->root.'/vault',0700);
-            $dest=self::child($s->root,'vault',true).'/'.$key;
+            $dest=self::folder($s->root,true).'/'.$key;
             $out=fopen($dest,'xb');
             if ($out) $s->created($dest);
             ensure($out && stream_copy_to_stream(fopen($path,'rb'),$out)===filesize($path),'Dépôt impossible',500);
@@ -67,7 +73,7 @@ final class Vault {
     }
 
     public static function verified(Store $s,array $file): string {
-        $path=self::child(self::child($s->root,'vault',true),$file['id']);
+        $path=self::child(self::folder($s->root),$file['id']);
         ensure(hash_file('sha256',$path)===$file['sha256'],'Document altéré',500);
         return $path;
     }

@@ -216,6 +216,39 @@ jobs:
                 healthCheck(webProbe("assets/noble/".$file,$host)[0]===200,"Modules PDF");'
           done
 
+      - name: Vérifier le dossier hôte et préserver les anciennes installations Docker
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          set -euo pipefail
+          base="$RUNNER_TEMP/recette-montages"
+          image="ghcr.io/mikapst/copro-finance:$VERSION"
+          sudo install -d -m 700 -o 33 -g 33 "$base" "$base/ancien" "$base/incomplet" "$base/neuf"
+          private() {
+            local folder="$1"
+            shift
+            docker run --rm --network none --read-only --cap-drop ALL --security-opt no-new-privileges:true \
+              -v "$base/$folder:/var/lib/copro-finance" "$image" "$@"
+          }
+          private neuf php docker/prepare.php --start
+          private neuf php -r '
+            $b="/var/lib/copro-finance";
+            foreach(["config","documents","storage"] as $d)if(!is_writable("$b/$d") || (fileperms("$b/$d") & 0777)!==0700)exit(1);
+            if(!is_file("$b/config/installation.key"))exit(2);'
+          private neuf copro-code | grep -Ex '[0-9a-f]{64}' >/dev/null
+          private neuf php docker/prepare.php --start
+          private neuf php -r 'file_put_contents("/var/lib/copro-finance/documents/fictif","test");'
+          if private neuf php docker/prepare.php --start; then exit 1; fi
+          private incomplet php -r 'symlink("/tmp","/var/lib/copro-finance/config");'
+          if private incomplet php docker/prepare.php --start; then exit 1; fi
+          private ancien sh -ec 'cd /var/lib/copro-finance; mkdir -p storage/vault; touch local.php storage/vault/fictif'
+          private ancien php docker/prepare.php --start
+          private ancien php -r '
+            require "app/Services/Environment.php";
+            $b="/var/lib/copro-finance";
+            if(CoproFinance\Environment::get("CONFIG")!=="$b/local.php" || is_dir("$b/config")
+              || !is_file("$b/storage/vault/fictif") || is_file("$b/installation.key"))exit(1);'
+
       - name: Installer SQLite et MariaDB depuis l’image directe et l’archive hors ligne
         working-directory: ${{ runner.temp }}/compose
         env:
@@ -227,6 +260,11 @@ jobs:
             if [[ "$db" == mariadb ]]; then file=compose.mariadb.yaml; fi
             for source in registry image; do
               unset COPRO_FINANCE_IMAGE
+              unset COPRO_FINANCE_DATA_DIR
+              if [[ "$source" == registry ]]; then
+                export COPRO_FINANCE_DATA_DIR="$RUNNER_TEMP/dossier-$db"
+                sudo install -d -m 700 -o 33 -g 33 "$COPRO_FINANCE_DATA_DIR"
+              fi
               args=(-p "recette-$db-$source" -f "$file")
               mode=--no-build
               if [[ "$source" == image ]]; then
@@ -272,6 +310,11 @@ jobs:
               compose down
               compose up "$mode" -d --wait --wait-timeout 240
               compose exec -T web php bin/finance.php init
+              compose exec -T web php -r '
+                require "app/Services/Environment.php";
+                $b="/var/lib/copro-finance";
+                if(CoproFinance\Environment::get("CONFIG")!=="$b/config/local.php" || !is_file("$b/config/local.php")
+                  || !is_dir("$b/documents") || !is_dir("$b/storage"))exit(1);'
               compose exec -T -e TEST_COPRO_CONTACTS="$db" web php < "$GITHUB_WORKSPACE/tests/contacts-docker.php"
               compose exec -T -e TEST_COPRO_DEPARTURES="$db" web php < "$GITHUB_WORKSPACE/tests/wordpress-departures.php"
               compose exec -T -e TEST_COPRO_PHOTOS="$db" web php < "$GITHUB_WORKSPACE/tests/action-photos-docker.php"
