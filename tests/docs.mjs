@@ -95,7 +95,8 @@ const profiles=[...visible.matchAll(/```bash\n([\s\S]*?)\n```/g)].map(m=>m[1])
 assert.equal(profiles.length,2,'Une commande native et une commande Compose')
 const [runBlock,compose]=profiles
 assert(runBlock.includes('docker run -d')&&runBlock.includes('ghcr.io/mikapst/copro-finance:latest'))
-assert(runBlock.includes('-v "$PWD:/var/lib/copro-finance"')&&runBlock.includes('-u 0'))
+assert(runBlock.includes('-v "${COPRO_FINANCE_DATA_DIR:-$PWD}:/var/lib/copro-finance"')&&runBlock.includes('-u 0'))
+assert(visible.includes('export COPRO_FINANCE_DATA_DIR=')&&visible.includes('\nCOPRO_FINANCE_DATA_DIR='))
 const portArgs='-p 8080:8080 -e COPRO_FINANCE_PORT=8080'
 assert(runBlock.includes(portArgs),'Le port déclaré au portail doit correspondre au port publié sur l’hôte')
 assert(!profiles.some(s=>/mkdir|chown|chmod|prepare\.php|read -|\$IP|\$DIR| -e |--env/.test(s.replace(portArgs,''))||s.split('\n').length>4))

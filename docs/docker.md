@@ -8,7 +8,12 @@ Pour un **portail existant**, conservez les fichiers, les variables et les volum
 
 Les commandes du README publient le port interne 8080 sur le port **8080** de l’hôte. Sans `COPRO_FINANCE_PORT`, les modèles Compose de la 1.5.16 utilisent 8589. Un proxy peut terminer HTTPS.
 
-Avec `docker run`, `$PWD` désigne le dossier courant, par exemple `/mnt/user/appdata/copro-finance`. Utilisez un dossier vide pour le premier lancement. Avec Compose, les trois dossiers sont créés à côté du fichier YAML. Seuls ces dossiers sont montés. Pour les placer ailleurs, indiquez `COPRO_FINANCE_DATA_DIR`. Conservez les trois ensemble.
+Pour une première installation, choisissez un dossier vide dédié au portail. Les commandes du README acceptent `COPRO_FINANCE_DATA_DIR` pour choisir le stockage sur l’hôte.
+
+- **Docker seul** · Exécutez `export COPRO_FINANCE_DATA_DIR="/mnt/user/appdata/copro-finance"` dans le même terminal avant `docker run`. Le terminal fournit le chemin à `-v`. Une option `-e` seule ne crée aucun montage. Sans variable, la commande utilise le dossier courant (`$PWD`).
+- **Compose** · Ajoutez `COPRO_FINANCE_DATA_DIR=/mnt/user/appdata/copro-finance` dans `.env`. Sans variable, Compose place les trois sous-dossiers à côté du fichier YAML. Seuls ces trois dossiers sont montés.
+
+Conservez toujours les trois dossiers ensemble. Pour passer d’un chemin à l’autre, vérifiez d’abord le contenu de la destination. Modifier la variable ne déplace aucune donnée.
 
 **Message « Dossiers incomplets »** · Arrêtez la boucle avec `docker stop copro-finance` puis vérifiez le montage avec `docker inspect -f '{{range .Mounts}}{{println .Source "→" .Destination}}{{end}}' copro-finance`. Pour la commande `docker run`, le dossier du serveur doit être à gauche et `/var/lib/copro-finance` à droite. Si la destination est incorrecte, recréez le conteneur avec le bon montage. Si le dossier contient déjà des données, vérifiez l’emplacement des trois sous-dossiers de la même installation avant de redémarrer. Ne supprimez aucun fichier.
 
