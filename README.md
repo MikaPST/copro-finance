@@ -122,7 +122,7 @@ docker compose up -d --wait &&
 docker compose exec web copro-code
 ```
 
-Pour une base **MariaDB**, remplacez uniquement le nom à la fin de l’URL par `compose.mariadb.yaml`. Le modèle crée les mots de passe et les volumes SQL séparément. [Exemples SQLite](.env.example) · [MariaDB](.env.mariadb.example).
+Pour une base **MariaDB**, remplacez uniquement le nom à la fin de l’URL par `compose.mariadb.yaml`. Le modèle crée les mots de passe et les volumes SQL séparément. [Exemple SQLite](https://github.com/MikaPST/copro-finance/blob/main/.env.example) · [Exemple MariaDB](https://github.com/MikaPST/copro-finance/blob/main/.env.mariadb.example).
 
 #### Variables Docker
 
