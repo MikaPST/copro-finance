@@ -3,6 +3,7 @@
 <html lang="fr" <?= $brandAttrs ?> data-theme="auto">
 <head>
 <meta charset="utf-8">
+<script src="<?= \CoproFinance\WebAssets::url('theme.js') ?>"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Espace syndic · <?= $appName ?></title>
 <?= \CoproFinance\WebAssets::favicon() ?>

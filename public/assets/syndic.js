@@ -1,27 +1,15 @@
-import {preferenceKey} from './preferences.js'
 import {contactsPage,mountContacts} from './contacts.js'
+import {localProfile,profileButton} from './local-profile.js'
 import {$,state as S,api,esc,icon,modal,notify,accountLinks} from './ui.js'
 import {mount,control,block,answerInput,checked,pdfTags} from './exchange-ui.js'
 
 const filters={tab:'all',search:'',year:''}
 const root=$('#syndic-inbox'),refresh=$('#syndic-refresh'),dialog=$('#dialog')
 let loading=false,last=null
-const theme=$('#syndic-theme'),systemTheme=matchMedia('(prefers-color-scheme: dark)')
-const savedTheme=localStorage.getItem(preferenceKey(localStorage,'syndic-theme'))
-if(['light','dark'].includes(savedTheme))document.documentElement.dataset.theme=savedTheme
-function renderTheme(){
- const mode=document.documentElement.dataset.theme
- theme.setAttribute('aria-pressed',String(mode==='dark'||(mode==='auto'&&systemTheme.matches)))
+$('#syndic-theme').innerHTML=icon('theme')+' Mode sombre'
+$('#syndic-account').onclick=e=>{
+ if(e.target.closest('[data-act=localProfile]'))localProfile().catch(err=>notify(err.message))
 }
-theme.innerHTML=icon('theme')+' Mode sombre'
-theme.onclick=()=>{
- const chosen=theme.getAttribute('aria-pressed')==='true'?'light':'dark'
- document.documentElement.dataset.theme=chosen
- localStorage.setItem(preferenceKey(localStorage,'syndic-theme'),chosen)
- renderTheme()
-}
-systemTheme.addEventListener('change',renderTheme)
-renderTheme()
 function locked(){
  return loading||dialog.open||document.hidden||document.activeElement?.matches('input,textarea,select')
 }
@@ -75,7 +63,8 @@ async function load(silent=false){
   const token=(fresh.logoutNonce||'')+(fresh.disabled?'disabled':JSON.stringify(fresh.rows.map(r=>[r.id,r.rev,r.attachments])))
   if(silent&&token===last)return
   last=token
-  $('#syndic-account').innerHTML=`<span>${esc(fresh.user.name||'Syndic')}</span>${accountLinks(fresh)}`
+  const who=fresh.authMode==='local'?profileButton(fresh.user):`<span>${esc(fresh.user.name||'Syndic')}</span>`
+  $('#syndic-account').innerHTML=who+accountLinks(fresh)
   if(fresh.disabled){
    root.setAttribute('aria-busy','false')
    root.innerHTML='<p role="status">L’administrateur a désactivé les échanges avec le conseil syndical.</p>'

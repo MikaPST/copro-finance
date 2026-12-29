@@ -95,8 +95,9 @@ export function accountsAdmin(){
 }
 
 const canManage=id=>S.data.authMode==='local'&&S.data.user?.admin&&S.data.user.id===id
+const roleIcon=role=>({administrator:'admin',copro_finance_syndic:'briefcase',copro_finance_conseil_syndical:'contacts'})[role]||'home'
 const normalize=text=>text.normalize('NFD').replace(/\p{M}/gu,'').toLocaleLowerCase('fr')
-const adminPassword=`<label class="accounts-verify">Votre mot de passe administrateur
+const adminPassword=`<label class="accounts-verify"><span>${icon('lock')}Votre mot de passe administrateur</span>
  <input type="password" name="adminPassword" maxlength="128" autocomplete="current-password" required></label>`
 
 // Les données du répertoire et les secrets restent dans cette fenêtre uniquement.
@@ -115,6 +116,9 @@ function showPanel(title,body,submit,label){
  }
  dialog.scrollTop=0
  const heading=dialog.querySelector('#modalTitle')
+ if(dialog.querySelector('.accounts-directory,.accounts-edit')){
+  heading.insertAdjacentHTML('beforebegin',`<span class="account-emblem">${icon(dialog.querySelector('.accounts-directory')?'contacts':'person')}</span>`)
+ }
  heading.tabIndex=-1
  heading.focus()
  return dialog.querySelector('form')
@@ -129,15 +133,21 @@ async function localUsers(){
  try{({users,canInvite}=await api('localUsers'))}
  finally{opener.disabled=false}
  if(!opener.isConnected||!canManage(actor))return
- let search='',filter=''
+ let search='',filter='',statusFilter=''
  const inviteLabel=u=>u.invitation?'Renvoyer l’invitation':'Envoyer l’invitation'
  const mayInvite=u=>canInvite&&u.id!==actor&&u.enabled&&u.mustChange
  function directory(message='',failed=false){
+  const statusOf=u=>!u.enabled?'disabled':u.mustChange?'waiting':'active'
+  const counts=[['','Tous'],['active','Actifs'],['waiting','En attente'],['disabled','Désactivés']]
   const form=showPanel('Utilisateurs locaux',`<div class="accounts-directory">
    <div class="accounts-tools">
-    <label>Rechercher<input type="search" placeholder="Nom ou adresse e-mail" autocomplete="off" value="${esc(search)}"></label>
+    <label>Rechercher<span>${icon('search')}<input type="search" placeholder="Nom ou adresse e-mail" autocomplete="off" value="${esc(search)}"></span></label>
     <label>Profil<select>${choices([['','Tous les profils'],...roles],filter)}</select></label>
     <button type="button" class="button-confirm" data-create>${icon('add')}Ajouter un utilisateur</button>
+   </div>
+   <div class="accounts-filters" role="group" aria-label="État du compte">
+    ${counts.map(([value,label])=>`<button type="button" data-status="${value}" aria-pressed="${statusFilter===value}">${label}
+     <span>${value?users.filter(u=>statusOf(u)===value).length:users.length}</span></button>`).join('')}
    </div>
    ${message?`<p class="accounts-feedback${failed?' accounts-danger':''}" role="${failed?'alert':'status'}">${icon(failed?'mail':'checked')} ${esc(message)}</p>`:''}
    <p role="status" data-count></p><ul aria-label="Comptes de la résidence"></ul>
@@ -146,23 +156,23 @@ async function localUsers(){
   const sorted=[...users].sort((a,b)=>a.name.localeCompare(b.name,'fr'))
   const render=()=>{
    const term=normalize(search.trim())
-   const results=sorted.filter(u=>(!filter||filter===u.role)&&normalize(u.name+' '+u.email).includes(term))
+   const results=sorted.filter(u=>(!statusFilter||statusFilter===statusOf(u))&&(!filter||filter===u.role)&&normalize(u.name+' '+u.email).includes(term))
    const total=results.length===users.length?'':' sur '+users.length
-   count.textContent=results.length?`${results.length} utilisateur${results.length>1?'s':''}${total}`:'Aucun utilisateur ne correspond à cette recherche.'
+   count.textContent=!results.length?'Aucun compte ne correspond à ces filtres.':total?`${results.length} résultat${results.length>1?'s':''}${total}`:''
    list.innerHTML=results.map((u,index)=>{
     const parts=u.firstName&&u.lastName?[u.firstName,u.lastName]:u.name.trim().split(/\s+/).slice(0,2)
     const initials=parts.map(part=>Array.from(part)[0]).join('').toUpperCase()
     const status=!u.enabled?'Désactivé':!u.mustChange?'Actif':u.invitation==='pending'?'Invitation en attente':
      u.invitation==='expired'?'Invitation expirée':u.invitation==='failed'?'Échec de l’envoi':'Mot de passe provisoire'
     const tone=!u.enabled?'is-off':!u.mustChange?'':u.invitation==='failed'?'is-failed':'is-pending'
-    return `<li>
+    return `<li data-role="${esc(roleIcon(u.role))}">
      <div class="accounts-person"><span aria-hidden="true">${esc(initials)}</span><div><b>${esc(u.name)}</b><small>${esc(u.email)}</small></div></div>
-     <span class="accounts-profile">${esc(profile(u.role)?.[1]||'Profil inconnu')}</span>
+     <span class="accounts-profile">${icon(roleIcon(u.role))}${esc(profile(u.role)?.[1]||'Profil inconnu')}</span>
      <div class="accounts-access">
       <span class="accounts-state ${tone}">${status}</span>
       ${mayInvite(u)?`<button type="button" data-invite="${index}" aria-label="${inviteLabel(u)} à ${esc(u.name)}">${inviteLabel(u)}</button>`:''}
      </div>
-     ${u.id===actor?'<small>Votre compte</small>':`<button type="button" data-edit="${index}" aria-label="Modifier le compte de ${esc(u.name)}">${icon('pencil')} Modifier</button>`}
+     ${u.id===actor?button('localProfile','Mon profil','person'):`<button type="button" data-edit="${index}" aria-label="Modifier le compte de ${esc(u.name)}">${icon('pencil')} Modifier</button>`}
     </li>`
    }).join('')
    list.scrollTop=0
@@ -174,6 +184,12 @@ async function localUsers(){
   }
   form.querySelector('input').oninput=e=>{search=e.target.value;render()}
   form.querySelector('select').onchange=e=>{filter=e.target.value;render()}
+  const filters=form.querySelectorAll('[data-status]')
+  for(const tab of filters)tab.onclick=()=>{
+   statusFilter=tab.dataset.status
+   for(const option of filters)option.setAttribute('aria-pressed',String(tab===option))
+   render()
+  }
   form.querySelector('[data-create]').onclick=()=>edit()
   render()
  }
@@ -190,9 +206,11 @@ async function localUsers(){
     <label>Prénom<input name="firstName" maxlength="100" required autocomplete="off" value="${esc(user?.firstName)}"></label>
     <label>Nom<input name="lastName" maxlength="100" required autocomplete="off" value="${esc(user?.lastName)}"></label>
    </fieldset>
-   <label>Adresse e-mail<input name="email" type="email" maxlength="254" required autocomplete="off" spellcheck="false" value="${esc(user?.email)}"></label>
-   <label>Profil<select name="role" required aria-describedby="account-scope">${choices(roles,user?.role||roles[0][0])}</select></label>
-   <p id="account-scope" role="status"></p>
+   <label>Adresse e-mail<input name="email" type="email" maxlength="254" required placeholder="prenom.nom@exemple.fr" autocomplete="off" spellcheck="false" value="${esc(user?.email)}"></label>
+   <div class="account-permissions">
+    <label>Profil<select name="role" required aria-describedby="account-scope">${choices(roles,user?.role||roles[0][0])}</select></label>
+    <p id="account-scope" role="status"></p>
+   </div>
    ${user?`<div class="accounts-options">
     <label><input type="checkbox" name="enabled" ${user.enabled?'checked':''}>Compte actif</label>
     ${mayInvite(user)?`<button type="button" data-invite>${icon('mail')}${inviteLabel(user)}</button>`:''}
@@ -202,8 +220,8 @@ async function localUsers(){
     Je confirme la désactivation de ce compte. La personne perdra l’accès à cette application.</label>
    <small data-consequence hidden>${user.invitation==='pending'?'L’enregistrement annulera le lien d’invitation.':'L’enregistrement déconnectera cet utilisateur.'}${mcpConsequence(user.role)}</small>
    <small data-address hidden>Pour une autre personne, créez un nouveau compte. Modifier cette adresse conserve le mot de passe actuel.</small>`:
-    `${canInvite?`<label class="accounts-invite"><input name="invite" type="checkbox" checked aria-describedby="account-delivery">Envoyer une invitation par e-mail</label>`:''}
-    <small id="account-delivery" role="status"></small>`}
+    `<div class="account-delivery">${canInvite?`<label class="accounts-invite"><input name="invite" type="checkbox" checked aria-describedby="account-delivery">Envoyer une invitation par e-mail</label>`:`<b>${icon('lock')}Mot de passe provisoire</b>`}
+    <small id="account-delivery" role="status"></small></div>`}
    ${adminPassword}
   </div>`,async(data,form)=>{
    const fields={email:data.email.trim(),role:data.role}
@@ -221,7 +239,10 @@ async function localUsers(){
    firstName.setCustomValidity(!first?'Indiquez le prénom.':'')
    lastName.setCustomValidity(!last?'Indiquez le nom.':Array.from(first+' '+last).length>100?'Limitez le prénom et le nom à 100 caractères, espace compris.':'')
   }
-  const scope=()=>{form.querySelector('#account-scope').textContent=profile(form.elements.role.value)?.[2]||''}
+  const scope=()=>{
+   const role=form.elements.role.value
+   form.querySelector('#account-scope').innerHTML=icon(roleIcon(role))+esc(profile(role)?.[2]||'')
+  }
   form.elements.role.onchange=scope
   scope()
   if(user){
@@ -261,8 +282,8 @@ async function localUsers(){
     const send=form.elements.invite?.checked
     submit.textContent=send?'Créer et inviter':'Créer le compte'
     form.querySelector('#account-delivery').textContent=send?
-     'La personne recevra un lien à usage unique, valable 24 h, pour choisir son mot de passe.':
-     (canInvite?'':'L’envoi par e-mail est indisponible. ')+'Le mot de passe provisoire s’affichera ici une seule fois. Transmettez-le en privé. Il est valable 24 h.'
+     'Le lien permet de choisir son mot de passe. Il est valable 24 h et utilisable une seule fois.':
+     (canInvite?'Le mot de passe provisoire':'Sans envoi par e-mail, le mot de passe')+' s’affichera une seule fois. Transmettez-le en privé. Il est valable 24 h.'
    }
    if(canInvite)form.elements.invite.onchange=delivery
    delivery()

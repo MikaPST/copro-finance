@@ -11,7 +11,7 @@ if ($driver!==false) {
     ensure(__FILE__==='Standard input code' && getenv('COPRO_FINANCE_DOCKER')==='1'
         && in_array($driver,['sqlite','mariadb'],true),'Entrée standard du conteneur de recette attendue.');
     $cfg=configuration();
-    ensure($cfg['portal']==='http://127.0.0.1:8589' && $cfg['auth_mode']==='local'
+    ensure($cfg['portal']==='http://127.0.0.1:8080' && $cfg['auth_mode']==='local'
         && $cfg['storage']===realpath(Environment::get('STORAGE')) && $cfg['database']['driver']===$driver,
         'Installation de test Docker attendue.');
     $s=new Store($cfg['storage'],database:$cfg['database']);

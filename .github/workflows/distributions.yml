@@ -261,13 +261,13 @@ jobs:
           cd "$folder"
           trap 'docker rm -f copro-finance >/dev/null 2>&1 || true' EXIT
           docker run -d --name copro-finance --restart unless-stopped -u 0 \
-            -p 8589:8080 -v "$PWD:/var/lib/copro-finance" "$image"
+            -p 8080:8080 -v "$PWD:/var/lib/copro-finance" "$image"
           for attempt in {1..30}; do
-            if curl -fsS --max-time 3 -H 'Host: 192.168.10.20:8589' http://127.0.0.1:8589/ | grep 'id="install-form"' >/dev/null; then break; fi
+            if curl -fsS --max-time 3 -H 'Host: 192.168.10.20:8080' http://127.0.0.1:8080/ | grep 'id="install-form"' >/dev/null; then break; fi
             sleep 1
           done
-          curl -fsS --max-time 5 http://localhost:8589/ | grep 'id="install-form"' >/dev/null
-          curl -fsS --max-time 5 -H 'Host: 192.168.10.20:8589' http://127.0.0.1:8589/ | grep 'id="install-form"' >/dev/null
+          curl -fsS --max-time 5 http://localhost:8080/ | grep 'id="install-form"' >/dev/null
+          curl -fsS --max-time 5 -H 'Host: 192.168.10.20:8080' http://127.0.0.1:8080/ | grep 'id="install-form"' >/dev/null
           for dir in config documents storage; do
             [[ "$(stat -c '%u:%a' "$dir")" == 33:700 ]]
           done
@@ -279,6 +279,8 @@ jobs:
           mkdir "$RUNNER_TEMP/lecture-seule"
           if docker run --rm --network none -u 0 -v "$RUNNER_TEMP/lecture-seule:/var/lib/copro-finance:ro" "$image" > "$RUNNER_TEMP/refus.log" 2>&1; then exit 1; fi
           grep 'droits' "$RUNNER_TEMP/refus.log"
+          if timeout 15 docker run --rm --network none -u 0 -v "$RUNNER_TEMP/lecture-seule:/destination-incorrecte" "$image" > "$RUNNER_TEMP/montage.log" 2>&1; then exit 1; fi
+          grep -F -- '-v /dossier/hote:/var/lib/copro-finance' "$RUNNER_TEMP/montage.log"
 
       - name: Installer SQLite et MariaDB depuis l’image directe et l’archive hors ligne
         working-directory: ${{ runner.temp }}/compose
@@ -319,7 +321,7 @@ jobs:
           from pathlib import Path
           from urllib.request import build_opener, HTTPCookieProcessor, ProxyHandler, Request
           db = sys.argv[1]
-          url = 'http://127.0.0.1:8589'
+          url = 'http://127.0.0.1:8080'
           client = build_opener(ProxyHandler({}), HTTPCookieProcessor(CookieJar()))
           with client.open(url + '/', timeout=15) as page:
               csrf = re.search(rb'name="csrf" value="([a-f0-9]{64})"', page.read()).group(1).decode()

@@ -112,7 +112,6 @@
 .bud-stage h3 span{color:var(--fin-green);font:650 12px var(--font-body);background:var(--control-mint);border-radius:14px;padding:4px 9px}
 .bud-stage small{display:block;margin-top:5px}
 .bud-stage b{color:var(--control-pine);font-size:17px}
-[data-density=compact] .bud-grid{padding-block:6px}
 @media(max-width:860px){.bud-head{top:60px}}
 @container finance (max-width:940px){
  .bud-grid{grid-template-columns:1.65fr .8fr repeat(3,1fr) 12px;gap:9px;font-size:13px}
@@ -345,8 +344,6 @@
 .exp-pager{display:flex;justify-content:center;align-items:center;gap:14px;flex-wrap:wrap;margin-top:22px}
 .exp-pager label{display:flex;flex-direction:row;align-items:center;margin:0}
 .exp-pager select{height:40px;padding:6px 10px}
-[data-density=compact] .exp-stub{padding-block:9px 5px}
-[data-density=compact] .exp-vendor{padding-bottom:8px}
 @container finance (min-width:1110px){
  .exp-categories button{font-size:13px}
 }

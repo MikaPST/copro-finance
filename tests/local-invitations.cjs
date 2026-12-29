@@ -95,11 +95,30 @@ final class PHPMailer {
   await p.locator('#email').fill(address)
   await p.locator('#password').fill(password)
   await submit(p)
-  await p.locator('.local-signout').waitFor()
+  await p.locator('.local-signout').waitFor({state:'attached'})
  }
  const api=action=>origin+'/?action='+action+'&exercise=2040-2041'
  const state=p=>p.request.get(api('state'))
  const admin=await open()
+ const openProfile=async page=>{
+  if(await page.locator('#menu').isVisible() && await page.evaluate(()=>matchMedia('(max-width:860px)').matches)
+   && !await page.locator('body.open').count())await page.locator('#menu').click()
+  await page.locator('.profile-launch').click()
+  const profile=page.locator('#dialog')
+  await profile.locator('[data-profile=Name]').waitFor()
+  assert.equal(await profile.locator('select,[name=role],[name=enabled],[name=id]').count(),0)
+  assert.equal(await page.locator('a[href="/?action=password"]').count(),0)
+  return profile
+ }
+ const saveProfile=async(dialog,values,action,status=200)=>{
+  for(const [name,value] of Object.entries(values))await dialog.locator('[name='+name+']').fill(value)
+  const [response]=await Promise.all([
+   dialog.page().waitForResponse(r=>new URL(r.url()).searchParams.get('action')==='localProfile'+action),
+   dialog.locator('footer .primary').click()
+  ])
+  assert.equal(response.status(),status)
+  if(status===200&&!(await response.json()).pending)await dialog.locator('.profile-success').waitFor()
+ }
  const directory=async()=>await (await admin.request.get(api('localUsers'))).json()
  const link=(to,purpose)=>{
   const message=JSON.parse(fs.readFileSync(file('outbox'),'utf8'))
@@ -131,9 +150,53 @@ final class PHPMailer {
  }
 
  step='comptes existants et SMTP désactivé'
+ await admin.emulateMedia({colorScheme:'dark'})
  await admin.goto(origin)
+ const theme=async page=>page.locator('html').getAttribute('data-theme')
+ assert.equal(await theme(admin),'dark')
+ await admin.emulateMedia({colorScheme:'light'})
+ await admin.waitForSelector('html[data-theme=light]')
+ await admin.evaluate(()=>localStorage.setItem('copro-finance-density','compact'))
  assert(await admin.locator('#forgot-link').isHidden())
  await login(admin,'administrator@example.test',adminPassword)
+ assert.equal(await admin.locator('html').getAttribute('data-density'),null)
+ await admin.locator('#theme-switch').click()
+ assert.equal(await theme(admin),'dark')
+ assert.equal(await admin.locator('dialog[open]').count(),0)
+ step='profil du premier administrateur, nom composé et ancien compte'
+ const own=await openProfile(admin)
+ assert(await own.locator('.profile-card').getByText('Administrateur').isVisible())
+ await own.locator('[data-profile=Name]').click()
+ await saveProfile(own,{firstName:'Élise Anne',lastName:'de Martin'},'Name')
+ assert.equal(await admin.locator('.profile-launch b').textContent(),'Élise Anne de Martin')
+ await own.locator('[data-profile=Name]').click()
+ assert.equal(await own.locator('[name=firstName]').inputValue(),'Élise Anne')
+ await own.locator('[data-act=close]').first().click()
+ await admin.locator('.local-signout button').click()
+ await admin.locator('#email').waitFor()
+ assert.equal(await theme(admin),'dark')
+ await login(admin,'administrator@example.test',adminPassword)
+ assert.equal(await theme(admin),'dark')
+ step='changement d’adresse sans SMTP, refus du mauvais mot de passe'
+ const council=await open()
+ await login(council,'copro_finance_conseil_syndical@example.test',adminPassword)
+ const panel=await openProfile(council)
+ await panel.locator('[data-profile=Email]').click()
+ const data={email:'conseil@example.test',repeated:'conseil@example.test'}
+ await saveProfile(panel,{...data,current:secret()},'Email',403)
+ await saveProfile(panel,{current:adminPassword},'Email')
+ await panel.locator('[data-act=close]').first().click()
+ await council.locator('.local-signout button').click()
+ await login(council,data.email,adminPassword)
+ await council.close()
+ step='profil du syndic dans son espace dédié'
+ const syndic=await open(375)
+ await login(syndic,'copro_finance_syndic@example.test',adminPassword)
+ const manager=await openProfile(syndic)
+ await manager.locator('[data-profile=Name]').click()
+ await saveProfile(manager,{firstName:'Chloé',lastName:'Durand'},'Name')
+ assert.equal((await syndic.request.get(api('localUsers'))).status(),403)
+ await syndic.close()
  assert.equal((await directory()).canInvite,false)
  const {nonce}=await (await state(admin)).json()
  const post=(action,data)=>admin.request.post(api(action),{headers:{Origin:origin,'X-Finance-Nonce':nonce},data})
@@ -145,6 +208,22 @@ final class PHPMailer {
  const field=name=>d.locator('[name='+name+']')
  const row=d.locator('.accounts-directory li').filter({hasText:email})
  await admin.locator('[data-act=localUsers]').click()
+ step='répertoire, filtres et affichage mobile'
+ await d.locator('[data-status=waiting]').click()
+ assert.equal(await d.locator('.accounts-directory li').count(),0)
+ await d.locator('[data-status=active]').click()
+ assert.equal(await d.locator('.accounts-directory li').count(),4)
+ await d.locator('[type=search]').fill('elise')
+ assert.equal(await d.locator('.accounts-directory li').count(),1)
+ await d.locator('[type=search]').fill('')
+ await d.locator('[data-status=""]').click()
+ await admin.setViewportSize({width:360,height:640})
+ assert(await d.evaluate(el=>el.scrollWidth<=el.clientWidth+1))
+ await d.locator('[data-create]').click()
+ assert(await d.locator('.accounts-edit').evaluate(el=>el.scrollWidth<=el.clientWidth+1))
+ assert(await d.locator('footer').evaluate(el=>el.getBoundingClientRect().bottom<=innerHeight))
+ await d.locator('footer [data-act=close]').click()
+ await admin.setViewportSize({width:1220,height:820})
  const save=async action=>{
   await field('adminPassword').fill(adminPassword)
   const [response]=await Promise.all([
@@ -175,6 +254,9 @@ final class PHPMailer {
  const created=await save('localUserCreate')
  assert.equal(created.invitationSent,true)
  pending(created)
+ await d.locator('[data-status=waiting]').click()
+ assert.equal(await d.locator('.accounts-directory li').count(),1)
+ await d.locator('[data-status=""]').click()
  await row.getByText('Invitation en attente',{exact:true}).waitFor()
  const first=link(email,'activation')
  step='renvoi et maintien des noms composés'
@@ -292,6 +374,57 @@ final class PHPMailer {
  const manual=await save('localUserCreate')
  assert(manual.temporaryPassword&&manual.temporaryPassword===await field('secret').inputValue())
  assert(!fs.existsSync(file('outbox')))
+ step='copropriétaire, périmètre personnel et révision'
+ const self=await (await member.request.get(api('localProfile'))).json()
+ assert.deepEqual(Object.keys(self).sort(),['confirmEmail','email','firstName','lastName','name','rev','role'])
+ const selfNonce=(await (await state(member)).json()).nonce
+ const write=(action,data,token=selfNonce)=>member.request.post(api('localProfile'+action),
+  {headers:{Origin:origin,'X-Finance-Nonce':token},data})
+ const change={rev:self.rev,firstName:'Emma',lastName:'Test'}
+ assert.equal((await write('Name',change,'invalid')).status(),403)
+ for(const field of [{role:'administrator'},{enabled:true},{id:active.id},{name:'autre'}]){
+  assert.equal((await write('Name',{...change,...field})).status(),422)
+ }
+ assert.equal((await write('Name',{...change,rev:self.rev-1})).status(),409)
+ const second=await open(360)
+ await login(second,email,next)
+ const card=await openProfile(member)
+ await card.locator('[data-profile=Email]').click()
+ const addressChange={email:'nouvelle@example.test',repeated:'nouvelle@example.test',current:next}
+ fs.writeFileSync(file('failure'),'')
+ await saveProfile(card,addressChange,'Email',503)
+ assert(!fs.existsSync(file('outbox')))
+ fs.unlinkSync(file('failure'))
+ step='changement d’adresse avec deux codes, une seule session et aucun envoi réel'
+ await saveProfile(card,{current:next},'Email')
+ const mails=fs.readFileSync(file('outbox'),'utf8').trim().split('\n').map(line=>JSON.parse(line))
+ fs.unlinkSync(file('outbox'))
+ assert.deepEqual(mails.map(m=>m.to),[[email],[addressChange.email]])
+ const [oldCode,newCode]=mails.map(m=>m.text.match(/\b\d{8}\b/)?.[0])
+ assert(oldCode&&newCode&&mails.every(m=>m.cid==='copro-logo'&&m.html.includes('#123951')))
+ const confirm={rev:self.rev,email:addressChange.email,oldCode,newCode}
+ const secondNonce=(await (await state(second)).json()).nonce
+ assert.equal((await second.request.post(api('localProfileConfirm'),{headers:{Origin:origin,'X-Finance-Nonce':secondNonce},data:confirm})).status(),403)
+ assert.equal((await write('Confirm',{...confirm,email:'autre@example.test'})).status(),403)
+ assert.equal((await (await member.request.get(api('localProfile'))).json()).email,email)
+ await saveProfile(card,{oldCode,newCode},'Confirm')
+ assert.equal((await state(second)).status(),401)
+ assert.equal((await write('Confirm',confirm)).status(),403)
+ step='changement du mot de passe dans le profil et reconnexion'
+ await login(second,addressChange.email,next)
+ const mobile=await openProfile(second)
+ const updated=secret()
+ await mobile.locator('[data-profile=Password]').click()
+ assert(await mobile.evaluate(el=>el.scrollWidth<=el.clientWidth+1))
+ await saveProfile(mobile,{current:next,password:updated,repeated:updated},'Password')
+ assert.equal((await state(member)).status(),401)
+ assert.equal((await state(second)).status(),200)
+ await mobile.locator('[data-act=close]').first().click()
+ await second.locator('.local-signout button').click()
+ await login(second,addressChange.email,updated)
+ assert.equal((await second.request.get(api('localUsers'))).status(),403)
+ assert((await directory()).users.some(u=>u.email===addressChange.email&&u.role===role))
+ console.log('Mon profil · quatre rôles, thème, identité, accès, codes et révocation validés')
  if(errors.length)step=Array.from(new Set(errors)).join(' / ')
  assert.deepEqual(errors,[])
  console.log('Comptes locaux · invitations, renvoi, activation, récupération, révocation, envoi manuel et échec SMTP validés')

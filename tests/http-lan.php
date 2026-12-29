@@ -73,32 +73,43 @@ unset($_SERVER['HTTPS']);
 refusedLan(fn()=>Access::localOrigin($tls));
 putenv('COPRO_FINANCE_ALLOW_HTTP_LAN');
 putenv('COPRO_FINANCE_PORTAL');
-$_SERVER=['REMOTE_ADDR'=>'192.168.10.11','HTTP_HOST'=>'192.168.10.20:8589'];
-assertLan(Environment::lanOrigin()===$portal && Installer::dockerLan(),'Ouverture sans variables');
-foreach (['localhost:8589','127.0.0.1:8589','10.1.1.2:8589'] as $allowed) {
+$_SERVER=['REMOTE_ADDR'=>'192.168.10.11','HTTP_HOST'=>'192.168.10.20:8080'];
+$fresh=['portal'=>'http://192.168.10.20:8080','auth_mode'=>'local'];
+assertLan(Environment::lanOrigin()===$fresh['portal'] && Access::localOrigin($fresh)===$fresh['portal'],'Ouverture sans variables');
+foreach (['localhost:8080','127.0.0.1:8080','10.1.1.2:8080'] as $allowed) {
     $_SERVER['HTTP_HOST']=$allowed;
     assertLan(Installer::dockerLan() && Environment::lanOrigin()==='http://'.$allowed,'Accès local automatique');
 }
-foreach (['192.168.10.20:8080','example.org:8589','10.0.0.2:08589','127.0.0.2:8589',
-    '0.0.0.0:8589','192.168.10.20:8589/','203.0.113.8:8589','localhost.example.org:8589'] as $invalid) {
+foreach (['192.168.10.20:8589','example.org:8080','10.0.0.2:08080','127.0.0.2:8080',
+    '0.0.0.0:8080','192.168.10.20:8080/','203.0.113.8:8080','localhost.example.org:8080'] as $invalid) {
     $_SERVER['HTTP_HOST']=$invalid;
-    $_SERVER['HTTP_X_FORWARDED_HOST']='192.168.10.20:8589';
+    $_SERVER['HTTP_X_FORWARDED_HOST']='192.168.10.20:8080';
     assertLan(!Installer::dockerLan() && !Installer::dockerLoopback(),'Hôte automatique refusé');
 }
-$_SERVER['HTTP_HOST']='192.168.10.20:8589';
+$_SERVER['HTTP_HOST']='192.168.10.20:8080';
 $_SERVER['REMOTE_ADDR']='203.0.113.10';
-refusedLan(fn()=>Access::localOrigin($local));
+refusedLan(fn()=>Access::localOrigin($fresh));
 $_SERVER['REMOTE_ADDR']='172.17.0.1';
 putenv('COPRO_FINANCE_PORTAL=auto');
 putenv('COPRO_FINANCE_ALLOW_HTTP_LAN=0');
-refusedLan(fn()=>Access::localOrigin($local));
+refusedLan(fn()=>Access::localOrigin($fresh));
 putenv('COPRO_FINANCE_ALLOW_HTTP_LAN=1');
 putenv('COPRO_FINANCE_PORT=9090');
-refusedLan(fn()=>Access::localOrigin($local));
+refusedLan(fn()=>Access::localOrigin($fresh));
 $_SERVER['HTTP_HOST']='10.0.0.2:9090';
 assertLan(Installer::dockerLan(),'Port de publication personnalisé');
 putenv('COPRO_FINANCE_PORT=8589');
+$_SERVER['HTTP_HOST']='192.168.10.20:8589';
+assertLan(Installer::dockerLan(),'Port 8589 explicite pour une installation neuve');
+putenv('COPRO_FINANCE_PORT');
+putenv('COPRO_FINANCE_PORTAL');
 Environment::containerPaths($local);
+assertLan(Access::localOrigin($local)===$portal,'Conservation du port des installations 1.5.16');
+putenv('COPRO_FINANCE_PORT=8080');
+refusedLan(fn()=>Access::localOrigin($local));
+putenv('COPRO_FINANCE_PORT');
+$_SERVER['HTTP_HOST']='192.168.10.20:8080';
+refusedLan(fn()=>Access::localOrigin($local));
 $_SERVER['HTTP_HOST']='192.168.10.21:8589';
 refusedLan(fn()=>Access::localOrigin($local));
 unset($_SERVER['HTTP_HOST']);

@@ -43,7 +43,8 @@ final class Environment {
     /** Seule l’installation validée avec le code privé fixe l’adresse. Aucun hôte DNS ni en-tête de proxy. */
     private static function automaticHttp(): ?string {
         $port=getenv('COPRO_FINANCE_PORT');
-        if ($port===false) $port='8589';
+        // La 1.5.16 utilisait 8589. Seule l’adresse déjà validée peut conserver cet ancien défaut.
+        if ($port===false) $port=str_ends_with(self::$installedPortal??'',':8589')?'8589':'8080';
         if (!preg_match('~^[1-9][0-9]{0,4}$~D',$port) || (int)$port>65535) return null;
         $suffix=$port==='80'?'':':'.$port;
         $url=self::$installedPortal??'http://'.($_SERVER['HTTP_HOST']??'127.0.0.1'.$suffix);

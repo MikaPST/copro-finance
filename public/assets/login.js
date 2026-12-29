@@ -9,25 +9,9 @@ if(loginAction==='redeem'){
 }
 const newPassword=loginAction==='login'&&location.hash==='#nouveau-mot-de-passe'
 if(loginAction==='oidcCallback'||newPassword)history.replaceState(null,'','/')
-// Appliquer le thème choisi avant le premier affichage, y compris pour WordPress.
-const themeKey='copro-finance-login-theme'
-const root=document.documentElement
-try{if(localStorage.getItem(themeKey)==='dark')root.dataset.theme='dark'}catch{}
 document.addEventListener('DOMContentLoaded',()=>{
  const redirect=document.getElementById('repair-continue')
  if(redirect){location.replace(redirect.href);return}
- const themeButton=document.querySelector('.login-theme')
- const label=()=>{
-  themeButton.title=root.dataset.theme==='dark'?'Passer au thème clair':'Passer au thème sombre'
-  themeButton.setAttribute('aria-label',themeButton.title)
- }
- label()
- themeButton.hidden=false
- themeButton.onclick=()=>{
-  root.dataset.theme=root.dataset.theme==='dark'?'light':'dark'
-  label()
-  try{localStorage.setItem(themeKey,root.dataset.theme)}catch{}
- }
  const form=document.querySelector('#login-form')
  if(form)passwordControls(form)
  const intro=document.getElementById('login-intro')

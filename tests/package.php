@@ -56,7 +56,7 @@ foreach ([...$templates,'docs/import-annuel.md','bin/annual-import.php','bin/imp
           'migrations/020.sql','migrations/mariadb/020.sql','app/Auth/CouncilDirectory.php','app/Services/ExerciseReopening.php',
           'migrations/017.sql','migrations/mariadb/017.sql','public/assets/review-draft.js','public/assets/review-list.js','app/Services/ReviewDraft.php',
           'app/Views/wordpress-repair.php','public/assets/wordpress-repair.css','public/assets/wordpress-repair.js',
-          'app/Views/login.php','public/assets/login.css','public/assets/login.js','public/assets/accounts.js','public/assets/accounts.css',
+          'app/Views/login.php','public/assets/login.css','public/assets/login.js','public/assets/accounts.js','public/assets/accounts.css','public/assets/local-profile.js','public/assets/theme.js',
           'public/assets/admin.css','public/assets/admin-page.js','public/assets/patrimoine.css',
           'public/assets/patrimoine.js','public/assets/patrimoine-forms.js',
           'public/assets/patrimoine-art.js','public/assets/patrimoine-model.js',

@@ -3,6 +3,7 @@
 <html lang="fr" <?= $brandAttrs ?><?= \CoproFinance\Installer::dockerLan()?' data-http-lan':'' ?> data-default-name="<?= $brandEscape(\CoproFinance\Branding::DEFAULTS['name']) ?>" data-default-residence="<?= $brandEscape(\CoproFinance\Branding::DEFAULTS['residence']) ?>">
 <head>
 <meta charset="utf-8">
+<script src="<?= \CoproFinance\WebAssets::url('theme.js') ?>"></script>
 <?php if ($financeUser->admin): ?>
 <meta name="copro-finance-version" content="<?= $brandEscape(require dirname(__DIR__).'/version.php') ?>">
 <?php endif; ?>
@@ -30,7 +31,12 @@
 <header>
 <button id="menu" aria-label="Menu" aria-controls="rail" aria-expanded="false"></button>
 <img class="mobile-logo" src="<?= $appLogo ?>" width="30" height="30" alt="<?= $residence ?>">
-<span id="crumb"></span><select id="year" aria-label="Exercice actif"></select><button id="sync" aria-live="polite" type="button">Connexion…</button><div id="tools"></div>
+<span id="crumb"></span><select id="year" aria-label="Exercice actif"></select><button id="sync" aria-live="polite" type="button">Connexion…</button><div id="tools">
+ <button id="theme-switch" type="button" aria-label="Changer de thème" hidden>
+  <svg aria-hidden="true" viewBox="0 0 24 24"><path class="moon" d="M19 16A9 9 0 0 1 8 4a9 9 0 1 0 11 12z"/>
+  <g class="sun"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></g></svg>
+ </button>
+</div>
 </header>
 <div class="print-brand"><img src="<?= $appLogo ?>" width="36" height="36" alt=""><?= $appName ?> · <?= $residence ?></div>
 <main id="main" tabindex="-1">

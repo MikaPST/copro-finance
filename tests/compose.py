@@ -18,7 +18,7 @@ def require(value, message):
 def check_template(root, engine, compose, run, env, cfg):
     template = ".env.mariadb.example" if engine == "mariadb" else ".env.example"
     sample = (Path(__file__).resolve().parents[1] / template).read_bytes()
-    expected = {"COPRO_FINANCE_PORT": "8589"}
+    expected = {}
     if engine == "mariadb":
         expected.update(COPRO_FINANCE_DB_NAME="copro_finance", COPRO_FINANCE_DB_USER="copro_finance")
     settings = [s for s in sample.decode().splitlines() if s and not s.startswith("#")]
@@ -97,7 +97,7 @@ def verify(archive, php, compose, output=None):
             check_template(root, engine, compose, run, env, cfg)
             default = cfg["services"]["web"]["environment"]
             require(default["COPRO_FINANCE_ALLOW_HTTP_LAN"] == "1" and default["COPRO_FINANCE_PORTAL"] == "auto"
-                    and default["COPRO_FINANCE_PORT"] == "8589", "Accès par défaut sans IP ni .env")
+                    and default["COPRO_FINANCE_PORT"] == "8080", "Accès par défaut sans IP ni .env")
             lan = dict(COPRO_FINANCE_ALLOW_HTTP_LAN="1", COPRO_FINANCE_BIND_IP="192.168.1.20",
                        COPRO_FINANCE_PORT="8589", COPRO_FINANCE_PORTAL="http://192.168.1.20:8589")
             env.update(lan)
@@ -157,7 +157,7 @@ def verify(archive, php, compose, output=None):
             require(web["environment"]["COPRO_FINANCE_DB_DRIVER"] == engine, "Sélection du moteur")
             require(web.get("read_only") and web.get("cap_drop") == ["ALL"], "Droits du serveur")
             require(len(web["ports"]) == 1 and web["ports"][0]["host_ip"] == "0.0.0.0"
-                    and str(web["ports"][0]["published"])=="8589" and web["ports"][0]["target"]==8080, "Exposition du port")
+                    and str(web["ports"][0]["published"])=="8080" and web["ports"][0]["target"]==8080, "Exposition du port")
             require(web["user"]=="0:0" and set(web["cap_add"])=={"CHOWN","DAC_OVERRIDE","FOWNER","SETGID","SETUID"}
                     and "no-new-privileges:true" in web["security_opt"], "Préparation des montages")
             mounts = {v["source"]: v for v in web["volumes"]}
@@ -181,7 +181,7 @@ def verify(archive, php, compose, output=None):
                         and db["depends_on"]["prepare"]["condition"]=="service_completed_successfully", "Isolation de la préparation")
             else:
                 require(set(services)=={"web"} and set(mounts)==directories, "SQLite avec un service et trois montages")
-            print(engine, "· image directe, archive locale, GHCR, droits, port 8589, dossiers et secrets validés")
+            print(engine, "· image directe, archive locale, GHCR, droits, port 8080, dossiers et secrets validés")
 
 
 if __name__ == "__main__":

@@ -2,7 +2,7 @@
 # Code privé · docker compose exec web copro-code
 services:
   web:
-    image: &portal "${COPRO_FINANCE_IMAGE:-ghcr.io/mikapst/copro-finance:1.5.16}"
+    image: &portal "${COPRO_FINANCE_IMAGE:-ghcr.io/mikapst/copro-finance:1.5.17}"
     restart: unless-stopped
     init: true
     # Préparation des trois montages, puis Apache et les commandes PHP sous www-data.
@@ -14,9 +14,9 @@ services:
     tmpfs:
       - /tmp:rw,noexec,nosuid,nodev,size=256m,mode=1777
     ports:
-      - "${COPRO_FINANCE_BIND_IP:-0.0.0.0}:${COPRO_FINANCE_PORT:-${ORIGINE_PORT:-8589}}:8080"
+      - "${COPRO_FINANCE_BIND_IP:-0.0.0.0}:${COPRO_FINANCE_PORT:-${ORIGINE_PORT:-8080}}:8080"
     environment:
-      COPRO_FINANCE_PORT: "${COPRO_FINANCE_PORT:-${ORIGINE_PORT:-8589}}"
+      COPRO_FINANCE_PORT: "${COPRO_FINANCE_PORT:-${ORIGINE_PORT:-8080}}"
       COPRO_FINANCE_PORTAL: "${COPRO_FINANCE_PORTAL:-${ORIGINE_PORTAL:-auto}}"
       COPRO_FINANCE_ALLOW_HTTP_LAN: "${COPRO_FINANCE_ALLOW_HTTP_LAN:-1}"
       COPRO_FINANCE_PROXY_CIDR: "${COPRO_FINANCE_PROXY_CIDR:-${ORIGINE_PROXY_CIDR:-127.0.0.1/32}}"

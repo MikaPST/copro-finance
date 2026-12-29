@@ -283,6 +283,61 @@ final class LocalAccounts {
         });
     }
 
+    public function profile(array $user): array {
+        $actor=self::identity($user);
+        return ['name'=>$user['name'],'email'=>$user['email'],'rev'=>$user['rev'],'role'=>$actor->roleLabel,
+            'confirmEmail'=>Smtp::settings($this->s)['enabled']]+$this->links()->nameParts($actor->id,$user['name']);
+    }
+
+    /** Routes personnelles. Ne jamais accepter de cible, de rôle, d’état ou de données de l’annuaire. */
+    public function editProfile(array $user,string $action,#[\SensitiveParameter] array $input): array {
+        $actor=self::identity($user);
+        $id=$actor->id;
+        $rev=$user['rev'];
+        $fields=match($action) {
+            'localProfileName'=>['rev','firstName','lastName'],
+            'localProfileEmail'=>['rev','email','repeated','current'],
+            'localProfileConfirm'=>['rev','email','oldCode','newCode'],
+            default=>throw new Problem(403,'Action indisponible.'),
+        };
+        ensure(!array_diff(array_keys($input),$fields),'Champ inattendu.');
+        $s=$this->s;
+        if ($action==='localProfileName') {
+            [$name,,,$first]=self::details($input+['email'=>$user['email'],'role'=>$user['role']]);
+            ensure($first!==null,'Indiquez le prénom et le nom.');
+            $s->tx(function() use ($s,$actor,$id,$rev,$name,$first) {
+                ensure($s->run('UPDATE accounts.users SET name=?,rev=rev+1 WHERE id=? AND rev=? AND enabled=1',
+                    [$name,$id,$rev])->rowCount()===1,'Compte modifié. Rouvrez votre profil.',409);
+                $s->run('UPDATE accounts.sessions SET rev=rev+1 WHERE account=? AND rev=?',[$id,$rev]);
+                $this->links()->remember($id,$name,$first);
+                $s->audit('',$actor,'modification du nom du compte local',(string)$id,$rev+1);
+            });
+            return [];
+        }
+        [,$email]=self::details(['email'=>$input['email']??null,'role'=>$user['role'],'name'=>$user['name']]);
+        ensure($email!==$user['email'],'Indiquez une nouvelle adresse e-mail.');
+        if ($action==='localProfileEmail') {
+            ensure($email===strtolower(trim(plain($input['repeated']??null,254))),'Les adresses ne correspondent pas.');
+            $verified=$this->authenticate($user['email'],$input['current']??null);
+            ensure($verified['id']===$id && $verified['rev']===$rev,'Compte modifié. Reconnectez-vous.',409);
+            if (Smtp::settings($s)['enabled']) {
+                $s->tx(fn()=>$this->limit([hash('sha256','address:'.$id)=>3,hash('sha256','address-to:'.$email)=>3]));
+                $this->links()->sendAddressCodes($s,$this->cfg,$user,$email);
+                return ['pending'=>true];
+            }
+        } else {
+            $this->links()->confirmAddress($user,$email,$input);
+        }
+        $s->tx(function() use ($s,$actor,$id,$rev,$email) {
+            ensure(!$s->one('SELECT 1 FROM accounts.users WHERE email=?',[$email]),'Cette adresse est indisponible.',409);
+            ensure($s->run('UPDATE accounts.users SET email=?,rev=rev+1 WHERE id=? AND rev=? AND enabled=1',
+                [$email,$id,$rev])->rowCount()===1,'Compte modifié. Rouvrez votre profil.',409);
+            $this->invalidate($id);
+            $s->audit('',$actor,'modification de l’adresse de connexion locale',(string)$id,$rev+1);
+        });
+        return [];
+    }
+
     public function manage(Identity $actor,string $action,#[\SensitiveParameter] array $input): array {
         $actor->administrator();
         ensure($actor->local,'Comptes locaux indisponibles',403);

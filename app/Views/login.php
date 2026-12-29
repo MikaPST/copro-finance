@@ -27,6 +27,7 @@ if (!$change && !$redeem) $passwordFields=$forgot?[]:['password'=>['Mot de passe
 <html lang="fr" <?= $brandAttrs ?> data-theme="light">
 <head>
 <meta charset="utf-8">
+<script src="<?= \CoproFinance\WebAssets::url('theme.js') ?>"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title><?= $title ?> · <?= $appName ?></title>
 <?= \CoproFinance\WebAssets::favicon() ?>

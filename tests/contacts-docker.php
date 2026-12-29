@@ -9,7 +9,7 @@ $driver=getenv('TEST_COPRO_CONTACTS');
 if (PHP_SAPI!=='cli' || getenv('COPRO_FINANCE_DOCKER')!=='1' || !in_array($driver,['sqlite','mariadb'],true)) exit(1);
 require 'app/bootstrap.php';
 $cfg=configuration();
-ensure($cfg['portal']==='http://127.0.0.1:8589' && $cfg['auth_mode']==='local'
+ensure($cfg['portal']==='http://127.0.0.1:8080' && $cfg['auth_mode']==='local'
     && $cfg['database']['driver']===$driver && $cfg['storage']===realpath(Environment::get('STORAGE')),
     'Installation de test Docker attendue.');
 $s=new Store($cfg['storage'],database:$cfg['database']);
@@ -21,6 +21,14 @@ ensure(count($users)===1 && $users[0]['name']==='Recette fictive' && $users[0]['
 $directory=$accounts->manage(LocalAccounts::identity($accounts->user($users[0]['id'])),'localUsers',[]);
 ensure($directory['users'][0]['firstName']==='Recette' && $directory['users'][0]['lastName']==='fictive'
     && $directory['canInvite']===false,'Prénom, nom ou mode de remise incorrect après installation.');
+$account=$accounts->user($users[0]['id']);
+foreach (['Recette locale','Recette'] as $name) {
+    $accounts->editProfile($account,'localProfileName',['rev'=>$account['rev'],'firstName'=>$name,'lastName'=>'fictive']);
+    $account=$accounts->user($account['id']);
+    $profile=$accounts->profile($account);
+    ensure($profile['firstName']===$name && $profile['lastName']==='fictive' && $profile['role']==='Administrateur'
+        && $profile['email']==='admin@example.test','Identité du premier compte local.');
+}
 ensure($s->hasTable('portal_contacts') && $s->one("SELECT 1 FROM schema_migrations WHERE version='021.sql'")
     && !$s->one('SELECT 1 FROM portal_contacts LIMIT 1'),'Migration 021 attendue sur un carnet vierge.');
 $admin=LocalAccounts::identity($accounts->user($users[0]['id']));

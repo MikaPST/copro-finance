@@ -89,7 +89,7 @@ if(typeof window!=='undefined'){
 }
 export function accountLinks(data){
  const codex=data.user?.mcpDelegated&&data.user.edit&&!data.user.admin?button('mcpPersonal','Mon accès IA','review','mcp-account'):''
- return codex+(data.authMode==='local'?`<a href="/?action=password">${icon('lock')} Mot de passe</a>`:'')+`
+ return codex+`
  <form method="post" action="/?action=logout" class="local-signout">
  <input type="hidden" name="nonce" value="${esc(data.logoutNonce)}"><button type="submit">${icon('logout')} Se déconnecter</button></form>`
 }

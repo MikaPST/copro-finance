@@ -96,6 +96,31 @@ final class LocalAuth {
         self::cookie($token);
     }
 
+    /** La session détermine le compte, y compris pour un administrateur. */
+    public function profile(Identity $actor,string $action,#[\SensitiveParameter] array $input,string $year): array {
+        $user=$this->session(false);
+        ensure($actor->local && $user && $user['id']===$actor->id && !$user['temporary_until'],'Session expirée.',401);
+        if ($action==='localProfile') return $this->accounts->profile($user);
+        ensure(($input['rev']??null)===$user['rev'],'Votre compte a changé. Rouvrez votre profil.',409);
+        try {
+            if ($action==='localProfilePassword') {
+                ensure(!array_diff(array_keys($input),['rev','current','password','repeated']),'Champ inattendu.');
+                $this->accounts->password($user,$input);
+            } else {
+                $result=$this->accounts->editProfile($user,$action,$input);
+                if ($result) return $result;
+            }
+        } catch (Problem $failure) {
+            if ($failure->getCode()===401) throw new Problem(403,'Vérifiez votre mot de passe actuel.');
+            throw $failure;
+        }
+        // Après un changement d’identifiant ou de mot de passe, renouveler la seule session courante.
+        if ($action!=='localProfileName') $this->start(['id'=>$user['id'],'rev'=>$user['rev']+1]);
+        $fresh=$this->session(false);
+        ensure($fresh!==null && $fresh['id']===$actor->id,'Session expirée.',401);
+        return $this->accounts->profile($fresh)+Access::links($actor)+['nonce'=>Access::nonce($actor,'finance-'.$year)];
+    }
+
     public function current(array $cfg,string $action): Identity {
         $origin=Access::localOrigin($cfg);
         $method=$_SERVER['REQUEST_METHOD'];

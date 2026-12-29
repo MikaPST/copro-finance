@@ -6,7 +6,9 @@ Pour un **portail existant**, conservez les fichiers, les variables et les volum
 
 ## Dossier hôte privé
 
-Les commandes du README publient le port interne 8080 sur le port **8080** de l’hôte. Sans `COPRO_FINANCE_PORT`, les modèles Compose de la 1.5.16 utilisent 8589. Un proxy peut terminer HTTPS.
+L’image et les modèles Compose utilisent **8080** par défaut. Avec `docker run`, publiez ce port avec `-p 8080:8080`. Pour choisir 8589 sur l’hôte, utilisez `-p 8589:8080 -e COPRO_FINANCE_PORT=8589`. Avec Compose, la seule ligne `COPRO_FINANCE_PORT=8589` dans `.env` suffit. Un proxy peut terminer HTTPS.
+
+**Déjà installé sur 8589 ?** Conservez le port publié, les montages et le fichier Compose existants. L’image reconnaît l’adresse enregistrée par la 1.5.16, même sans variable de port. Si vous remplacez le modèle Compose, précisez `COPRO_FINANCE_PORT=8589` dans `.env` avant de relancer.
 
 Pour une première installation, choisissez un dossier vide dédié au portail. Les commandes du README acceptent `COPRO_FINANCE_DATA_DIR` pour choisir le stockage sur l’hôte.
 
@@ -47,7 +49,7 @@ curl -fsSLo compose.yaml https://github.com/MikaPST/copro-finance/releases/lates
 
 ## Terminer l’installation
 
-Choisissez l’adresse que les membres utiliseront avant de valider l’assistant. Pour conserver le port 8080 à chaque démarrage, ajoutez `COPRO_FINANCE_PORT=8080` aux [réglages facultatifs](../README.md#variables-docker) dans `.env` à côté de `compose.yaml`.
+Choisissez l’adresse que les membres utiliseront avant de valider l’assistant. Pour modifier les valeurs par défaut, consultez les [réglages facultatifs](../README.md#variables-docker).
 
 | Depuis quel poste ? | Adresse dans le navigateur |
 |---|---|
@@ -58,7 +60,7 @@ Choisissez l’adresse que les membres utiliseront avant de valider l’assistan
 Depuis le dossier du projet, exécutez les deux commandes suivantes.
 
 ```sh
-COPRO_FINANCE_PORT=8080 docker compose up -d --wait &&
+docker compose up -d --wait &&
 docker compose exec web copro-code
 ```
 
@@ -71,16 +73,16 @@ Avec les fichiers du dépôt, SQLite est le choix par défaut. Pour MariaDB, cho
 
 ## Utiliser une image déjà construite
 
-L’[image publique Linux amd64](https://github.com/MikaPST/copro-finance/pkgs/container/copro-finance) est téléchargée automatiquement. La livraison fixe `1.5.16`. Le tag `1.5` suit les correctifs de cette série et `latest` suit les versions stables lors du téléchargement. Pour un serveur en exploitation, préférez une version précise.
+L’[image publique Linux amd64](https://github.com/MikaPST/copro-finance/pkgs/container/copro-finance) est téléchargée automatiquement. La livraison fixe `1.5.17`. Le tag `1.5` suit les correctifs de cette série et `latest` suit les versions stables lors du téléchargement. Pour un serveur en exploitation, préférez une version précise.
 
-Sur une machine isolée, récupérez l’image `Copro-Finance-Image-Linux-amd64-1.5.16.tar.gz`, le modèle choisi et leurs fichiers `.sha256` depuis la [livraison](https://github.com/MikaPST/copro-finance/releases/tag/v1.5.16). Vérifiez leurs empreintes avant de renommer le modèle. MariaDB nécessite également la présence de l’image `mariadb:11.4`.
+Sur une machine isolée, récupérez l’image `Copro-Finance-Image-Linux-amd64-1.5.17.tar.gz`, le modèle choisi et leurs fichiers `.sha256` depuis la [livraison](https://github.com/MikaPST/copro-finance/releases/tag/v1.5.17). Vérifiez leurs empreintes avant de renommer le modèle. MariaDB nécessite également la présence de l’image `mariadb:11.4`.
 
 ```sh
-sha256sum --check Copro-Finance-Image-Linux-amd64-1.5.16.tar.gz.sha256 &&
-docker image load -i Copro-Finance-Image-Linux-amd64-1.5.16.tar.gz
+sha256sum --check Copro-Finance-Image-Linux-amd64-1.5.17.tar.gz.sha256 &&
+docker image load -i Copro-Finance-Image-Linux-amd64-1.5.17.tar.gz
 ```
 
-Enregistrez le modèle sous `compose.yaml` et indiquez `COPRO_FINANCE_IMAGE=copro-finance:1.5.16` dans `.env`. Reprenez [le démarrage](#terminer-linstallation) en ajoutant `--pull never` à la commande `up`.
+Enregistrez le modèle sous `compose.yaml` et indiquez `COPRO_FINANCE_IMAGE=copro-finance:1.5.17` dans `.env`. Reprenez [le démarrage](#terminer-linstallation) en ajoutant `--pull never` à la commande `up`.
 
 ## Mise à jour de l’image
 
@@ -89,7 +91,7 @@ Enregistrez le modèle sous `compose.yaml` et indiquez `COPRO_FINANCE_IMAGE=copr
 **Installation en 1.5.5 ou antérieure** · Conservez les fichiers Compose, les montages de secrets, le dossier `var/` et le même projet. Les secrets fournis par l’ancien modèle ont priorité. Si vous lanciez deux fichiers avec `-f compose.yaml -f compose.mariadb.yaml`, gardez ces options pour chaque commande. N’exécutez plus la préparation initiale.
 
 1. Planifiez une période sans écriture et sauvegardez [les volumes, les secrets et la configuration](#conservation-et-maintenance).
-2. Dans le fichier `.env` existant, ajoutez ou modifiez uniquement `COPRO_FINANCE_IMAGE=ghcr.io/mikapst/copro-finance:1.5.16`. Conservez les comptes, le nom de la base, le port, le domaine et les adresses du proxy. Vérifiez le projet avec `docker compose config --quiet`.
+2. Dans le fichier `.env` existant, ajoutez ou modifiez uniquement `COPRO_FINANCE_IMAGE=ghcr.io/mikapst/copro-finance:1.5.17`. Conservez les comptes, le nom de la base, le port, le domaine et les adresses du proxy. Vérifiez le projet avec `docker compose config --quiet`.
 3. Mettez à jour le service web et contrôlez l’intégrité.
 
 ```sh
@@ -107,7 +109,15 @@ Avec `docker run`, recréez le conteneur web depuis la nouvelle image en conserv
 
 ### Changer l’adresse d’un portail existant
 
-Sauvegardez le projet avant toute modification. Utilisez la même adresse dans `COPRO_FINANCE_PORTAL` et dans le champ `portal` de la configuration privée (`config/local.php` dans le dossier privé des nouvelles installations, `local.php` à la racine des anciennes). Pour activer HTTP sur le réseau local avec un modèle antérieur à la 1.5.12, reportez aussi la ligne de publication du port et l’option `COPRO_FINANCE_ALLOW_HTTP_LAN` du nouveau modèle dans le service `web`. Gardez les volumes et les secrets, puis lancez `docker compose up -d --wait` et reconnectez-vous.
+**Passer d’une installation HTTP locale à un domaine HTTPS** ne nécessite aucune réinstallation. Gardez vos comptes locaux et les mêmes volumes.
+
+1. Préparez le domaine, le certificat et le [proxy HTTPS](#ouvrir-le-portail-en-https). Réservez l’accès au port HTTP au proxy avant d’ouvrir le domaine à Internet.
+2. Arrêtez le service web et sauvegardez le dossier privé complet, les variables et, le cas échéant, la base MariaDB. Conservez une copie privée de la configuration précédente.
+3. Dans `config/local.php` du dossier de données (`local.php` à la racine des anciens volumes), modifiez uniquement la valeur de `'portal'`, par exemple `'portal' => 'https://finance.example.org'`. Utilisez un nom de domaine sans chemin ni barre finale. Préservez les droits du fichier.
+4. Réglez `COPRO_FINANCE_PORTAL` sur la même adresse, `COPRO_FINANCE_ALLOW_HTTP_LAN=0` et `COPRO_FINANCE_PROXY_CIDR` sur l’adresse du proxy vue par Apache. Avec Compose, modifiez `.env`, puis lancez `docker compose up -d --wait`. Avec `docker run`, recréez le conteneur avec les mêmes montages et ajoutez ces trois variables via `-e`. Sur le même hôte, un proxy hors conteneur peut joindre `-p 127.0.0.1:8080:8080`. Adaptez le premier port à votre installation.
+5. Reconnectez-vous sur le domaine HTTPS avec votre compte existant. Vérifiez les données, puis actualisez les favoris et les intégrations qui utilisent l’ancienne adresse. En cas d’échec, fermez d’abord l’accès public et rétablissez ensemble l’ancienne configuration et les anciennes variables.
+
+Pour activer HTTP sur le réseau privé avec un modèle antérieur à la 1.5.12, reportez aussi la ligne de publication du port et l’option `COPRO_FINANCE_ALLOW_HTTP_LAN` du nouveau modèle dans le service `web`.
 
 ## Ouvrir le portail en HTTP sur le réseau local
 
@@ -123,7 +133,6 @@ Sur un réseau privé ou sur Internet, utilisez un domaine et un proxy inverse. 
 
 ```dotenv
 COPRO_FINANCE_BIND_IP=127.0.0.1
-COPRO_FINANCE_PORT=8080
 COPRO_FINANCE_ALLOW_HTTP_LAN=0
 COPRO_FINANCE_PORTAL=https://finance.example.org
 COPRO_FINANCE_PROXY_CIDR=192.0.2.10/32

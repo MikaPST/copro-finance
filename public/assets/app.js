@@ -9,6 +9,7 @@ import {initPortfolio} from './portfolio.js'
 import {initReview} from './review.js'
 import {initExchanges} from './exchanges.js'
 import {contactsPage,mountContacts} from './contacts.js'
+import {localProfile,profileButton} from './local-profile.js'
 import {discoverUpdates} from './admin-page.js'
 const sections={'':['home'],'Finances':['year','budget','expense','question','compare'],'Conseil syndical':['review','syndic','meeting','action','assembly'],'Patrimoine':['contract','work','saving'],'Ressources':['document','contacts','history','admin']}
 const labels={home:'Vue d’ensemble',year:'Exercices',budget:'Budgets',expense:'Dépenses',question:'Analyses',compare:'Comparatifs',review:'Revue des comptes',syndic:'Échanges syndic',meeting:'Mode réunion',action:'Actions',assembly:'Préparation AG',contract:'Contrats',work:'Travaux',saving:'Économies',document:'Documents',history:'Historique',admin:'Administration'}
@@ -16,29 +17,6 @@ labels.contacts='Contacts'
 const screens={home:dashboard,year:exercises,contacts:contactsPage}
 const handlers={}
 const permitted=k=>enabled(k)&&(['admin','history'].includes(k)?S.data.user.admin:['meeting','action','contract','syndic'].includes(k)?S.data.user.edit:true)
-const preferences=[
- ['theme','Thème',[['auto','Système'],['light','Clair'],['dark','Sombre']]],
- ['density','Densité',[['auto','Confortable'],['compact','Compacte']]]
-]
-for(const [name,,options] of preferences){
- const current=localStorage.getItem(preferenceKey(localStorage,name))
- document.documentElement.dataset[name]=options.some(([value])=>value===current)?current:options[0][0]
-}
-function appearance(){
- const groups=preferences.map(([name,label,options])=>`<fieldset>
- <legend>${label}</legend>
- <div class="appearance-options">${options.map(([value,text])=>`<label>
-  <input type="radio" name="${name}" value="${value}" ${value===document.documentElement.dataset[name]?'checked':''}>
-  <span>${text}</span>
- </label>`).join('')}</div>
- </fieldset>`).join('')
- modal('Apparence',`<div class="appearance-settings">${groups}</div>`,values=>{
-  for(const [name] of preferences){
-   localStorage.setItem(preferenceKey(localStorage,name),values[name])
-   document.documentElement.dataset[name]=values[name]
-  }
- })
-}
 $('#menu').innerHTML=icon('menu')
 $('#menu').onclick=()=>{
  const mobile=matchMedia('(max-width: 860px)').matches
@@ -59,12 +37,14 @@ function render(){
   const list=items.filter(k=>permitted(k)&&(view||['year','admin','contacts'].includes(k)))
   return list.length?`${group?`<small>${group}</small>`:''}${list.map(k=>`<a href="#${k}" title="${labels[k]}" ${k===S.page?'aria-current="page"':''}>${icon(k)}<span>${labels[k]}</span></a>`).join('')}`:''
  }).join('')
- $('#account').innerHTML=`<b>${esc(user.name||'Compte n° '+user.id)}</b><small>${esc(user.role)}</small>${accountLinks(S.data)}`
+ const who=S.data.authMode==='local'?profileButton(user):`<b>${esc(user.name||'Compte n° '+user.id)}</b><small>${esc(user.role)}</small>`
+ $('#account').innerHTML=who+accountLinks(S.data)
  $('#year').innerHTML=choices(years.map(e=>e.id),S.id)||'<option>Aucun exercice</option>'
  $('#year').disabled=!years.length
  $('#menu').setAttribute('aria-expanded',String(matchMedia('(max-width:860px)').matches?document.body.classList.contains('open'):!document.body.classList.contains('fold')))
  $('#crumb').textContent=document.documentElement.dataset.appName+'   /   '+labels[S.page]
- $('#tools').innerHTML=`${user.edit&&enabled('notifications')?`<button data-act="notifications" aria-label="Notifications">${icon('bell')}</button>`:''}<button data-act="settings" aria-label="Apparence">${icon('theme')}</button>`
+ $('#tools [data-act=notifications]')?.remove()
+ if(user.edit&&enabled('notifications'))$('#tools').insertAdjacentHTML('afterbegin',`<button data-act="notifications" aria-label="Notifications">${icon('bell')}</button>`)
  const e=S.page==='contacts'?null:view?.exercise
  const today=new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Paris',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date())
  const inProgress=e?.start&&e.start<=today&&today<=e.end
@@ -119,8 +99,8 @@ function changeYear(id){
  return load(id)
 }
 Object.assign(handlers,{
+ localProfile,
  close:()=>$('#dialog').close(),
- settings:appearance,
  year:async id=>{
   await changeYear(id)
   if(S.page==='year'){
@@ -139,7 +119,7 @@ document.addEventListener('click',async e=>{
  if(!el)return
  const [action,...args]=el.dataset.act.split(':')
  try{
-  if(S.locked&&!['resolve','discard','close','settings'].includes(action))throw Error('Enregistrement en attente. Résolvez les conflits ou attendez la reconnexion.')
+  if(S.locked&&!['resolve','discard','close'].includes(action))throw Error('Enregistrement en attente. Résolvez les conflits ou attendez la reconnexion.')
   if(handlers[action])await handlers[action](...args)
  }
  catch(err){notify(err.message)}

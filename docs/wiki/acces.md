@@ -6,6 +6,18 @@ Si vous voyez **Continuer avec WordPress**, connectez-vous sur le site relié. P
 
 **Mot de passe oublié ?** Si ce lien est proposé, indiquez votre adresse sur la page de connexion. Pour un compte actif déjà activé, vous recevrez un lien personnel valable 30 minutes. À défaut, contactez votre administrateur. Vous pouvez ignorer un message que vous n’avez pas demandé.
 
+## Mon profil
+
+Avec un compte local, ouvrez **Mon profil** en bas du menu, ou en haut de l’espace syndic. Sur téléphone, ouvrez d’abord le menu. Le premier administrateur dispose des mêmes options. Avec WordPress, modifiez vos informations sur le site WordPress.
+
+- **Prénom et nom** permet de corriger votre identité sans modifier les anciennes entrées de l’historique. Si le compte avait un nom unique, saisissez les deux champs lors de la première modification.
+- **Adresse de connexion** demande la nouvelle adresse deux fois et votre mot de passe actuel. Si le SMTP est activé, ouvrez les deux boîtes de réception et saisissez les deux codes dans la même session sous dix minutes. L’ancienne adresse reste valable jusqu’à la confirmation. Si vous avez perdu l’accès à une boîte, contactez un autre administrateur.
+- **Mot de passe** permet de choisir un nouveau mot de passe de 15 à 128 caractères en indiquant l’actuel. Le premier accès par mot de passe provisoire exige toujours son remplacement.
+
+Un changement d’adresse ou de mot de passe déconnecte les autres appareils et révoque les accès MCP et délégations associés. Le profil de droits reste réservé à l’administration. La fiche du carnet et ses choix de partage restent indépendants.
+
+Dans **Administration → Résidence → Gérer les utilisateurs**, filtrez les comptes par état, puis recherchez un nom ou une adresse. **En attente** regroupe les comptes qui doivent encore choisir un mot de passe. Utilisez **Mon profil** sur votre ligne ou **Modifier** sur celle d’un autre compte.
+
 ## Que voit chaque personne ?
 
 | Profil | Espace accessible | Décisions réservées |

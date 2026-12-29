@@ -15,7 +15,8 @@ final class Api {
         ensure((Access::mode($this->cfg)==='local')===$u->local,'Mode de connexion incohérent',403);
         ensure((Access::mode($this->cfg)==='wordpress_oidc')===$u->oidc,'Mode de connexion incohérent',403);
         $syndicAction=in_array($action,['syndicInbox','syndicReply','syndicPdf'],true);
-        ensure(in_array($action,['sessionActivity','contacts','updatesDiscover'],true) || $syndicAction===$u->syndic,'Accès refusé',403);
+        $profile=in_array($action,['localProfile','localProfileName','localProfileEmail','localProfileConfirm','localProfilePassword'],true);
+        ensure($profile || in_array($action,['sessionActivity','contacts','updatesDiscover'],true) || $syndicAction===$u->syndic,'Accès refusé',403);
         $transferUpload=in_array($action,['transferPreview','transferImport'],true);
         if (in_array($action,['branding','brandingSave'],true)) $u->administrator();
         $smtpWrite=in_array($action,['smtpSave','smtpTest'],true);
@@ -25,6 +26,10 @@ final class Api {
         }
         $post=$transferUpload || $smtpWrite || in_array($action,['sessionActivity','contactSave','save','create','transition','deleteExercise','record','upload','preview','import','undo','restore','export','preferences','seen','metadata','syndicReply','syndicManage','transferExport'],true);
         $manageLocal=in_array($action,['localUsers','localUserCreate','localUserUpdate','localUserReset','localUserInvite'],true);
+        if ($profile) {
+            ensure($u->local && $this->accounts!==null,'Compte local requis.',403);
+            $post=$action!=='localProfile';
+        }
         $updates=in_array($action,['updates','updatesDiscover','updatesCheck','updatesMode','updatesMail','updatesInstall','updatesStep','updatesCancel'],true);
         if ($updates) {
             if ($action!=='updatesDiscover') $u->administrator();
@@ -87,6 +92,7 @@ final class Api {
                 $p=self::payload($raw,$payloadLimit);
             }
         }
+        if ($profile) return (new LocalAuth($s,$this->accounts))->profile($u,$action,$p,$year);
         if ($action==='smtpTest') return Smtp::test($portal,$p,$this->cfg);
         if (in_array($action,['contacts','contactSave'],true)) {
             $contacts=new Contacts($portal,$u->oidc?new OidcClient($this->cfg['oidc'],$this->cfg['portal']):null,

@@ -38,6 +38,7 @@ $secret = static function(string $name, string $label, string $autocomplete = 'o
 <html lang="fr" data-theme="light" data-app-name="<?= $appName ?>">
 <head>
 <meta charset="utf-8">
+<script src="<?= \CoproFinance\WebAssets::url('theme.js') ?>"></script>
 <meta name="color-scheme" content="light dark">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Installation · <?= $appName ?></title>

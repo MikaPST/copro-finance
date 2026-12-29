@@ -16,7 +16,7 @@ Les administrateurs peuvent consulter, corriger et supprimer toutes les fiches. 
 
 Selon l’installation, connectez-vous sur WordPress ou directement sur le portail. Pour un compte local, cliquez sur **Activer mon compte** dans votre invitation ou utilisez le mot de passe provisoire remis en privé. Choisissez un mot de passe personnel de 15 à 128 caractères. Pour le changer ensuite, cliquez sur **Mot de passe** dans votre espace. En cas d’oubli, utilisez **Mot de passe oublié ?** si le portail propose l’envoi d’e-mails, ou contactez un administrateur.
 
-Le menu supérieur propose exercice, état de sauvegarde, rappels selon droits et apparence. Les thèmes clair, sombre ou automatique et la densité sont locaux au navigateur. La sélection de l’exercice reste dans l’URL et dans l’onglet. Se déconnecter sur un poste partagé. Une vue sans exercice signifie qu’aucun dossier n’est encore accessible à ce compte.
+Le menu supérieur propose l’exercice, l’état de sauvegarde, les rappels selon les droits et un bouton lune ou soleil. Le thème suit le navigateur jusqu’à votre premier choix. Celui-ci reste enregistré dans ce navigateur pour le site, même après déconnexion. Sur un poste partagé, déconnectez-vous après utilisation. La sélection de l’exercice reste dans l’URL et dans l’onglet. Une vue sans exercice signifie qu’aucun dossier n’est encore accessible à ce compte.
 
 ## Télécharger un bilan d’exercice
 

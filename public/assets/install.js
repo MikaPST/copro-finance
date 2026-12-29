@@ -1,4 +1,3 @@
-import {preferenceKey} from './preferences.js'
 const $=selector=>document.querySelector(selector)
 const form=$('#install-form')
 const fields=$('#install-fields')
@@ -43,22 +42,6 @@ for(const button of [...copyButtons,$('#oidc-copy')])button.onclick=async()=>{
  }
 }
 let page=0,visited=0,busy=false
-
-// Le choix reste propre à cet onglet de l’assistant, indépendamment du portail.
-const themeKey=()=>preferenceKey(sessionStorage,'install-theme')
-const themeButtons=document.querySelectorAll('.install-theme')
-function theme(dark){
- document.documentElement.dataset.theme=dark?'dark':'light'
- for(const button of themeButtons){
-  button.title=dark?'Passer au thème clair':'Passer au thème sombre'
-  button.setAttribute('aria-label',button.title)
- }
-}
-try{theme(sessionStorage.getItem(themeKey())==='dark')}catch{theme(false)}
-for(const button of themeButtons)button.onclick=()=>{
- theme(document.documentElement.dataset.theme!=='dark')
- try{sessionStorage.setItem(themeKey(),document.documentElement.dataset.theme)}catch{}
-}
 
 function toggleSecret(button,show){
  const field=document.getElementById(button.getAttribute('aria-controls'))
@@ -413,7 +396,6 @@ function complete(){
  form.reset()
  form.hidden=true
  $('#install-step').hidden=true
- try{sessionStorage.removeItem(themeKey())}catch{}
  fields.disabled=true
  for(const button of steps){
   button.disabled=true

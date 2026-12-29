@@ -24,6 +24,9 @@ final class LocalLinks {
                 account INTEGER PRIMARY KEY, rev INTEGER NOT NULL, purpose TEXT NOT NULL,
                 digest TEXT UNIQUE, expires INTEGER NOT NULL, failed INTEGER NOT NULL DEFAULT 0
             );
+            CREATE TABLE IF NOT EXISTS address_changes(
+                account INTEGER PRIMARY KEY, digest TEXT NOT NULL, expires INTEGER NOT NULL, remaining INTEGER NOT NULL
+            );
             SQL);
     }
 
@@ -38,23 +41,76 @@ final class LocalLinks {
         $this->query('INSERT OR REPLACE INTO names VALUES(?,?,?)',[$id,hash('sha256',$name),strlen($first)]);
     }
 
+    public function nameParts(int $id,string $name): array {
+        $part=$this->query('SELECT label,boundary FROM names WHERE account=?',[$id])->fetch();
+        return self::split($name,$part?:null);
+    }
+
+    private static function split(string $name,?array $part): array {
+        if (!$part || $part['label']!==hash('sha256',$name)) return ['firstName'=>'','lastName'=>''];
+        return ['firstName'=>substr($name,0,$part['boundary']),'lastName'=>substr($name,$part['boundary']+1)];
+    }
+
     public function describe(array &$users): void {
         $names=$this->query('SELECT * FROM names')->fetchAll(PDO::FETCH_UNIQUE);
         $links=$this->query("SELECT account,rev,expires,failed FROM links WHERE purpose='activation'")->fetchAll(PDO::FETCH_UNIQUE);
         foreach ($users as &$user) {
             $id=$user['id'];
-            $part=$names[$id]??null;
-            $user['firstName']=$user['lastName']=$user['invitation']='';
-            if ($part && $part['label']===hash('sha256',$user['name'])) {
-                $user['firstName']=substr($user['name'],0,$part['boundary']);
-                $user['lastName']=substr($user['name'],$part['boundary']+1);
-            }
+            $user+=self::split($user['name'],$names[$id]??null);
+            $user['invitation']='';
             if ($user['mustChange'] && isset($links[$id])) {
                 $link=$links[$id];
                 $user['invitation']=$link['expires']<=time() || $link['rev']!==$user['rev']
                     ?'expired':($link['failed']?'failed':'pending');
             }
         }
+    }
+
+    /** Lier la demande aux deux boîtes, à la session et à la révision, sans conserver les codes. */
+    private static function addressProof(array $user,string $email,#[\SensitiveParameter] array $codes): string {
+        return LocalAuth::nonce(encode(['address',$user['id'],$user['rev'],$email,$codes]));
+    }
+
+    public function sendAddressCodes(Store $s,array $cfg,array $user,string $email): void {
+        $this->query('DELETE FROM address_changes WHERE account=? OR expires<=?',[$user['id'],time()]);
+        $codes=[];
+        try {
+            $configure=null;
+            ensure(Smtp::configure($s,false,static function(callable $setup) use (&$configure) {$configure=$setup;}),'SMTP indisponible.');
+            Smtp::loadMailer($cfg);
+            foreach ([$user['email'],$email] as $i=>$to) {
+                $codes[]=(string)random_int(10000000,99999999);
+                $mailer=new \PHPMailer\PHPMailer\PHPMailer(true);
+                $configure($mailer);
+                $mailer->Timeout=8;
+                $mailer->addAddress($to);
+                Smtp::message($mailer,MailTemplate::render(
+                    topic:'Changement d’adresse de connexion',section:Branding::current()['residence'],
+                    title:$i?'Confirmez votre nouvelle adresse':'Confirmez votre adresse actuelle',
+                    copy:'Dans Mon profil, saisissez ce code dans le champ de votre '.($i?'nouvelle adresse.':'adresse actuelle.'),
+                    context:$codes[$i],note:'Ce code personnel est valable 10 minutes. Ne le communiquez à personne.',
+                    hint:'Si vous n’avez pas demandé ce changement, ignorez ce message et prévenez votre administrateur.',
+                    illustration:'password'));
+                ensure($mailer->send(),'Envoi refusé.');
+            }
+        } catch (\Throwable) {
+            throw new Problem(503,'Envoi des codes impossible. Votre adresse reste inchangée.');
+        }
+        $this->query('INSERT OR REPLACE INTO address_changes VALUES(?,?,?,5)',
+            [$user['id'],self::addressProof($user,$email,$codes),time()+600]);
+    }
+
+    public function confirmAddress(array $user,string $email,#[\SensitiveParameter] array $input): void {
+        $codes=[$input['oldCode']??null,$input['newCode']??null];
+        foreach ($codes as $code) ensure(is_string($code) && preg_match('/^[0-9]{8}$/D',$code),'Chaque code doit contenir 8 chiffres.');
+        $proof=self::addressProof($user,$email,$codes);
+        $id=$user['id'];
+        $now=time();
+        // Une seule requête peut consommer la paire. Les échecs restent comptés hors transaction du portail.
+        if ($this->query('DELETE FROM address_changes WHERE account=? AND digest=? AND expires>? AND remaining>0',
+            [$id,$proof,$now])->rowCount()===1) return;
+        $this->query('UPDATE address_changes SET remaining=remaining-1 WHERE account=? AND remaining>0',[$id]);
+        throw new Problem(403,'Codes incorrects, expirés ou déjà utilisés. Après 5 essais, demandez de nouveaux codes.');
     }
 
     public function issue(array $user,bool $activation): string {

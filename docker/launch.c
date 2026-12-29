@@ -43,7 +43,9 @@ static void prepare(void) {
     int base = open(DATA, flags);
     if (base < 0) fail("Montage indisponible.");
     int count = entries(base, 1);
-    if (count != 0 && count != 3) fail("Dossiers incomplets. Vérifiez le montage d’origine.");
+    if (count != 0 && count != 3)
+        fail("Dossiers incomplets. Vérifiez le montage Docker (-v /dossier/hote:" DATA "). "
+             "Utilisez un dossier dédié vide ou retrouvez ensemble config/, documents/ et storage/ de votre installation.");
     const char *names[] = {"config", "documents", "storage"};
     int dirs[3], empty = 1;
     for (int i = 0; i < 3; ++i) {

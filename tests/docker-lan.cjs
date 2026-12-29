@@ -8,7 +8,7 @@ const {execFileSync,spawn}=require('node:child_process')
 const {once}=require('node:events')
 const fs=require('node:fs'),path=require('node:path'),os=require('node:os')
 const php=process.env.TEST_PHP||'php'
-const origin='http://192.168.1.20:8589',wrongPort='http://192.168.1.20:8590',otherIP='http://192.168.1.21:8589'
+const origin='http://192.168.1.20:8080',wrongPort='http://192.168.1.20:8590',otherIP='http://192.168.1.21:8080'
 const root=fs.mkdtempSync(path.join(os.tmpdir(),'cf-docker-lan-'))
 const config=path.join(root,'local.php'),storage=path.join(root,'storage'),key=root+'/installation.key'
 const env=Object.fromEntries(Object.entries(process.env).filter(([k])=>!/^(COPRO_FINANCE_|ORIGINE_|PHP_CLI_SERVER_WORKERS)/i.test(k)))
@@ -153,7 +153,7 @@ async function share(page,proxy){
   await refusals()
   await status(page,origin,200,'Assistant sur l’adresse LAN déclarée')
   assert.deepEqual(await page.evaluate(()=>[location.origin,isSecureContext,!!crypto.subtle]),[origin,false,false])
-  const csrf=(await page.context().cookies(origin)).find(c=>c.name==='ofInstallLan8589')
+  const csrf=(await page.context().cookies(origin)).find(c=>c.name==='ofInstallLan8080')
   assert(csrf?.httpOnly&&!csrf.secure&&csrf.sameSite==='Strict','Cookie de l’assistant LAN')
   const form=page.locator('#install-form[data-docker][data-driver=sqlite]')
   assert.equal(await form.locator('[name=portal]').inputValue(),origin)
@@ -199,7 +199,7 @@ async function share(page,proxy){
   await opening(page,true)
   const cookies=await page.context().cookies(origin)
   assert(!cookies.some(c=>c.name.startsWith('ofInstall')))
-  const session=cookies.find(c=>c.name==='ofLocalLan8589')
+  const session=cookies.find(c=>c.name==='ofLocalLan8080')
   assert(session?.httpOnly&&!session.secure&&session.sameSite==='Lax'&&session.path==='/', 'Cookie de session LAN')
   await page.reload()
   await page.locator('#nav a[href="#admin"]').waitFor()

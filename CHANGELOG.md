@@ -1,5 +1,13 @@
 # Historique des livraisons
 
+## Copro Finance 1.5.17
+
+- Mon profil permet à chaque utilisateur local de modifier son identité, son adresse de connexion et son mot de passe. L’annuaire distingue les comptes actifs, en attente et désactivés.
+- Le thème suit le navigateur jusqu’au choix manuel. Le bouton lune ou soleil est commun à l’installation, la connexion et au portail. La densité reste confortable.
+- Docker et Compose utilisent le port 8080 par défaut. La variable `COPRO_FINANCE_PORT` sert uniquement à choisir un autre port sur l’hôte.
+- Les portails déjà installés sur 8589 conservent leur adresse avec leur montage et leur port habituels.
+- Si le montage est incomplet, le journal indique le sens du montage et les trois dossiers attendus.
+
 ## Copro Finance 1.5.16
 
 - Démarrage Docker sur le port 8589 sans IP à renseigner. Le portail retient l’adresse validée dans l’assistant.
