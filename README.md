@@ -113,7 +113,7 @@ Docker crée le dossier hôte s’il manque. L’image y prépare **`config/`**,
 
 `-u 0` permet au lanceur de préparer les dossiers avant de passer au compte `www-data` pour Apache et PHP. En cas d’erreur de droits, lancez `docker logs --tail 20 copro-finance`. [Conserver une installation existante](docs/docker.md#mise-à-jour-de-limage).
 
-**HTTP est en clair.** Le port est publié sur toutes les interfaces. Limitez-le au réseau privé de confiance. Pour Internet ou WordPress, utilisez un [proxy HTTPS](docs/docker.md#ouvrir-le-portail-en-https).
+**HTTP est en clair.** Le port est publié sur toutes les interfaces. Limitez-le au réseau privé de confiance. Pour Internet ou WordPress, utilisez un [proxy HTTPS](docs/docker.md#ouvrir-le-portail-en-https). Vous pouvez aussi [passer de HTTP à HTTPS après l’installation](docs/docker.md#changer-ladresse-dun-portail-existant).
 
 #### Docker Compose
 
@@ -263,6 +263,14 @@ La lecture des PDF et des scans se fait dans le navigateur. Avant de partager un
 | Syndic | Répond aux questions et consulte les coordonnées partagées avec lui. |
 
 Les justificatifs restent privés jusqu’à leur partage explicite. Modifier un brouillon laisse le bilan publié intact.
+
+Le portail suit le thème du navigateur. Un clic sur la lune ou le soleil mémorise votre choix dans ce navigateur, même après déconnexion.
+
+### Comptes locaux
+
+Chaque membre, y compris le premier administrateur, peut modifier son nom, son prénom, son adresse de connexion et son mot de passe dans [Mon profil](docs/wiki/acces.md#mon-profil). La fiche de contact et ses règles de partage restent indépendantes.
+
+Dans **Administration → Résidence → Gérer les utilisateurs**, filtrez les comptes par profil ou par état et [créez un accès](docs/wiki/acces.md#créer-un-accès-local). Seuls les administrateurs attribuent les rôles.
 
 ### Comptes WordPress
 
