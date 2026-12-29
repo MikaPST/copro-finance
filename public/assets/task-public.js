@@ -263,6 +263,53 @@ export function boardHtml(snapshot){
  </section>`
 }
 
+// Le document reste en place pendant le rafraîchissement du tableau.
+// Seul le site qui embarque l’iframe peut lui déléguer le plein écran.
+function embedScreen(root){
+ const page=document.documentElement
+ if(window.self===window.top||!document.fullscreenEnabled||!page.requestFullscreen)return
+ const button=document.createElement('button')
+ button.type='button'
+ button.className='task-screen-toggle'
+ button.innerHTML='<svg aria-hidden="true" viewBox="0 0 24 24"><path/></svg><span></span>'
+ const message=document.createElement('span')
+ message.setAttribute('role','status')
+ const active=()=>document.fullscreenElement===page
+ function sync(){
+  const label=active()?'Quitter le plein écran':'Plein écran'
+  button.querySelector('span').textContent=label
+  button.setAttribute('aria-label',label)
+  button.title=active()?label+' (Échap)':label
+  button.querySelector('path').setAttribute('d',active()
+   ?'M3 9h6V3m6 0v6h6M3 15h6v6m6 0v-6h6'
+   :'M9 3H3v6m18 0V3h-6M3 15v6h6m6 0h6v-6')
+  message.textContent=''
+ }
+ document.addEventListener('fullscreenchange',sync)
+ button.onclick=async()=>{
+  try{
+   if(active())await document.exitFullscreen()
+   else await page.requestFullscreen()
+  }catch{
+   message.textContent=active()?'Appuyez sur Échap pour quitter.':'Plein écran indisponible sur ce site.'
+  }
+ }
+ return {
+  attach(){
+   const bar=document.createElement('div')
+   bar.className='task-screen-bar'
+   root.querySelector('.task-public>header').after(bar)
+   const views=root.querySelector('.task-public-switch')
+   if(views)bar.append(views)
+   bar.append(button,message)
+   sync()
+  },
+  close(){
+   if(active())document.exitFullscreen().catch(()=>{})
+  }
+ }
+}
+
 const guest=document.getElementById('shared-board')
 if(guest){
  const token=location.hash.slice(1)
@@ -276,6 +323,7 @@ if(guest){
   return response.json()
  }
  if(embed)document.body.classList.add('task-embedded')
+ const screenMode=embed?embedScreen(guest):null
  let end=0,poll=0,stop=0,request=0,last='',pending,activeView
  const clear=()=>{
   ++request
@@ -283,6 +331,7 @@ if(guest){
   clearTimeout(poll)
   clearTimeout(stop)
   last=''
+  screenMode?.close()
   guest.textContent='Ce lien est indisponible ou a expiré.'
  }
  const schedule=delay=>{
@@ -291,6 +340,7 @@ if(guest){
  }
  const reconnect=()=>{
   last=''
+  screenMode?.close()
   guest.textContent='Connexion interrompue. Nouvelle tentative dans 10 secondes…'
   schedule(10000)
  }
@@ -320,8 +370,11 @@ if(guest){
     if(snapshot.scope!=='board')activeView=undefined
     else activeView??=embed&&embedView==='dashboard'?'dashboard':'board'
     const focused=guest.contains(document.activeElement)?document.activeElement?.dataset.publicView:null
+    const screenFocused=document.activeElement?.classList.contains('task-screen-toggle')
     guest.innerHTML=html
     paintBoard(guest,activeView,next=>{activeView=next},loadPhoto)
+    screenMode?.attach()
+    if(screenFocused)guest.querySelector('.task-screen-toggle')?.focus({preventScroll:true})
     if(focused)guest.querySelector('[data-public-view="'+focused+'"]')?.focus({preventScroll:true})
     last=html
    }

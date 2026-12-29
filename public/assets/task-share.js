@@ -80,7 +80,7 @@ function showLinks(root,year,{token,expires,linkExpires,linkId,embedOrigin,live,
  embed.searchParams.set('embed',linkId)
  const restricted=embedSwitch===false
  // L'identifiant de la règle de cadrage peut être public. Le jeton reste après #.
- const snippet=`<iframe title="Suivi des actions ${esc(year)}" src="${esc(embed.href)}" width="100%" height="680" loading="lazy" referrerpolicy="no-referrer" sandbox="allow-scripts allow-same-origin allow-popups" credentialless></iframe>`
+ const snippet=`<iframe title="Suivi des actions ${esc(year)}" src="${esc(embed.href)}" width="100%" height="680" loading="lazy" referrerpolicy="no-referrer" allow="fullscreen" sandbox="allow-scripts allow-same-origin allow-popups" credentialless></iframe>`
  const direct=`<label>Lien de consultation · Les deux vues figées<input class="task-share-url" readonly value="${esc(url.href)}"></label>
    <div class="task-link-tools"><button type="button" class="task-copy">Copier le lien</button>
    <a target="_blank" rel="noopener noreferrer" href="${esc(url.href)}">Voir la page publique ↗</a></div>`
@@ -227,6 +227,7 @@ export async function openShare(){
   const active=old.id?`<div class="task-live"><strong>${old.permanent?'Intégration sans date d’expiration':(old.embedOrigin?'Intégration active':'Lien actif')+' jusqu’au '+deadline(old.expires)}</strong>
    ${old.embedOrigin?`<p>${old.selection?.live?'Suivi automatique':'Contenu figé'} sur <b>${esc(old.embedOrigin)}</b>${old.snapshot.scope?' · '+siteView(old.selection?.embedView,old.selection?.embedSwitch):''}</p>`:''}
    ${old.permanent||old.linkExpires&&old.linkExpires!==old.expires?`<p>${linkDuration(old)}</p>`:''}
+   ${old.embedOrigin?'<p>Pour activer le plein écran sur une ancienne intégration, ajoutez <code>allow="fullscreen"</code> à la balise iframe du site. Gardez la même adresse.</p>':''}
    <details><summary>Voir le contenu partagé</summary>${boardHtml(old.snapshot)}</details>
    <div class="task-link-tools">
     ${old.embedOrigin?button('',update?'Remplacer le lien ou le site':'Conserver le code actuel','','task-replace'):''}

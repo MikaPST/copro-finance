@@ -355,6 +355,10 @@ Sur la démonstration locale, le lien fonctionne sur le même ordinateur. Pour u
 4. Choisissez la durée et le suivi. L’option **Sans date d’expiration pour l’iframe** est décochée par défaut. Le réglage **Actualiser automatiquement toutes les 30 secondes** est indépendant. Cliquez sur **Prévisualiser** pour vérifier ce que verront les visiteurs.
 5. Confirmez puis cliquez sur **Copier le code d’intégration** avant de fermer la fenêtre. Collez le code dans le HTML de la page ou dans un bloc HTML de votre éditeur. Testez la page en navigation privée avant de la diffuser.
 
+**Pour agrandir le tableau ou le bilan**, cliquez sur **Plein écran**. Sur mobile, utilisez l’icône à quatre coins. Pour revenir au site, cliquez sur **Quitter le plein écran** ou appuyez sur **Échap**. La vue choisie reste sélectionnée.
+
+Le bouton apparaît si le navigateur et le site autorisent le plein écran. Pour un ancien code, ajoutez `allow="fullscreen"` dans la balise ouvrante `<iframe>`, à côté de `sandbox`. Si `allow` existe déjà, ajoutez `fullscreen` à sa liste de permissions, séparées par un point-virgule. Conservez le `src` et rechargez la page du site.
+
 **Pour lire une fiche**, cliquez sur la carte ou sélectionnez **Voir le détail** au clavier. Les cartes ont la même hauteur. Le titre et la description occupent chacun deux lignes au maximum. Un compteur indique les étiquettes supplémentaires. La fiche affiche le titre, le statut, toutes les étiquettes et la description complète en lecture seule. Sur le site intégré, utilisez les flèches pour parcourir les photos autorisées. Fermez avec la croix ou la touche Échap.
 
 **Avant de partager**, cochez **Afficher tous les textes pour la relecture** dans l’aperçu pour vérifier toutes les cartes à la fois. Les visiteurs peuvent lire les textes complets même si le tableau n’en montre qu’un extrait.

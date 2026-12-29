@@ -46,6 +46,8 @@ Préparez ensuite une [copie collective](masques.md), vérifiez les références
 
 Dans le détail, les adresses commençant par `https://` ou `http://` peuvent s’ouvrir dans un nouvel onglet. Vérifiez leurs destinations avant le partage. Pour un code antérieur à la 1.5.15, ajoutez `allow-popups` dans l’attribut `sandbox` de l’iframe existante, à côté de `allow-scripts allow-same-origin`. Conservez l’adresse complète et le reste du code. Si le site bloque les onglets, utilisez **Copier le lien** ou copiez le texte sélectionné.
 
+**Plein écran** agrandit la vue dans le navigateur sans quitter le site. **Échap** ou **Quitter le plein écran** rétablit le cadre. Le bouton apparaît si le navigateur et le site l’autorisent. Pour une intégration antérieure à la 1.5.16, ajoutez `allow="fullscreen"` à la balise `<iframe>` sur le site et conservez le `src`. Le partage reste le même.
+
 Dans **Photos dans l’iframe**, cochez les images que les visiteurs pourront voir en ouvrant une carte. Aucune photo n’est sélectionnée par défaut. Vérifiez le résultat dans l’aperçu. Le lien simple et le bilan seul n’affichent aucune photo.
 
 - **Lien simple.** Choisissez une durée de 1 heure, 24 heures, 7 jours ou 30 jours. Contrôlez les vues **Tableau** et **Bilan et KPI**. Le lien présente une version figée. Toute personne en possession du lien peut le transmettre.

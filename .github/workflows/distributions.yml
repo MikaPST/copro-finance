@@ -119,6 +119,7 @@ jobs:
           node tests/collective-optimisation.cjs
           TEST_PHP=php node tests/contacts.cjs
           TEST_PHP=php node tests/docker-lan.cjs
+          node tests/actions-fullscreen.cjs
           TEST_PHP=php node tests/smtp-test.cjs
           TEST_PHP=php node tests/local-invitations.cjs
           node tests/wordpress-admins.cjs

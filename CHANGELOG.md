@@ -5,6 +5,7 @@
 - Démarrage Docker sur le port 8589 sans IP à renseigner. Le portail retient l’adresse validée dans l’assistant.
 - Création automatique des dossiers privés avec Docker et Compose. Diagnostic des droits dans le journal du conteneur.
 - SQLite intégrée par défaut. Les paramètres MariaDB, le port, l’adresse du proxy et les autres options sont documentés dans le README.
+- Plein écran pour le tableau et le bilan intégrés en iframe, avec retour à la vue choisie. Les partages existants conservent leur adresse.
 
 ## Copro Finance 1.5.15
 
