@@ -6,6 +6,63 @@ const scopeFor=(view,allow)=>allow!==false?'board':view==='dashboard'?'dashboard
 const siteView=(view,allow)=>allow===false?viewName(view)+' uniquement':'Ouverture sur « '+viewName(view)+' »'
 const sharedWarning='Ce code et le lien simple utilisent le même accès. La restriction s’applique aux deux.'
 const separateWarning='Le lien simple, distinct du code du site, donne accès aux deux vues.'
+const photoPreview=key=>api('actionShare',{mode:'photo',key})
+const photoCount=n=>n===1?'1 photo sélectionnée':n+' photos sélectionnées'
+
+function bindPhotos(root,initial){
+ const picker=root.querySelector('.task-photo-picker')
+ if(!picker)return ()=>[]
+ const selected=new Set(initial)
+ const count=()=>picker.querySelector('summary span').textContent=selected.size?photoCount(selected.size):'Aucune photo partagée'
+ count()
+ const list=picker.querySelector('.task-photo-list')
+ let loaded=false
+ picker.ontoggle=async()=>{
+  if(!picker.open||loaded)return
+  loaded=true
+  list.textContent='Recherche des photos jointes aux actions…'
+  try{
+   const {items}=await api('actionShare',{mode:'photoChoices'})
+   if(!items.length){list.textContent='Aucune photo disponible. Joignez un JPG ou un PNG à une action.';return}
+   list.replaceChildren()
+   const observer=new IntersectionObserver(entries=>{
+    for(const entry of entries)if(entry.isIntersecting){
+     observer.unobserve(entry.target)
+     load(entry.target)
+    }
+   })
+   async function load(label){
+    const box=label.querySelector('input'),container=label.querySelector('.task-photo-thumb')
+    try{
+     const {image}=await api('actionShare',{mode:'photo',key:box.value,thumbnail:true})
+     const img=new Image()
+     img.alt=''
+     img.src=image
+     await img.decode()
+     container.replaceChildren(img)
+     box.disabled=false
+    }catch{container.textContent='Photo indisponible'}
+   }
+   for(const {key,title} of items){
+    const label=document.createElement('label')
+    label.innerHTML='<span class="task-photo-thumb">Chargement…</span><span><input type="checkbox" disabled> </span>'
+    const box=label.querySelector('input')
+    box.value=key
+    box.checked=selected.has(key)
+    box.disabled=!box.checked
+    box.parentElement.append(title)
+    box.onchange=()=>{
+     if(box.checked)selected.add(key)
+     else selected.delete(key)
+     count()
+    }
+    list.append(label)
+    observer.observe(label)
+   }
+  }catch(error){list.textContent=error.message;loaded=false}
+ }
+ return ()=>picker.hidden?[]:[...selected]
+}
 
 function copyControl(btn,input,label){
  btn.onclick=async()=>{
@@ -92,6 +149,11 @@ function shareFields(old,update){
    </label>
    <small id="task-view-help" aria-live="polite"></small>
   </fieldset>
+  ${update&&old.sharedAccess?'':`<details class="task-photo-picker" hidden>
+   <summary>Photos dans l’iframe <span></span></summary>
+   <p>Cochez uniquement les photos que tout visiteur peut voir. Vérifiez les visages, les plaques et les noms. Les nouvelles photos resteront privées.</p>
+   <div class="task-photo-list"></div>
+  </details>`}
   <div class="task-follow">
    <label><input type="checkbox" name="live" ${update?(selection?.live?'checked':''):'disabled checked'}> Actualiser automatiquement toutes les 30 secondes</label>
    <small>Les changements seront repris dans les vues autorisées.</small>
@@ -132,6 +194,8 @@ function bindViews(root,enabled,sharedAccess,count){
   const both=options.disabled||toggle.checked
   const view=options.querySelector('[name=embedView]:checked').value
   const scope=scopeFor(view,both)
+  const picker=root.querySelector('.task-photo-picker')
+  if(picker)picker.hidden=options.disabled||scope==='dashboard'
   options.querySelector('legend').textContent=both?'Vue affichée par défaut':'Vue unique sur le site'
   options.querySelector('#task-view-help').textContent=both
    ?'Les visiteurs peuvent passer du Kanban au bilan et inversement.'
@@ -142,7 +206,7 @@ function bindViews(root,enabled,sharedAccess,count){
    :'Les titres, statuts, étiquettes et descriptions de toutes les tâches seront publics, même si vous avez filtré le tableau.'
   root.querySelector('.task-scope').innerHTML=`<strong>${title} · ${count} action${count===1?'':'s'}</strong>
    <p>${text}</p>
-   <p>Les responsables, étapes, commentaires et pièces jointes restent privés.</p>
+   <p>Les responsables, étapes, commentaires et PDF restent privés.${picker&&!picker.hidden?' Seules les photos cochées seront visibles dans l’iframe.':''}</p>
    ${scope!=='kanban'?`<p class="task-calendar-included">${icon('year')} Bilan et KPI · échéances par mois incluses</p>`:''}
    ${both?'':`<p class="task-share-access">${icon('lock')}${sharedAccess?sharedWarning:separateWarning}</p>`}`
  }
@@ -173,8 +237,9 @@ export async function openShare(){
   modal((update?'Partage actif · ':'Partager le tableau · ')+year,`${active}
    ${canSubmit?`<section class="task-scope"></section>
     ${shareFields(old,update)}`:'<p>Créez une action pour partager le tableau.</p>'}`,
-   canSubmit?(p,form)=>preview(p,form,update):null,'Prévisualiser')
-  paintBoard(root,old.selection?.embedView)
+   canSubmit?(p,form)=>preview(p,form,update,photos()):null,'Prévisualiser')
+  paintBoard(root,old.selection?.embedView,null,photoPreview)
+  const photos=bindPhotos(root,update?old.snapshot.cards?.flatMap(card=>card.photos||[])||[]:[])
   const replace=root.querySelector('.task-replace')
   if(replace)replace.onclick=()=>draw(!update)
   const enabled=root.querySelector('[name=embedEnabled]'),site=root.querySelector('[name=embedOrigin]')
@@ -208,14 +273,17 @@ export async function openShare(){
    notify('Partage arrêté.')
   },'Révoquer le lien')
  }
- async function preview(p,form,update){
+ async function preview(p,form,update,photos){
   valid()
   const selection={previous:old.id,scope:'board',calendar:true,exerciseRev:view.exercise.rev,live:!!p.live,permanent:!!p.permanent,
+   ...(photos.length?{photos}:{}),
    ...(update||p.embedEnabled?{embedView:p.embedView,embedSwitch:!!p.embedSwitch}:{}),
    ...(p.embedHours?{embedHours:Number(p.embedHours)}:{}),
    ...(update?{version:old.version}:{hours:Number(p.hours),embedOrigin:p.embedEnabled?p.embedOrigin.trim():''})}
   const {snapshot,proof,embedOrigin,embedView,embedSwitch,sharedAccess,live,permanent,viewOnly}=await api('actionShare',{...selection,mode:update?'previewUpdate':'preview'})
   const scope=scopeFor(selection.embedView,selection.embedSwitch)
+  const shown=new Set(snapshot.cards?.flatMap(card=>card.photos||[])||[])
+  if(shown.size!==photos.length||photos.some(key=>!shown.has(key)))throw Error('La sélection de photos a changé. Rouvrez le partage.')
   const count=snapshot.counts.reduce((sum,n)=>sum+n,0)
   if(snapshot.scope!==scope||(!(update&&viewOnly&&!live)&&count!==rows('action').length)
    ||(scope==='dashboard'?snapshot.cards!==undefined:snapshot.cards?.length!==count))
@@ -231,16 +299,18 @@ export async function openShare(){
   const access=embedSwitch===false?(sharedAccess?sharedWarning:separateWarning):'Le lien simple s’ouvre sur le tableau Kanban.'
   const opening=embedOrigin?`<p class="task-opening">${siteView(embedView,embedSwitch)}. ${viewOnly&&!sharedAccess?'Seule la vue du site change. ':''}${access}</p>`:''
   const review=scope==='dashboard'?'Vérifiez les noms des étiquettes. Le site affichera le bilan sans les titres ni les descriptions des tâches.'
-   :'Relisez les titres, les étiquettes et les descriptions des tâches. Retirez les informations personnelles avant de publier.'
+   :'Les visiteurs peuvent ouvrir chaque carte et lire le texte complet. Retirez les informations personnelles avant de partager.'
+  const readAll=scope==='dashboard'?'':'<label class="task-review-full"><input type="checkbox"> Afficher tous les textes pour la relecture</label>'
   const consent=scope==='board'?'du tableau complet':scope==='dashboard'?'du bilan seul sur le site':'du Kanban seul sur le site'
-  modal('Aperçu du partage',`${opening}<p>${review}</p>${boardHtml(snapshot)}
+  const photoNote=shown.size?`<p class="notice">${photoCount(shown.size)} pour l’iframe uniquement. Ouvrez les cartes pour vérifier les images avant de confirmer.</p>`:''
+  modal('Aperçu du partage',`${opening}<p>${review}</p>${photoNote}${readAll}${boardHtml(snapshot)}
    ${embedOrigin?`<section class="task-embed"><h3>${live?'Suivi automatique':'Tableau figé'} sur <strong>${esc(embedOrigin)}</strong></h3>
     <p>${live?liveText(scope):'Les modifications des tâches ne seront pas reprises automatiquement.'}</p>
     ${live&&scope!=='kanban'?'<p>Les échéances mensuelles suivront aussi les changements de date.</p>':''}
     <p>${publicWarning}</p>
     <p>${update?linkDuration(old,selection.embedHours):'Lien simple valable pendant '+period(selection.hours)} · Tableau figé</p></section>`:''}
    <p class="${permanent?'notice':''}"><strong>${duration}</strong> ${update?'Le code d’intégration reste le même.':old.id?'Le lien précédent sera révoqué.':''}</p>
-   <label><input type="checkbox" name="confirm" required>J’autorise le partage public ${consent}${permanent?' sans date d’expiration':''}${live?', avec actualisation automatique':''}.${!update&&embedSwitch===false?' Le lien simple séparé donnera accès aux deux vues, titres et descriptions compris.':''}</label>
+   <label><input type="checkbox" name="confirm" required>J’autorise le partage public ${consent}${shown.size?' avec '+photoCount(shown.size)+' dans l’iframe':''}${permanent?' sans date d’expiration':''}${live?', avec actualisation automatique':''}.${!update&&embedSwitch===false?' Le lien simple séparé donnera accès aux deux vues, titres et descriptions compris.':''}</label>
    <button type="button" class="task-revise">Modifier les paramètres</button>`,async(p,preview)=>{
      valid()
      const result=await api('actionShare',{...selection,mode:update?'update':'create',proof,confirm:!!p.confirm})
@@ -260,7 +330,9 @@ export async function openShare(){
      showLinks(root,year,result)
      return false
   },update?'Mettre à jour sans changer le code':old.id?'Remplacer le lien':'Activer le lien')
-  paintBoard(root,embedView)
+  paintBoard(root,embedView,null,photoPreview)
+  const full=root.querySelector('.task-review-full input')
+  if(full)full.onchange=()=>root.querySelector('.task-public-board').classList.toggle('task-compact',!full.checked)
   root.scrollTop=0
   root.querySelector('.task-revise').onclick=()=>{
    root.replaceChildren(...original)

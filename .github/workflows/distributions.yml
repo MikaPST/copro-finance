@@ -274,6 +274,7 @@ jobs:
               compose exec -T web php bin/finance.php init
               compose exec -T -e TEST_COPRO_CONTACTS="$db" web php < "$GITHUB_WORKSPACE/tests/contacts-docker.php"
               compose exec -T -e TEST_COPRO_DEPARTURES="$db" web php < "$GITHUB_WORKSPACE/tests/wordpress-departures.php"
+              compose exec -T -e TEST_COPRO_PHOTOS="$db" web php < "$GITHUB_WORKSPACE/tests/action-photos-docker.php"
               compose exec -T web php docker/smoke.php
               compose exec -T web php bin/finance.php check \
                 | jq -e --arg db "$db" 'has($db) and .integrity == "ok" and .foreignKeys == 0'

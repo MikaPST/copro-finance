@@ -66,7 +66,7 @@ async function share(page,proxy){
  assert.equal(await response.request().headerValue('cookie'),null)
  await guest.locator('.task-public-card').getByText('Éclairage').waitFor()
  assert.doesNotMatch(await guest.locator('#shared-board').innerText(),/PRIVÉ/)
- assert.equal(await guest.locator('#shared-board :is(a,form,input,button:not([data-public-view]))').count(),0)
+ assert.equal(await guest.locator('#shared-board :is(a,form,input,button:not([data-public-view],.task-public-open))').count(),0)
  await guest.close()
 }
 ;(async()=>{

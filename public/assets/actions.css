@@ -63,7 +63,7 @@
 .task-hint { margin:13px 2px;color:var(--muted);font-size:13px; }
 .task-hint [data-shown] { color:var(--control-pine);font-weight:700; }
 .task-lanes { display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px; }
-/* Les couleurs des colonnes et le liseré commun aux deux tableaux sont dans task-share.css. */
+/* Couleurs, bandeaux et liserés communs aux deux tableaux dans task-share.css. */
 .task-lane {
  --pale:color-mix(in srgb,var(--accent) 10%,var(--card));
  min-width:0;min-height:320px;padding:0 12px 12px;border-radius:15px;
@@ -87,8 +87,8 @@
 .lane-empty svg { width:48px;height:48px;border-radius:16px;padding:11px;background:var(--pale);color:var(--tone);margin-bottom:5px; }
 .lane-empty b { color:var(--ink);font-size:14px; }
 .lane-empty span { max-width:225px; }
-.task-card { cursor:default;min-width:0;padding:13px 15px 9px;border-radius:12px; }
-.task-head { margin:-5px -5px 6px 0; }
+.task-card { cursor:default;min-width:0;padding:0 var(--task-inset,15px) 9px; }
+.task-head { margin:7px -5px 8px 0; }
 .task-tools { display:flex;align-items:center;gap:4px; }
 .task-pin[aria-pressed=true],.task-pin-note { background:var(--control-mint);color:var(--control-pine); }
 .task-pin[aria-pressed=true] svg { fill:currentColor; }
@@ -115,7 +115,6 @@
 .task-priority[data-level="0"],.task-date[data-due="late"] { color:var(--control-danger-text);background:var(--control-danger); }
 .task-priority[data-level="2"] { color:var(--control-pine);background:var(--control-mint); }
 .task-priority svg,.task-date svg,.task-foot svg,.task-links svg,.task-edit svg,.task-pin svg { width:16px;height:16px; }
-.task-card h3 { font-size:16px;line-height:1.4;margin-bottom:12px; }
 .task-owner { display:flex;gap:9px;font-size:13px;font-weight:600; }
 .task-owner>span { display:grid;place-content:center;background:var(--control-mint);color:var(--control-pine);border-radius:50%;width:30px;height:30px;flex-shrink:0;font-size:11px; }
 .task-date { color:var(--muted);margin:10px 0 4px; }
@@ -146,7 +145,7 @@
  .task-filters button { grid-column:3;grid-row:1; }
  .task-lanes { gap:10px; }
  .task-lane { padding-inline:8px; }
- .task-card { padding-inline:11px; }
+ .task-card { --task-inset:11px; }
 }
 @container (max-width:765px){
  .task-lanes { grid-template-columns:minmax(0,1fr);gap:14px; }

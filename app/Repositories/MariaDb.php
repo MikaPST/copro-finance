@@ -121,7 +121,7 @@ final class MariaDb {
             "json_extract(r.data,'$.originalCount')"=>"CAST(JSON_VALUE(r.data,'$.originalCount') AS SIGNED)"
         ]);
         // Un scalaire SQL doit rester sans guillemets. Les objets et tableaux restent sérialisés.
-        $sql=preg_replace("~json_extract\(([\w.]+),('[$]\.(?:title|category|status|file|action|due|description|labels|pinned|priority)')\)~i",
+        $sql=preg_replace("~json_extract\(([\w.]+),('[$]\.(?:title|category|source|status|file|action|due|description|labels|pinned|priority)')\)~i",
             'JSON_VALUE($1,$2)',$sql);
         $sql=preg_replace("~json_type\(([\w.]+),('[$]\.[\w.]+')\)~i",'JSON_TYPE(JSON_EXTRACT($1,$2))',$sql);
         if (str_contains($sql,'ON CONFLICT(')) {

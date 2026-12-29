@@ -42,7 +42,9 @@ Préparez ensuite une [copie collective](masques.md), vérifiez les références
 
 ## Partager le tableau des actions
 
-**Administrateur**, ouvrez **Actions → Partager → Prévisualiser**. Relisez les titres, descriptions et étiquettes de toutes les cartes hors corbeille, y compris celles que vos filtres internes cachent. Les responsables, étapes, commentaires et pièces jointes restent privés.
+**Administrateur**, ouvrez **Actions → Partager → Prévisualiser**. Cochez **Afficher tous les textes pour la relecture** pour vérifier les titres, descriptions et étiquettes de toutes les cartes hors corbeille, y compris celles que vos filtres internes cachent. Les visiteurs voient un extrait de deux lignes et peuvent ouvrir la carte pour lire la description complète. Les responsables, étapes, commentaires et PDF restent privés.
+
+Dans **Photos dans l’iframe**, cochez les images que les visiteurs pourront voir en ouvrant une carte. Aucune photo n’est sélectionnée par défaut. Vérifiez le résultat dans l’aperçu. Le lien simple et le bilan seul n’affichent aucune photo.
 
 - **Lien simple.** Choisissez une durée de 1 heure, 24 heures, 7 jours ou 30 jours. Contrôlez les vues **Tableau** et **Bilan et KPI**. Le lien présente une version figée. Toute personne en possession du lien peut le transmettre.
 - **Intégration sur un site.** Indiquez l’origine HTTPS exacte du site. Pour limiter l’affichage au bilan, choisissez cette vue et désactivez le changement de vue. Avec le suivi automatique, les modifications des contenus visibles peuvent être diffusées toutes les 30 secondes. [Configurer le cadre intégré](../utilisation.md#intégrer-le-tableau-sur-un-site-internet).

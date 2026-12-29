@@ -1,20 +1,96 @@
 // Le visiteur ne reçoit que les données publiques. Aucune dépendance au portail connecté.
 import {hex,paintChip} from './task-colors.js'
+import {taskBanner} from './task-card.js'
 const esc=v=>String(v).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;')
 const lanes=['À faire','En cours','Terminé']
 const month=new Intl.DateTimeFormat('fr-FR',{month:'long',year:'numeric',timeZone:'UTC'})
 const shortMonth=new Intl.DateTimeFormat('fr-FR',{month:'short',timeZone:'UTC'})
 export const deadline=value=>new Date(value*1000).toLocaleString('fr-FR',{timeZone:'Europe/Paris',dateStyle:'long',timeStyle:'short'})+' (Paris)'
-function cardHtml({title,description,labels}){
+function cardHtml({title,description,labels,status,photos=[]}){
+ const keys=photos.filter(key=>/^[a-f0-9]{64}$/.test(key))
+ const count=keys.length?' · '+keys.length+' photo'+(keys.length>1?'s':''):''
  return `<article class="task-public-card">
-   <h3>${esc(title)}</h3>
-   ${labels.length?`<div class="task-public-tags">${labels.map(({name,color})=>
+   ${taskBanner(esc(title),status)}
+   ${labels.length?`<div class="task-public-tags"${labels.length>2?` data-extra="+${labels.length-2}"`:''}>${labels.map(({name,color})=>
     `<span class="task-chip" data-public-color="${hex(color)}">${esc(name)}</span>`).join('')}</div>`:''}
    ${description?`<p>${esc(description)}</p>`:''}
+   <button type="button" class="task-public-open" aria-haspopup="dialog" data-photos="${keys.join(' ')}"
+    aria-label="Voir le détail de ${esc(title).replaceAll('"','&quot;')}${count}">Voir le détail${count}<span aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4.5 12h15m-6.5-6.5 6.5 6.5-6.5 6.5"/></svg></span></button>
   </article>`
 }
 
-export function paintBoard(root,view='board',onView){
+// Uniquement les champs déjà rendus sur la carte publique, y compris dans l’aperçu administrateur.
+function showDetail(button,loadPhoto){
+ const card=button.closest('.task-public-card')
+ const lane=card.closest('.task-public-lane')
+ const keys=button.dataset.photos.split(' ').filter(Boolean)
+ const dialog=document.createElement('dialog')
+ dialog.className='task-public-detail'
+ dialog.setAttribute('aria-labelledby','task-detail-title')
+ dialog.innerHTML=`<div class="task-detail-bar"><strong>${lanes[lane.dataset.column]}</strong>
+   <button type="button" autofocus aria-label="Fermer le détail">×</button></div>
+  <div class="task-detail-body"><h2 id="task-detail-title"></h2>
+   <p></p></div>`
+ const body=dialog.querySelector('.task-detail-body')
+ body.querySelector('h2').textContent=card.querySelector('h3').textContent
+ const description=body.querySelector('p')
+ const tags=card.querySelector('.task-public-tags')
+ if(tags)description.before(tags.cloneNode(true))
+ description.textContent=card.querySelector('p')?.textContent||'Aucune description pour cette action.'
+ const close=()=>dialog.close()
+ dialog.querySelector('button').onclick=close
+ dialog.onclick=e=>{
+  if(e.target!==dialog)return
+  const {left,right,top,bottom}=dialog.getBoundingClientRect()
+  if(e.clientX<left||e.clientX>right||e.clientY<top||e.clientY>bottom)close()
+ }
+ let pending
+ dialog.onclose=()=>{
+  pending?.abort()
+  dialog.remove()
+  if(button.isConnected)button.focus({preventScroll:true})
+ }
+ lane.append(dialog)
+ dialog.showModal()
+ if(!keys.length)return
+ const gallery=document.createElement('div')
+ gallery.className='task-detail-gallery'
+ gallery.innerHTML=`<div><strong aria-live="polite"></strong>${keys.length>1?
+  '<button type="button" aria-label="Photo précédente">←</button><button type="button" aria-label="Photo suivante">→</button>':''}</div>
+  <div class="task-detail-image" role="status"></div>`
+ body.append(gallery)
+ const imageBox=gallery.querySelector('.task-detail-image')
+ let index=0
+ async function display(step){
+  pending?.abort()
+  const controller=pending=new AbortController()
+  index=(index+step+keys.length)%keys.length
+  const label=`Photo ${index+1} sur ${keys.length}`
+  gallery.querySelector('strong').textContent=label
+  imageBox.textContent='Chargement de la photo…'
+  try{
+   const {image}=await loadPhoto(keys[index],controller.signal)
+   if(controller.signal.aborted||!dialog.isConnected)return
+   if(!image?.startsWith('data:image/jpeg;base64,'))throw Error()
+   const picture=new Image()
+   picture.alt=label+' · '+body.querySelector('h2').textContent
+   picture.src=image
+   await picture.decode()
+   if(!controller.signal.aborted&&dialog.isConnected)imageBox.replaceChildren(picture)
+  }catch{
+   if(!controller.signal.aborted&&dialog.isConnected)imageBox.textContent='Cette photo n’est plus disponible.'
+  }
+ }
+ gallery.querySelectorAll('button').forEach((btn,i)=>btn.onclick=()=>display(i?1:-1))
+ display(0)
+}
+
+export function paintBoard(root,view='board',onView,loadPhoto){
+ for(const card of root.querySelectorAll('.task-public-card'))card.onclick=e=>{
+  const selection=window.getSelection()
+  if(!e.target.closest('button')&&selection&&!selection.isCollapsed&&card.contains(selection.anchorNode))return
+  showDetail(card.querySelector('.task-public-open'),loadPhoto)
+ }
  for(const tag of root.querySelectorAll('.task-public-tags .task-chip'))paintChip(tag,tag.textContent,hex(tag.dataset.publicColor))
  for(const panel of root.querySelectorAll('.task-public:has(.task-public-switch)')){
   const buttons=panel.querySelectorAll('[data-public-view]')
@@ -32,7 +108,7 @@ export function paintBoard(root,view='board',onView){
 }
 
 function columns(cards,counts){
- return `<div class="task-public-board">${lanes.map((label,i)=>
+ return `<div class="task-public-board task-compact">${lanes.map((label,i)=>
   `<section class="task-public-lane" data-column="${i}">
    <h2>${label} <span>${counts[i]}</span></h2>
    ${counts[i]?cards.filter(card=>card.status===i).map(cardHtml).join(''):'<p>Aucune action</p>'}
@@ -148,6 +224,12 @@ if(guest){
  const params=new URLSearchParams(location.search)
  const embed=params.get('embed')
  const url=embed?'?action=publicActions&embed='+encodeURIComponent(embed):'?action=publicActions'
+ const requestData=(body,signal)=>fetch(url,{method:'POST',credentials:'omit',cache:'no-store',redirect:'error',referrerPolicy:'no-referrer',body,signal})
+ async function loadPhoto(key,signal){
+  const response=await requestData(token+'\n'+key,signal)
+  if(!response.ok)throw Error()
+  return response.json()
+ }
  if(embed)document.body.classList.add('task-embedded')
  let end=0,poll=0,stop=0,request=0,last='',pending,activeView
  const clear=()=>{
@@ -175,7 +257,7 @@ if(guest){
   const controller=pending=new AbortController()
   const timeout=setTimeout(()=>controller.abort(),15000)
   try{
-   const r=await fetch(url,{method:'POST',credentials:'omit',cache:'no-store',redirect:'error',referrerPolicy:'no-referrer',body:token,signal:controller.signal})
+   const r=await requestData(token,controller.signal)
    if(current!==request)return
    if(r.status>=500)return reconnect()
    if(!r.ok)return clear()
@@ -194,7 +276,7 @@ if(guest){
     else activeView??=embed&&embedView==='dashboard'?'dashboard':'board'
     const focused=guest.contains(document.activeElement)?document.activeElement?.dataset.publicView:null
     guest.innerHTML=html
-    paintBoard(guest,activeView,next=>{activeView=next})
+    paintBoard(guest,activeView,next=>{activeView=next},loadPhoto)
     if(focused)guest.querySelector('[data-public-view="'+focused+'"]')?.focus({preventScroll:true})
     last=html
    }

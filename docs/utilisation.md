@@ -306,6 +306,8 @@ Ouvrez les pages PDF d’un poste, puis choisissez **Préparer une question**. R
 
 ### Tableau des actions
 
+Le bandeau du titre indique l’état de l’action. Il est orange avec un calendrier pour **À faire**, bleu avec une horloge pour **En cours** et vert avec une coche pour **Terminé**. Ces repères suivent la carte quand elle change de colonne et se retrouvent dans l’aperçu, le lien partagé et le tableau intégré.
+
 Glissez une carte vers sa nouvelle colonne ou utilisez **Déplacer**. Le Conseil et l’administrateur peuvent supprimer une action depuis sa carte ou son formulaire, puis la restaurer depuis la corbeille de cet exercice.
 
 Seul l’administrateur peut utiliser **Supprimer définitivement** ou **Vider la corbeille**. La confirmation indique le périmètre et le nombre d’actions. Pour vider la corbeille, recopiez l’identifiant de l’exercice. La suppression retire également les commentaires. La trace de l’opération reste consultable. Les sauvegardes déjà créées restent inchangées.
@@ -339,7 +341,7 @@ Le report laisse l’exercice d’origine intact. **Archiver l’exercice** est 
 Dans **Actions → Partager**, un administrateur peut présenter l’exercice en lecture seule. La prévisualisation ne publie rien.
 
 1. Choisissez une durée de **1 heure, 24 heures, 7 jours ou 30 jours**. Le bilan inclut automatiquement les échéances par mois.
-2. Cliquez sur **Prévisualiser**. Dans **Tableau**, relisez les titres, les descriptions et les étiquettes. Toutes les tâches de l’exercice hors corbeille seront visibles avec leur statut, même si vous avez filtré le tableau interne. Retirez les informations personnelles de ces textes avant de confirmer. Les champs responsable, étapes, commentaires et pièces jointes restent privés.
+2. Cliquez sur **Prévisualiser**. Dans **Tableau**, relisez les titres, les descriptions et les étiquettes. Toutes les tâches de l’exercice hors corbeille seront visibles avec leur statut, même si vous avez filtré le tableau interne. Retirez les informations personnelles de ces textes avant de confirmer. Le responsable, les étapes, les commentaires et les PDF restent privés.
 3. Cliquez sur **Bilan et KPI**. Les visiteurs peuvent aussi utiliser ce bouton pour consulter l’avancement, les retards, les échéances à venir, les priorités hautes, les actions sans échéance et les graphiques par statut et par étiquette. Le graphique mensuel distingue les actions hors période. Une tâche peut compter dans plusieurs étiquettes, mais elle compte une seule fois dans le total.
 4. Si vous voulez diffuser le tableau, confirmez le partage et copiez le lien avant de fermer la fenêtre. Toute personne ayant le lien peut le transmettre et consulter le dernier aperçu validé sans compte. Le lien simple présente une version figée. Un nouveau lien remplace le précédent.
 
@@ -352,6 +354,14 @@ Sur la démonstration locale, le lien fonctionne sur le même ordinateur. Pour u
 3. Choisissez **Tableau Kanban** ou **Bilan et KPI**. Par défaut, **Autoriser les visiteurs à changer de vue** permet de passer de l’un à l’autre. Désactivez ce réglage pour afficher uniquement la vue sélectionnée. L’exemple suit votre choix.
 4. Choisissez la durée et le suivi. L’option **Sans date d’expiration pour l’iframe** est décochée par défaut. Le réglage **Actualiser automatiquement toutes les 30 secondes** est indépendant. Cliquez sur **Prévisualiser** pour vérifier ce que verront les visiteurs.
 5. Confirmez puis cliquez sur **Copier le code d’intégration** avant de fermer la fenêtre. Collez le code dans le HTML de la page ou dans un bloc HTML de votre éditeur. Testez la page en navigation privée avant de la diffuser.
+
+**Pour lire une fiche**, cliquez sur la carte ou sélectionnez **Voir le détail** au clavier. Les cartes ont la même hauteur. Le titre et la description occupent chacun deux lignes au maximum. Un compteur indique les étiquettes supplémentaires. La fiche affiche le titre, le statut, toutes les étiquettes et la description complète en lecture seule. Sur le site intégré, utilisez les flèches pour parcourir les photos autorisées. Fermez avec la croix ou la touche Échap.
+
+**Avant de partager**, cochez **Afficher tous les textes pour la relecture** dans l’aperçu pour vérifier toutes les cartes à la fois. Les visiteurs peuvent lire les textes complets même si le tableau n’en montre qu’un extrait.
+
+**Pour ajouter des photos**, ouvrez **Actions → Partager** ou **Partage actif**. Dans les options de l’iframe, autorisez le tableau puis ouvrez **Photos dans l’iframe**. Cochez les photos à diffuser, prévisualisez les cartes et confirmez. Pour retirer une photo, décochez-la et validez avec **Mettre à jour sans changer le code**. Seules les photos JPG ou PNG jointes depuis Actions et converties par le portail sont proposées. Le serveur doit disposer de GD avec JPEG. Les anciens partages qui utilisent un seul accès pour le lien et l’iframe nécessitent un nouveau partage pour activer cette option.
+
+**Avant de partager**, vérifiez les visages, les plaques et les noms visibles. Une personne qui possède l’adresse de l’iframe peut conserver une copie des images. Chaque nouvelle photo reste privée, même avec le suivi automatique. Le lien simple ne reçoit jamais les photos.
 
 **Avec le bilan seul**, le site reçoit les indicateurs, les échéances mensuelles et les résultats par étiquette, sans les titres ni les descriptions des tâches. Relisez aussi les noms des étiquettes. **Avec le Kanban seul**, les visiteurs voient les cartes sans les graphiques du bilan.
 

@@ -17,6 +17,7 @@ php tests/suite.php
 php tests/lifecycle.php
 php tests/syndic.php
 php tests/task-report.php
+php tests/action-photos-docker.php
 php tests/installation-recovery.php
 php tests/wordpress-recovery.php
 php tests/connect-plugin.php

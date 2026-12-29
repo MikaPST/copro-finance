@@ -1,5 +1,12 @@
 # Historique des livraisons
 
+## Copro Finance 1.5.14
+
+- Dans **Actions**, le bandeau coloré et son pictogramme suivent la colonne de la tâche. Le portail, l’aperçu, le lien et l’iframe partagent les mêmes repères et des étiquettes plus lisibles.
+- Les cartes partagées ont une hauteur uniforme. Un clic ou la touche Entrée sur **Voir le détail** ouvre le texte complet et les étiquettes en lecture seule. La relecture intégrale reste disponible avant le partage.
+- L’administrateur peut choisir les photos à montrer dans le tableau intégré. Par défaut, aucune photo n’est partagée. Les liens simples restent sans photo. Les liens et codes d’intégration existants restent valides.
+- Copro Finance Connect reste en version 1.6.1. Aucune migration de la base de données.
+
 ## Copro Finance 1.5.13
 
 - Dans **Administration → Réglages**, les boutons **Associer les rôles** et **Gérer les comptes** utilisent toute la largeur disponible sur mobile. Sur les écrans les plus étroits, ils s’affichent l’un sous l’autre.

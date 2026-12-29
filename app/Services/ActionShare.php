@@ -75,7 +75,7 @@ final class ActionShare {
     }
 
     /** Même liste de champs pour l’aperçu, le lien et l’iframe. Les anciens partages gardent leur portée. */
-    private static function summary(Store $s,string $year,array $selection): array {
+    private static function summary(Store $s,string $year,array $selection,array $photos=[]): array {
         $board=($selection['scope']??null)==='board';
         $colors=$board?ActionLabels::colors($s,$year):[];
         $counts=[0,0,0];
@@ -85,7 +85,9 @@ final class ActionShare {
         if (empty($period['start']) || empty($period['end'])) $period=null;
         $before=$after=0;
         $due=($board||$selection['calendar'])?",json_extract(data,'$.due') AS task_due":'';
-        $fields=$board?"json_extract(data,'$.title') AS title,json_extract(data,'$.description') AS description,
+        $byAction=[];
+        foreach ($photos as $key=>$action) $byAction[$action][]=$key;
+        $fields=$board?"id,json_extract(data,'$.title') AS title,json_extract(data,'$.description') AS description,
             json_extract(data,'$.labels') AS labels,json_extract(data,'$.pinned') AS pinned,json_extract(data,'$.priority') AS priority":'id';
         $rows=$s->run("SELECT $fields,json_extract(data,'$.status') AS task_status$due
             FROM records WHERE kind='action' AND exercise=? AND deleted=0 ORDER BY id",[$year]);
@@ -109,6 +111,7 @@ final class ActionShare {
                 $labels=[];
                 foreach (ActionLabels::names($row) as $key=>$name) $labels[]=['name'=>$name,'color'=>$colors[$key]??''];
                 $card=['title'=>$row['title'],'status'=>$status,'description'=>$row['description']??'','labels'=>$labels];
+                if (isset($byAction[$row['id']])) $card['photos']=$byAction[$row['id']];
                 if (in_array($row['pinned'],[1,'1',true,'true'],true)) $pinned[]=$card;
                 else $cards[]=$card;
             } elseif (isset($selection['labels'][$row['id']])) {
@@ -129,8 +132,21 @@ final class ActionShare {
         return ($stored['selection']['live']??false)===true && !empty($stored['embedOrigin']);
     }
 
+    private static function filterPhotos(array $snapshot,array $allowed=[]): array {
+        foreach ($snapshot['cards']??[] as $i=>$card) {
+            if (!isset($card['photos'])) continue;
+            $keys=array_values(array_intersect($card['photos'],array_keys($allowed)));
+            if ($keys) $snapshot['cards'][$i]['photos']=$keys;
+            else unset($snapshot['cards'][$i]['photos']);
+        }
+        return $snapshot;
+    }
+
     private static function current(Store $s,string $year,array $stored): array {
-        return self::live($stored)?self::summary($s,$year,$stored['selection']):self::publicSnapshot($stored);
+        $photos=ActionSharePhotos::allowed($s,$year,$stored['selection']['photos']??[]);
+        if (self::live($stored)) return self::summary($s,$year,$stored['selection'],$photos);
+        $snapshot=self::publicSnapshot($stored);
+        return isset($stored['selection']['photos'])?self::filterPhotos($snapshot,$photos):$snapshot;
     }
 
     /** Seule une iframe explicitement autorisée peut ne pas avoir d’échéance. */
@@ -173,6 +189,11 @@ final class ActionShare {
         $exercise=$s->year($year);
         ensure($exercise['state']!=='Archivé','Les liens sont fermés pour une archive.',403);
         $mode=$p['mode']??'';
+        if ($mode==='photoChoices') return ['items'=>ActionSharePhotos::choices($s,$year)];
+        if ($mode==='photo') {
+            ensure(is_string($p['key']??null) && preg_match('/^[0-9a-f]{64}$/D',$p['key']),'Photo indisponible.',404);
+            return ActionSharePhotos::image($s,$year,$p['key'],($p['thumbnail']??false)===true);
+        }
         $old=self::existing($s,$year,true);
         $id=$old['link_id']??'';
         $prior=$old['stored']??[];
@@ -221,19 +242,33 @@ final class ActionShare {
         $selection=self::settings($p,$embedOrigin);
         $live=$selection['live'];
         $view=$embedOrigin!==''?self::display($selection):[];
+        $keys=array_key_exists('photos',$p)?$p['photos']:[];
+        ensure(is_array($keys) && array_is_list($keys),'Sélection de photos invalide.');
+        if ($keys) {
+            ensure($embedOrigin!=='' && (!$update || !$sharedAccess) && ($view['embedSwitch'] || $view['embedView']==='board'),
+                'Les photos nécessitent une iframe distincte avec accès au tableau.');
+            foreach ($keys as $key) ensure(is_string($key) && preg_match('/^[0-9a-f]{64}$/D',$key),'Photo invalide.');
+            $selection['photos']=array_values(array_unique($keys));
+            sort($selection['photos']);
+        }
+        $photos=ActionSharePhotos::allowed($s,$year,$selection['photos']??[],true);
         // Un changement de vue seul ne doit pas republier les tâches modifiées depuis l'instantané.
         $viewOnly=$update && ($prior['selection']['scope']??null)==='board' && ($prior['selection']['calendar']??false)
             && $permanent===$wasPermanent && $live===self::live($prior)
-            && $view!==self::display($prior['selection']);
-        $snapshot=$viewOnly?self::current($s,$year,$prior):self::summary($s,$year,$selection);
+            && $view!==self::display($prior['selection'])
+            && ((!$selection['embedSwitch'] && $selection['embedView']==='dashboard')
+                || ($selection['photos']??[])===($prior['selection']['photos']??[]));
+        $snapshot=$viewOnly?self::current($s,$year,$prior):self::summary($s,$year,$selection,$photos);
         ensure($update || array_sum($snapshot['counts'])>0,'Ajoutez une action avant de partager le tableau.');
         $stored=$viewOnly?$prior:$snapshot+['embedOrigin'=>$embedOrigin];
+        // Passer au bilan seul retire les photos sans remplacer les textes du tableau figé.
+        if ($viewOnly && !$photos && isset($prior['selection']['photos'])) $stored=self::filterPhotos($stored);
         if ($embedOrigin!=='') $stored['selection']=$selection;
         if ($update && isset($prior['embedTokenHash'])) {
             $stored['embedTokenHash']=$prior['embedTokenHash'];
             // Une prévisualisation restreinte ne valide pas de nouvelles fiches pour le lien complet.
             if (!$viewOnly && !$selection['embedSwitch'] && $linkExpires>time()) {
-                $stored['simpleSnapshot']=$prior['simpleSnapshot']??self::publicSnapshot($prior);
+                $stored['simpleSnapshot']=self::filterPhotos($prior['simpleSnapshot']??self::publicSnapshot($prior));
             }
         }
         if ($permanent) $stored['permanent']=true;
@@ -308,13 +343,20 @@ final class ActionShare {
         return self::active($s,null,$embed)['snapshot']['embedOrigin'];
     }
 
-    public static function read(Store $s,string $token,?string $embed=null): array {
+    public static function read(Store $s,string $token,?string $embed=null,?string $photo=null): array {
         $row=self::active($s,$token,$embed);
         $stored=$row['snapshot'];
+        if ($photo!==null) {
+            $selection=$stored['selection']??[];
+            ensure($embed!==null && isset($stored['embedTokenHash']) && ($selection['scope']??null)==='board'
+                && (($selection['embedSwitch']??false) || ($selection['embedView']??null)==='board')
+                && in_array($photo,$selection['photos']??[],true),self::UNAVAILABLE,404);
+            return ActionSharePhotos::image($s,$row['exercise'],$photo);
+        }
         // Le lien de consultation classique conserve le dernier aperçu explicitement approuvé.
         $live=$embed!==null && self::live($stored);
-        $snapshot=$live?self::current($s,$row['exercise'],$stored)
-            :self::publicSnapshot($embed===null?($stored['simpleSnapshot']??$stored):$stored);
+        $snapshot=$embed!==null?self::current($s,$row['exercise'],$stored)
+            :self::filterPhotos(self::publicSnapshot($stored['simpleSnapshot']??$stored));
         $view=$embed!==null?self::display($stored['selection']??[]):[];
         // Avec un ancien code, l’adresse de l’iframe et le lien simple partagent le même accès.
         // Retirer le paramètre embed ne doit jamais rouvrir une vue masquée.
@@ -357,10 +399,11 @@ final class ActionShare {
                 'Origine interdite',403);
         }
         ensure(explode(';',$_SERVER['CONTENT_TYPE']??'')[0]==='text/plain','Contenu inattendu',415);
-        $token=(string)file_get_contents('php://input',false,null,0,65);
-        ensure(strlen($token)===64,'Lien indisponible.',404);
+        // La clé de la photo reste dans le corps du POST, comme le jeton de l’intégration.
+        $body=(string)file_get_contents('php://input',false,null,0,130);
+        ensure(preg_match('/^([0-9a-f]{64})(?:\n([0-9a-f]{64}))?$/D',$body,$parts)===1,self::UNAVAILABLE,404);
         $s=new Store($config['storage'],readOnly:true,database:$config['database']??null);
-        $data=$s->tx(fn()=>self::read($s,$token,$embed),false);
+        $data=$s->tx(fn()=>self::read($s,$parts[1],$embed,$parts[2]??null),false);
         header('Content-Type: application/json; charset=UTF-8');
         echo encode($data);
         exit;

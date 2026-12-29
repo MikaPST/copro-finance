@@ -43,6 +43,13 @@ namespace CoproFinance;
     }
     $origin='https://actualites.example.test';
     $choice=['embedOrigin'=>'HTTPS://Actualites.Example.Test:443/']+$args;
+    $image=str_repeat('a',64);
+    rejects(403,fn()=>ActionShare::manage($cs,$first,['mode'=>'photoChoices']),'Sélection des photos réservée à l’administration');
+    rejects(403,fn()=>ActionShare::manage($cs,$first,['mode'=>'photo','key'=>$image]),'Aperçus des photos réservés à l’administration');
+    rejects(422,fn()=>$preview($first,['photos'=>[$image]]+$args),'Aucune photo sur le lien simple');
+    rejects(422,fn()=>$preview($first,['embedView'=>'dashboard','embedSwitch'=>false,'photos'=>[$image]]+$choice),'Aucune photo sur les seuls KPI');
+    rejects(422,fn()=>$preview($first,['photos'=>['/document.pdf']]+$choice),'Seules les clés opaques sont acceptées');
+    rejects(409,fn()=>$preview($first,['photos'=>[$image]]+$choice),'Une photo non liée à une action ne peut pas être partagée');
     rejects(422,fn()=>$preview($first,['embedView'=>'dashboard']+$args),'Pas de vue d’intégration sur un lien simple');
     rejects(422,fn()=>$preview($first,['embedSwitch'=>false]+$args),'Pas de navigation à régler sur un lien simple');
     foreach ([null,'false',0,1,[]] as $bad) {
@@ -67,6 +74,8 @@ namespace CoproFinance;
     ok(preg_match('/^[a-f0-9]{32}$/D',$id)===1 && $id===$status($first)['id'] && $status($first)['embedOrigin']===$origin
         && ActionShare::frameOrigin($s,$id)===$origin,'l’identifiant du lien retrouve uniquement son origine autorisée');
     $public=ActionShare::read($s,$link['embedToken'],$id);
+    rejects(404,fn()=>ActionShare::read($s,$token,null,$image),'Un lien simple ne permet pas de lire une photo');
+    rejects(404,fn()=>ActionShare::read($s,$link['embedToken'],$id,$image),'Une iframe ne donne pas accès aux photos non autorisées');
     ok($link['embedToken']!==$token && $public['embedSwitch']===true && !$status($first)['sharedAccess']
         && !str_contains(encode($s->all('SELECT * FROM action_shares')),$link['embedToken']),
         'Accès distincts au site et au lien, aucun secret en clair');

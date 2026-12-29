@@ -32,7 +32,7 @@ final class WebAssets {
         // Limiter les pages sans session aux dépendances de leur propre point d'entrée.
         $files=match ($entry) {
             'install'=>['preferences.js'],
-            'task-public'=>['task-colors.js'],
+            'task-public'=>['task-colors.js','task-card.js'],
             'app','syndic'=>array_map('basename',glob(dirname(__DIR__,2).'/public/assets/*.js')?:[]),
         };
         $imports=[];

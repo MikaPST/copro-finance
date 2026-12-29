@@ -2,6 +2,7 @@ import {bannerArt} from './section-art.js'
 import {state as S,rows,api,esc,button,choices,date,icon,notify,canEdit,url,modal,recordEnabled} from './ui.js'
 import {taskLabels,taskProgress,taskBadges,taskFields,bindTaskFields,openTaskLabels,paintTaskLabels} from './task-labels.js'
 import {taskFilePicker,bindTaskFiles} from './task-files.js'
+import {taskBanner} from './task-card.js'
 
 const lanes=['À faire','En cours','Terminé']
 const priorities=['Haute','Normale','Basse']
@@ -143,9 +144,9 @@ function resources(d,links){
  return result.length?`<details class="task-links"><summary>${result.length} élément${result.length>1?'s':''} lié${result.length>1?'s':''}</summary>${result.join('')}</details>`:''
 }
 
-function taskCard(row,links,today,editable){
+function taskCard(row,links,today,editable,column){
  const {id,data:d}=row
- const done=d.status===lanes[2]
+ const done=column===2
  const due=done||!d.due?'':d.due<today?'late':d.due===today?'today':''
  const names=(d.owner||'').split(/\s+/)
  const initials=d.owner?(names[0][0]+(names.length>1?names.at(-1)[0]:'')).toLocaleUpperCase('fr'):'?'
@@ -155,12 +156,12 @@ function taskCard(row,links,today,editable){
  const pinText=d.pinned?'Désépingler':'Épingler en haut de la colonne'
  const pinButton=`<button type="button" class="task-pin" data-pin aria-pressed="${!!d.pinned}" title="${pinText}" aria-label="${pinText} · ${esc(d.title)}">${icon('pin')}</button>`
  return `<article class="task-card" data-task="${esc(id)}" data-pinned="${!!d.pinned}" ${editable?'draggable="true"':''} aria-label="${esc(d.title)}">
+  ${taskBanner(esc(d.title),column)}
   <div class="task-head">
    <span class="task-priority" data-level="${priorities.indexOf(d.priority)}">${icon('flag')}${esc(d.priority)}</span>
    ${editable?`<div class="task-tools">${pinButton}<button class="task-edit" type="button" data-act="form:action:${esc(id)}" aria-label="Modifier ${esc(d.title)}" title="Modifier">${icon('pencil')}</button>
     <button class="task-edit task-discard" type="button" data-act="trashAction:${esc(id)}" aria-label="Supprimer ${esc(d.title)}" title="Supprimer">${icon('trash')}</button></div>`:d.pinned?`<span class="task-pin-note">${icon('pin')}Épinglée</span>`:''}
   </div>
-  <h3>${esc(d.title)}</h3>
   ${taskBadges(d)}
   ${d.description?`<details class="task-desc"><summary>Description</summary><p>${esc(d.description)}</p></details>`:''}
   <div class="task-owner"><span aria-hidden="true">${esc(initials)}</span>${esc(d.owner)||'Non attribuée'}</div>
@@ -187,7 +188,7 @@ function lane(index,entries,links,today,editable){
     <h2>${title}</h2><b data-count>${tasks.length}</b>
     ${editable?`<button type="button" data-add-task="${index}" aria-label="Ajouter une action · ${title}" title="Ajouter dans « ${title} »">${icon('add')}</button>`:''}
    </div>
-   <div class="lane-cards">${tasks.map(row=>taskCard(row,links,today,editable)).join('')}</div>
+   <div class="lane-cards">${tasks.map(row=>taskCard(row,links,today,editable,index)).join('')}</div>
    <div class="lane-empty" ${tasks.length?'hidden':''}>
     ${icon(['review','clock','checked'][index])}
     <b>${['Rien à faire','Aucune action en cours','Aucune action terminée'][index]}</b>
