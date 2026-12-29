@@ -1,5 +1,7 @@
 /.tools/
 /var/
+/storage/
+/documents/
 /dist/
 /output/
 /tmp/

@@ -24,7 +24,7 @@ for ($i=0;$i<$zip->numFiles;$i++) $classic[]=$zip->getNameIndex($i);
 if (!$zip->extractTo($root)) throw new RuntimeException('Extraction');
 $zip->close();
 $extra=['Dockerfile','.dockerignore','compose.yaml','compose.mariadb.yaml','compose.image.yaml',
-    'docker/apache.conf','docker/copro-finance.ini','docker/prepare.php','docker/health.php','docker/smoke.php'];
+    'docker/apache.conf','docker/copro-finance.ini','docker/launch.c','docker/prepare.php','docker/health.php','docker/smoke.php'];
 if (array_intersect($classic,$extra) || array_diff(['app/update.lock','app/update.json','bin/update.php','app/Services/ReleaseInstaller.php',
     'app/ThirdParty/PHPMailer/Exception.php','app/ThirdParty/PHPMailer/SMTP.php','app/ThirdParty/PHPMailer/PHPMailer.php',
     'app/ThirdParty/PHPMailer/LICENSE.txt',

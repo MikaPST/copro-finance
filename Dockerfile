@@ -33,11 +33,18 @@ COPY migrations/ migrations/
 COPY wordpress-integration/copro-finance-connect/ wordpress-integration/copro-finance-connect/
 COPY public/ public/
 COPY docker/health.php docker/smoke.php docker/prepare.php docker/
+COPY docker/launch.c /tmp/copro-launch.c
+RUN cc -std=c11 -O2 -Wall -Wextra -Werror -o /usr/local/bin/copro-start /tmp/copro-launch.c \
+    && rm /tmp/copro-launch.c \
+    && mv /usr/local/bin/php /usr/local/bin/php-real \
+    && ln -s copro-start /usr/local/bin/php
 
-RUN chmod -R u=rwX,go=rX /var/www/copro-finance && mkdir -p "$APACHE_RUN_DIR" "$APACHE_LOCK_DIR" && COPRO_FINANCE_PROXY_CIDR=127.0.0.1/32 apache2ctl -t
+RUN chmod -R u=rwX,go=rX /var/www/copro-finance \
+    && install -d -o www-data -g www-data -m 0700 "$APACHE_RUN_DIR" "$APACHE_LOCK_DIR" \
+    && COPRO_FINANCE_PROXY_CIDR=127.0.0.1/32 apache2ctl -t
 USER www-data
 RUN php docker/health.php --build
 
 EXPOSE 8080
 HEALTHCHECK --interval=30s --timeout=8s --start-period=20s --retries=3 CMD ["php","docker/health.php"]
-CMD ["sh", "-ec", "export COPRO_FINANCE_PROXY_CIDR=\"${COPRO_FINANCE_PROXY_CIDR:-${ORIGINE_PROXY_CIDR:-127.0.0.1/32}}\"; php docker/prepare.php --start; exec apache2-foreground"]
+CMD ["copro-start"]

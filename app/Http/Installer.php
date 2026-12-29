@@ -10,7 +10,7 @@ final class Installer {
     private static function docker(): bool {return Environment::get('DOCKER')==='1';}
     public static function dockerLoopback(): bool {
         $url=Environment::get('PORTAL')?:'';
-        return self::docker() && preg_match('~^http://127\.0\.0\.1:[1-9]\d{0,4}$~D',$url)===1
+        return self::docker() && Environment::lanOrigin()===null && preg_match('~^http://127\.0\.0\.1:[1-9]\d{0,4}$~D',$url)===1
             && $url==='http://'.($_SERVER['HTTP_HOST']??'') && empty($_SERVER['HTTPS']);
     }
     public static function dockerLan(): bool {

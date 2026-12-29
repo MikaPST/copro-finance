@@ -1,20 +1,24 @@
 # Installer Copro Finance avec Docker
 
-Sur Linux amd64, utilisez Docker Compose v2 récent avec la commande `up --wait`. Pour une **nouvelle installation**, créez un dossier privé vide et choisissez un seul fichier. Les [commandes du README](../README.md#docker) font ces étapes en un seul copier-coller.
+Pour une nouvelle installation Linux amd64, partez d’un dossier dédié. Utilisez [la commande Docker ou Compose du README](../README.md#docker). Le code de première installation reste privé. Aucun sous-dossier, mot de passe SQL ni fichier `.env` à créer à la main.
 
-Pour un **portail existant**, gardez les fichiers en place et suivez la [mise à jour de l’image](#mise-à-jour-de-limage). Remplacer un modèle ne migre ni les données ni les mots de passe.
+Pour un **portail existant**, conservez les fichiers, les variables et les volumes. Suivez la [mise à jour de l’image](#mise-à-jour-de-limage). Remplacer un modèle ne migre ni les données ni les mots de passe.
 
 ## Dossier hôte privé
 
-L’image fonctionne en HTTP sur le port 8080. Placez le proxy HTTPS devant ce service si vous en utilisez un. Les exemples ci-dessous ne changent que l’adresse et le stockage du même conteneur.
+L’image écoute en HTTP sur le port interne 8080, publié par défaut sur le port **8589** de l’hôte. Un proxy peut terminer HTTPS.
 
-Pour conserver les fichiers sur l’hôte, choisissez un **nouveau dossier dédié**. Sur un NAS Linux, depuis le dossier parent privé, créez-le avec `mkdir -m 700 copro-finance && chown 33:33 copro-finance`. Le conteneur fonctionne sous `www-data` (UID 33) et n’effectue aucun changement de propriétaire. Dans `.env`, indiquez `COPRO_FINANCE_DATA_DIR=/mnt/user/appdata/copro-finance`. Avec `docker run`, utilisez le montage `-v /mnt/user/appdata/copro-finance:/var/lib/copro-finance`. Gardez `.env` et `compose.yaml` à l’extérieur du dossier de données.
+Avec `docker run`, `$PWD` désigne le dossier courant, par exemple `/mnt/user/appdata/copro-finance`. Utilisez un dossier vide pour le premier lancement. Avec Compose, les trois dossiers sont créés à côté du fichier YAML. Seuls ces dossiers sont montés. Pour les placer ailleurs, indiquez `COPRO_FINANCE_DATA_DIR`. Conservez les trois ensemble.
+
+Le programme de démarrage intégré prépare les trois dossiers vides, puis abandonne ses privilèges avant de lancer PHP et Apache sous `www-data` (UID 33). Il ne change ni le propriétaire du dossier parent ni les droits de fichiers existants. Un dossier incomplet ou des données sans configuration demandent une vérification.
+
+**Si le conteneur redémarre**, lisez `docker logs --tail 20 copro-finance` ou `docker compose logs --tail 20 web`. Vérifiez le chemin, le montage en lecture et écriture et les droits du compte du portail. Le montage d’un dossier parent avec `docker run` doit permettre à ce compte de le parcourir. Certains NAS limitent les changements de propriétaire. Dans ce cas, accordez à l’UID 33 les droits sur ces seuls répertoires.
 
 | Sous-dossier d’une nouvelle instance | Contenu |
 |---|---|
 | `config/` | Fichier privé `local.php`, clés et configuration de la connexion |
 | `documents/` | Pièces du portail, sous identifiants internes |
-| `storage/` | Base SQLite, comptes, apparence, sauvegardes et suivi des mises à jour |
+| `storage/` | `finance.sqlite` pour la base SQLite, `accounts.sqlite` pour les comptes locaux, préférences et sauvegardes |
 
 Les anciens volumes conservent `local.php` à la racine et les fichiers dans `storage/vault/`. Conservez leur montage et leurs chemins. Une nouvelle adresse de stockage vide ouvre une nouvelle installation. Pour MariaDB, les données SQL et les deux volumes de mots de passe se sauvegardent également.
 
@@ -40,8 +44,8 @@ Choisissez l’adresse que les membres utiliseront avant de valider l’assistan
 
 | Depuis quel poste ? | Adresse dans le navigateur |
 |---|---|
-| La machine Docker | [http://127.0.0.1:8080](http://127.0.0.1:8080/) par défaut, comptes locaux |
-| Un autre poste du réseau privé | [HTTP sur une IPv4 privée](#ouvrir-le-portail-en-http-sur-le-réseau-local) sur activation explicite, comptes locaux |
+| La machine Docker | [http://localhost:8589](http://localhost:8589/) par défaut, comptes locaux |
+| Un autre poste du réseau privé | [HTTP sur une IPv4 privée](#ouvrir-le-portail-en-http-sur-le-réseau-local) sur le port 8589, comptes locaux |
 | Réseau privé ou Internet | [HTTPS avec un proxy inverse](#ouvrir-le-portail-en-https), requis pour WordPress et l’accès MCP distant |
 
 Depuis le dossier du projet, exécutez les deux commandes suivantes.
@@ -60,16 +64,16 @@ Avec les fichiers du dépôt, SQLite est le choix par défaut. Pour MariaDB, cho
 
 ## Utiliser une image déjà construite
 
-L’[image publique Linux amd64](https://github.com/MikaPST/copro-finance/pkgs/container/copro-finance) est téléchargée automatiquement. La livraison fixe `1.5.15`. Le tag `1.5` suit les correctifs de cette série et `latest` suit les versions stables lors du téléchargement. Pour un serveur en exploitation, préférez une version précise.
+L’[image publique Linux amd64](https://github.com/MikaPST/copro-finance/pkgs/container/copro-finance) est téléchargée automatiquement. La livraison fixe `1.5.16`. Le tag `1.5` suit les correctifs de cette série et `latest` suit les versions stables lors du téléchargement. Pour un serveur en exploitation, préférez une version précise.
 
-Sur une machine isolée, récupérez l’image `Copro-Finance-Image-Linux-amd64-1.5.15.tar.gz`, le modèle choisi et leurs fichiers `.sha256` depuis la [livraison](https://github.com/MikaPST/copro-finance/releases/tag/v1.5.15). Vérifiez leurs empreintes avant de renommer le modèle. MariaDB nécessite également la présence de l’image `mariadb:11.4`.
+Sur une machine isolée, récupérez l’image `Copro-Finance-Image-Linux-amd64-1.5.16.tar.gz`, le modèle choisi et leurs fichiers `.sha256` depuis la [livraison](https://github.com/MikaPST/copro-finance/releases/tag/v1.5.16). Vérifiez leurs empreintes avant de renommer le modèle. MariaDB nécessite également la présence de l’image `mariadb:11.4`.
 
 ```sh
-sha256sum --check Copro-Finance-Image-Linux-amd64-1.5.15.tar.gz.sha256 &&
-docker image load -i Copro-Finance-Image-Linux-amd64-1.5.15.tar.gz
+sha256sum --check Copro-Finance-Image-Linux-amd64-1.5.16.tar.gz.sha256 &&
+docker image load -i Copro-Finance-Image-Linux-amd64-1.5.16.tar.gz
 ```
 
-Enregistrez le modèle sous `compose.yaml` et indiquez `COPRO_FINANCE_IMAGE=copro-finance:1.5.15` dans `.env`. Reprenez [le démarrage](#terminer-linstallation) en ajoutant `--pull never` à la commande `up`.
+Enregistrez le modèle sous `compose.yaml` et indiquez `COPRO_FINANCE_IMAGE=copro-finance:1.5.16` dans `.env`. Reprenez [le démarrage](#terminer-linstallation) en ajoutant `--pull never` à la commande `up`.
 
 ## Mise à jour de l’image
 
@@ -78,7 +82,7 @@ Enregistrez le modèle sous `compose.yaml` et indiquez `COPRO_FINANCE_IMAGE=copr
 **Installation en 1.5.5 ou antérieure** · Conservez les fichiers Compose, les montages de secrets, le dossier `var/` et le même projet. Les secrets fournis par l’ancien modèle ont priorité. Si vous lanciez deux fichiers avec `-f compose.yaml -f compose.mariadb.yaml`, gardez ces options pour chaque commande. N’exécutez plus la préparation initiale.
 
 1. Planifiez une période sans écriture et sauvegardez [les volumes, les secrets et la configuration](#conservation-et-maintenance).
-2. Dans le fichier `.env` existant, ajoutez ou modifiez uniquement `COPRO_FINANCE_IMAGE=ghcr.io/mikapst/copro-finance:1.5.15`. Conservez les comptes, le nom de la base, le port, le domaine et les adresses du proxy. Vérifiez le projet avec `docker compose config --quiet`.
+2. Dans le fichier `.env` existant, ajoutez ou modifiez uniquement `COPRO_FINANCE_IMAGE=ghcr.io/mikapst/copro-finance:1.5.16`. Conservez les comptes, le nom de la base, le port, le domaine et les adresses du proxy. Vérifiez le projet avec `docker compose config --quiet`.
 3. Mettez à jour le service web et contrôlez l’intégrité.
 
 ```sh
@@ -102,29 +106,17 @@ Sauvegardez le projet avant toute modification. Utilisez la même adresse dans `
 
 **Les mots de passe, les cookies de session et les pièces circulent en clair.** Réservez ce mode à un réseau privé de confiance avec des comptes locaux. Filtrez l’accès aux seuls postes autorisés et ne redirigez jamais le port depuis Internet. Préférez [HTTPS](#ouvrir-le-portail-en-https) pour les données réelles.
 
-**Accès direct.** Donnez une IPv4 stable à la machine Docker. Adaptez les deux occurrences de l’adresse dans `.env`, puis [démarrez le portail](#terminer-linstallation).
+Sur le serveur, ouvrez `http://localhost:8589`. Depuis un autre appareil du réseau, ouvrez par exemple `http://192.168.1.20:8589` avec l’IPv4 privée du serveur. L’adresse validée dans l’assistant avec le code devient celle du portail. Pour plusieurs postes, choisissez une IPv4 privée stable dès l’installation. Le port est publié sur toutes les interfaces par défaut. Limitez-le au pare-feu.
 
-```dotenv
-COPRO_FINANCE_BIND_IP=192.168.1.20
-COPRO_FINANCE_PORT=8589
-COPRO_FINANCE_PORTAL=http://192.168.1.20:8589
-COPRO_FINANCE_ALLOW_HTTP_LAN=1
-```
-
-Ouvrez `http://192.168.1.20:8589` depuis le poste client. Utilisez l’IPv4 privée complète (plages `10.0.0.0/8`, `172.16.0.0/12` ou `192.168.0.0/16`), sans nom de domaine, chemin ni barre finale. Dans l’URL, indiquez le port sauf pour le port 80. Conservez ces réglages après l’installation.
-
-**Avec un proxy HTTP sur la machine Docker.** Pour la même adresse dans le navigateur, gardez uniquement les deux dernières lignes de l’exemple. Faites écouter le proxy sur `192.168.1.20:8589` et transmettez les requêtes à `http://127.0.0.1:8080` en préservant exactement `Host: 192.168.1.20:8589`. Remplacez `X-Forwarded-Proto` par `http` et filtrez les clients sur le proxy.
-
-Dans les deux cas, Apache doit voir une adresse cliente IPv4 privée ou `127.0.0.1`. Le portail ignore `X-Forwarded-For`. Derrière un proxy, il voit l’adresse de ce dernier.
-
-**Avec `docker run`**, la [commande du README](../README.md#docker) publie déjà le port 8589 sur l’IP privée choisie. Pour un accès uniquement depuis le PC hôte, utilisez `127.0.0.1` et retirez `-e COPRO_FINANCE_ALLOW_HTTP_LAN=1`.
+Le mode automatique accepte `localhost`, `127.0.0.1` et une IPv4 privée sur le port publié. La connexion doit venir d’une IPv4 privée ou de la boucle locale. Le portail ignore `X-Forwarded-For`. Pour restreindre le port au PC hôte, placez `COPRO_FINANCE_BIND_IP=127.0.0.1` et `COPRO_FINANCE_ALLOW_HTTP_LAN=0` dans `.env` avant l’installation.
 
 ## Ouvrir le portail en HTTPS
 
-Sur un réseau privé ou sur Internet, utilisez un domaine et un proxy inverse. Dans cet exemple, le navigateur ouvre `https://finance.example.org` sur le port 443. Le proxy de la machine Docker présente le certificat du domaine, termine TLS et transmet les requêtes à `http://127.0.0.1:8080`. Laissez l’accès HTTP au LAN désactivé.
+Sur un réseau privé ou sur Internet, utilisez un domaine et un proxy inverse. Dans cet exemple, le navigateur ouvre `https://finance.example.org` sur le port 443. Le proxy de la machine Docker présente le certificat du domaine, termine TLS et transmet les requêtes à `http://127.0.0.1:8589`.
 
 ```dotenv
-COPRO_FINANCE_PORT=8080
+COPRO_FINANCE_BIND_IP=127.0.0.1
+COPRO_FINANCE_ALLOW_HTTP_LAN=0
 COPRO_FINANCE_PORTAL=https://finance.example.org
 COPRO_FINANCE_PROXY_CIDR=192.0.2.10/32
 ```

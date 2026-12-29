@@ -89,17 +89,16 @@ const classic=blocks.find(b=>b.includes('php bin/install.php prepare'))
 assert(classic?.includes('$base/latest')&&classic.includes('mkdir copro-finance'))
 assert(classic.includes(`trap 'rm -f -- "$zip" "$zip.sha256"' EXIT`),'Nettoyage du ZIP et de son empreinte manquant')
 assert.match(classic,/set -e[\s\S]*sha256sum --check --strict "\$zip\.sha256"[\s\S]*unzip -q "\$zip"[\s\S]*php bin\/install\.php prepare/)
-// Vérifier les trois parcours visibles, y compris les deux qui créent leur propre .env.
+// Une commande par mode, aucun répertoire ni fichier de configuration à préparer.
 const visible=docker.split(/<details\b/i)[0]
 const profiles=[...visible.matchAll(/```bash\n([\s\S]*?)\n```/g)].map(m=>m[1])
 assert.equal(profiles.length,2,'Une commande native et une commande Compose')
 const [runBlock,compose]=profiles
 assert(runBlock.includes('docker run -d')&&runBlock.includes('ghcr.io/mikapst/copro-finance:latest'))
-assert(runBlock.includes('-v "$DIR:/var/lib/copro-finance"')&&runBlock.includes('--cap-drop ALL'))
-assert(runBlock.includes('COPRO_FINANCE_PORTAL="http://$IP:8589"')&&runBlock.includes('COPRO_FINANCE_ALLOW_HTTP_LAN=1')&&runBlock.includes('-p "$IP:8589:8080"'))
-assert(runBlock.includes('IP=192.168.1.20')&&runBlock.includes('DIR=/mnt/user/appdata/copro-finance'))
-assert(!profiles.some(s=>s.includes('read -')||s.includes('prepare.php')||s.split('\n').length>8))
-assert.equal(compose,'curl -fsSLo compose.yaml https://github.com/MikaPST/copro-finance/releases/latest/download/compose.yaml &&\ndocker compose up -d --wait &&\ndocker compose exec web copro-code')
+assert(runBlock.includes('-v "$PWD:/var/lib/copro-finance"')&&runBlock.includes('-u 0')&&runBlock.includes('-p 8589:8080'))
+assert(!profiles.some(s=>/mkdir|chown|chmod|prepare\.php|read -|\$IP|\$DIR| -e |--env/.test(s)||s.split('\n').length>4))
+assert.equal(compose,'docker compose up -d')
+assert(visible.includes('/releases/latest/download/compose.yaml')&&visible.includes('/releases/latest/download/compose.mariadb.yaml'))
 assert(visible.includes('compose.mariadb.yaml')&&visible.includes('docker exec copro-finance copro-code'))
 for(const file of ['compose.yaml','compose.mariadb.yaml']){
  const config=read(file)

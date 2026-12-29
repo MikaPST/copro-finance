@@ -10,7 +10,7 @@ $key=$root.'/installation.key';
 function bootTest(string $arg,bool $success=true): string {
     $cmd=[PHP_BINARY,'docker/prepare.php',$arg];
     $env=[];
-    foreach (['SystemRoot','TEMP','TMP','PATH','COPRO_FINANCE_DOCKER','COPRO_FINANCE_CONFIG','COPRO_FINANCE_STORAGE','COPRO_FINANCE_INSTALL_TOKEN_FILE'] as $name) {
+    foreach (['SystemRoot','TEMP','TMP','PATH','COPRO_FINANCE_DOCKER','COPRO_FINANCE_CONFIG','COPRO_FINANCE_STORAGE','COPRO_FINANCE_INSTALL_TOKEN_FILE','COPRO_FINANCE_DB_HOST'] as $name) {
         if (getenv($name)!==false) $env[$name]=getenv($name);
     }
     $proc=proc_open($cmd,[1=>['pipe','w'],2=>['pipe','w']],$pipes,dirname(__DIR__),$env);
@@ -27,6 +27,10 @@ try {
     putenv('COPRO_FINANCE_CONFIG='.$config);
     putenv('COPRO_FINANCE_STORAGE='.$root.'/storage');
     putenv('COPRO_FINANCE_INSTALL_TOKEN_FILE='.$key);
+    putenv('COPRO_FINANCE_DB_HOST=db');
+    bootTest('--start',false);
+    if (file_exists($key)) throw new RuntimeException('Paramètres SQL incomplets acceptés');
+    putenv('COPRO_FINANCE_DB_HOST');
     file_put_contents($root.'/storage/example','test');
     bootTest('--start',false);
     unlink($root.'/storage/example');

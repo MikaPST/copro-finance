@@ -1,3 +1,3 @@
 <?php
 declare(strict_types=1);
-return '1.5.15';
+return '1.5.16';

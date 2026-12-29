@@ -8,7 +8,7 @@ const {execFileSync,spawn}=require('node:child_process')
 const {once}=require('node:events')
 const fs=require('node:fs'),path=require('node:path'),os=require('node:os')
 const php=process.env.TEST_PHP||'php'
-const origin='http://192.168.1.20:8589',wrongPort='http://192.168.1.20:8590'
+const origin='http://192.168.1.20:8589',wrongPort='http://192.168.1.20:8590',otherIP='http://192.168.1.21:8589'
 const root=fs.mkdtempSync(path.join(os.tmpdir(),'cf-docker-lan-'))
 const config=path.join(root,'local.php'),storage=path.join(root,'storage'),key=root+'/installation.key'
 const env=Object.fromEntries(Object.entries(process.env).filter(([k])=>!/^(COPRO_FINANCE_|ORIGINE_|PHP_CLI_SERVER_WORKERS)/i.test(k)))
@@ -30,7 +30,7 @@ async function open(proxy){
  const page=await browser.newPage({proxy,serviceWorkers:'block'})
  page.setDefaultTimeout(10000)
  page.on('pageerror',e=>errors.push(e.name))
- await page.route('**/*',route=>[origin,wrongPort].includes(new URL(route.request().url()).origin)?route.continue():route.abort())
+ await page.route('**/*',route=>[origin,wrongPort,otherIP].includes(new URL(route.request().url()).origin)?route.continue():route.abort())
  return page
 }
 async function status(page,url,expected,check){
@@ -134,7 +134,9 @@ async function share(page,proxy){
   browser=await chromium.launch({channel:'chrome',headless:true,proxy:disabled})
   const closed=await open(disabled)
   await status(closed,origin,403,'HTTP LAN interdit par défaut')
-  const enabled=await serve({...env,COPRO_FINANCE_ALLOW_HTTP_LAN:'1'})
+  const automatic={...env}
+  delete automatic.COPRO_FINANCE_PORTAL
+  const enabled=await serve(automatic)
   const page=await open(enabled)
   // Réponses locales indépendantes de la publication réelle, sans requête vers GitHub.
   await page.route(u=>['updates','updatesCheck','updatesDiscover'].includes(u.searchParams.get('action')),async route=>{
@@ -207,6 +209,10 @@ async function share(page,proxy){
    return [authMode,user.role,user.admin,driver]
   }),['local','Administrateur',true,'SQLite'])
   await share(page,enabled)
+  await status(page,otherIP,403,'Adresse différente après installation')
+  const explicit=await open(await serve({...env,COPRO_FINANCE_ALLOW_HTTP_LAN:'1'}))
+  await status(explicit,origin,200,'Ancienne configuration explicite')
+  await explicit.close()
   await closed.context().addCookies(cookies)
   await status(closed,origin,403,'Désactivation du LAN malgré la session ouverte')
   await refusals()
@@ -220,7 +226,7 @@ async function share(page,proxy){
   },Array.from(bytes))
   assert.equal(digest,createHash('sha256').update(bytes).digest('hex'))
   assert.deepEqual(errors,[])
-  console.log('Docker · HTTP LAN explicite, installation SQLite, session locale, partage, empreinte PDF et refus contrôlés')
+  console.log('Docker · HTTP automatique et explicite, adresse confirmée, installation SQLite, session locale, partage, empreinte PDF et refus contrôlés')
  }finally{
   await browser?.close()
   for(const child of servers)if(child.pid&&child.exitCode===null&&child.signalCode===null){child.kill();await once(child,'exit')}

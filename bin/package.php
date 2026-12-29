@@ -51,7 +51,7 @@ $dist=$root.'/dist';
 $version=require $root.'/app/version.php';
 $target=$dist.'/Copro-Finance-'.$version.'.zip';
 $dockerOnly=['Dockerfile','.dockerignore','compose.yaml','compose.mariadb.yaml','compose.image.yaml',
-    'docker/apache.conf','docker/copro-finance.ini','docker/prepare.php','docker/health.php','docker/smoke.php'];
+    'docker/apache.conf','docker/copro-finance.ini','docker/launch.c','docker/prepare.php','docker/health.php','docker/smoke.php'];
 $files=[...$dockerOnly,'README.md','CHANGELOG.md','config/example.php',
     'docs/badges/version.svg','docs/badges/licence.svg','docs/badges/php.svg',
     'docs/badges/stockage.svg','docs/badges/docker.svg','docs/badges/wordpress.svg',

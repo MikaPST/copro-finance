@@ -94,52 +94,48 @@ Dans les deux cas, faites pointer le domaine HTTPS uniquement vers `copro-financ
 
 ### Docker
 
-**Linux amd64 · HTTP par défaut · SQLite incluse.** Pour une première installation sur un serveur ou un NAS, remplacez l’IP et le chemin ci-dessous. Le dossier parent doit exister. La commande refuse un dossier déjà présent. Exécutez ces commandes en tant que root sur l’hôte Docker.
+**Linux amd64 · SQLite incluse · HTTP sur le port 8589.** Depuis le dossier dédié à Copro Finance, lancez une seule commande. Aucun fichier `.env` ni sous-dossier à préparer.
 
 ```bash
-IP=192.168.1.20
-DIR=/mnt/user/appdata/copro-finance
-mkdir -m 700 "$DIR" && chown 33:33 "$DIR" &&
-docker run -d --name copro-finance --pull=always --restart unless-stopped --cap-drop ALL \
-  -p "$IP:8589:8080" -v "$DIR:/var/lib/copro-finance" \
-  -e COPRO_FINANCE_PORTAL="http://$IP:8589" -e COPRO_FINANCE_ALLOW_HTTP_LAN=1 \
+docker run -d --name copro-finance --restart unless-stopped -u 0 \
+  -p 8589:8080 -v "$PWD:/var/lib/copro-finance" \
   ghcr.io/mikapst/copro-finance:latest
 ```
 
-Ouvrez **`http://192.168.1.20:8589`** avec votre IP. Pour lire le code privé de l’assistant, lancez `docker exec copro-finance copro-code`.
+Ouvrez **`http://IP-DU-SERVEUR:8589`** ou [http://localhost:8589](http://localhost:8589/) sur le même PC. L’assistant retient l’adresse validée. Pour afficher le code privé, lancez `docker exec copro-finance copro-code`.
 
-Le dossier hôte regroupe **`config/`** (configuration et clés), **`documents/`** (pièces privées) et **`storage/`** (base SQLite, comptes et sauvegardes). Conservez les trois ensemble. [Mettre à jour un conteneur existant](docs/docker.md#mise-à-jour-de-limage).
+L’image crée **`config/`**, **`documents/`** et **`storage/`** dans le dossier courant. La base SQLite est dans `storage/finance.sqlite`. Si le dossier dédié n’existe pas encore, remplacez `$PWD` par son chemin absolu dans `-v`. Docker le crée au démarrage.
 
-**HTTP transmet les données en clair.** Limitez le port au réseau privé de confiance. Pour accéder au portail depuis Internet ou utiliser WordPress, terminez HTTPS sur votre [proxy inverse](docs/docker.md#ouvrir-le-portail-en-https). Le conteneur reste en HTTP sur le port 8080.
+`-u 0` permet au lanceur de préparer les dossiers avant de passer au compte `www-data` pour Apache et PHP. En cas d’erreur de droits, lancez `docker logs --tail 20 copro-finance`. [Conserver une installation existante](docs/docker.md#mise-à-jour-de-limage).
+
+**HTTP est en clair.** Le port est publié sur toutes les interfaces. Limitez-le au réseau privé de confiance. Pour Internet ou WordPress, utilisez un [proxy HTTPS](docs/docker.md#ouvrir-le-portail-en-https).
 
 #### Docker Compose
 
-Depuis un dossier neuf, Compose démarre sur `http://127.0.0.1:8080`. Pour personnaliser l’installation, placez les variables du tableau dans `.env` avant le démarrage.
+Depuis le dossier du projet, enregistrez [compose.yaml](https://github.com/MikaPST/copro-finance/releases/latest/download/compose.yaml) puis lancez la commande suivante.
 
 ```bash
-curl -fsSLo compose.yaml https://github.com/MikaPST/copro-finance/releases/latest/download/compose.yaml &&
-docker compose up -d --wait &&
-docker compose exec web copro-code
+docker compose up -d
 ```
 
-Pour une base **MariaDB**, remplacez uniquement le nom à la fin de l’URL par `compose.mariadb.yaml`. Le modèle crée les mots de passe et les volumes SQL séparément. [Exemple SQLite](https://github.com/MikaPST/copro-finance/blob/main/.env.example) · [Exemple MariaDB](https://github.com/MikaPST/copro-finance/blob/main/.env.mariadb.example).
+Même port et mêmes dossiers à côté de `compose.yaml`. Pour consulter les erreurs, lancez `docker compose logs web`. Pour obtenir le code, utilisez `docker compose exec web copro-code`. Pour **MariaDB**, enregistrez [ce modèle autonome](https://github.com/MikaPST/copro-finance/releases/latest/download/compose.mariadb.yaml) sous `compose.yaml`. Il crée les mots de passe et les volumes SQL.
 
 #### Variables Docker
 
-Aucune variable obligatoire pour Compose sur le même PC. Avec `docker run`, passez les réglages du portail par `-e NOM=valeur` et les montages par `-v`.
+**Toutes les variables ci-dessous sont facultatives.** Avec Compose, placez-les dans `.env` à côté du fichier YAML. Avec `docker run`, ajoutez `-e NOM=valeur` avant l’image. [Exemple SQLite](https://github.com/MikaPST/copro-finance/blob/main/.env.example) · [Exemple MariaDB](https://github.com/MikaPST/copro-finance/blob/main/.env.mariadb.example).
 
-| Variable | Quand la renseigner | Valeur par défaut et usage |
+| Variable | Valeur par défaut | Utilisation |
 |---|---|---|
-| `COPRO_FINANCE_DATA_DIR` | Facultative · Compose | Volume Docker nommé. Pour un dossier hôte, indiquez un chemin absolu accessible à l’UID 33, par exemple `/mnt/user/appdata/copro-finance`. |
-| `COPRO_FINANCE_BIND_IP` | Accès réseau · Compose | `127.0.0.1`. Indiquez l’IPv4 privée du serveur. Équivalent à l’adresse de `-p`. |
-| `COPRO_FINANCE_PORT` | Facultative · Compose | `8080`. Port publié sur l’hôte, par exemple `8589`. |
-| `COPRO_FINANCE_PORTAL` | Requise avec un proxy ou une adresse différente | URL du navigateur sans barre finale. Compose déduit l’URL HTTP de l’IP et du port. Avec `docker run`, la valeur par défaut est `http://127.0.0.1:8080`. |
-| `COPRO_FINANCE_ALLOW_HTTP_LAN` | Requise en HTTP sur le LAN | `0`. Passez à `1` pour une IPv4 privée et des comptes locaux. |
-| `COPRO_FINANCE_PROXY_CIDR` | Proxy HTTPS | `127.0.0.1/32`. Indiquez uniquement l’adresse du proxy vue par le conteneur, par exemple `192.0.2.10/32`. |
-| `COPRO_FINANCE_IMAGE` | Facultative · Compose | Version du modèle. Choisissez une version précise ou `ghcr.io/mikapst/copro-finance:latest`. |
-| `COPRO_FINANCE_DB_NAME` | Facultative · MariaDB | `copro_finance`. Nom de la base à la première installation. |
-| `COPRO_FINANCE_DB_USER` | Facultative · MariaDB | `copro_finance`. Nom du compte SQL du portail. |
-| `COMPOSE_FILE` | Facultative · Compose | `compose.yaml`. Autre fichier à utiliser, par exemple `compose.mariadb.yaml`. |
+| `COPRO_FINANCE_PORT` | `8589` | Port de l’hôte. Avec `docker run`, adaptez aussi `-p`, par exemple `-p 9000:8080 -e COPRO_FINANCE_PORT=9000`. |
+| `COPRO_FINANCE_BIND_IP` | `0.0.0.0` | Compose. Utilisez `127.0.0.1` pour réserver le port à l’hôte. Avec `docker run`, utilisez `-p 127.0.0.1:8589:8080`. |
+| `COPRO_FINANCE_DATA_DIR` | `.` | Compose. Dossier parent des trois répertoires, par exemple `/mnt/user/appdata/copro-finance`. Avec `docker run`, remplacez `$PWD` dans `-v`. |
+| `COPRO_FINANCE_PORTAL` | `auto` | Adresse choisie lors de l’installation. Pour un proxy HTTPS, fixez l’adresse publique, par exemple `https://finance.example.org`. |
+| `COPRO_FINANCE_ALLOW_HTTP_LAN` | `1` en mode automatique | `0` limite HTTP à la boucle locale. Avec `docker run` et une adresse HTTP privée fixée explicitement, renseignez `1`. |
+| `COPRO_FINANCE_PROXY_CIDR` | `127.0.0.1/32` | Adresse du proxy de confiance telle que vue par le conteneur. |
+| `COPRO_FINANCE_IMAGE` | Version du modèle | Compose. Référence complète de l’image, par exemple `ghcr.io/mikapst/copro-finance:latest`. |
+| `COPRO_FINANCE_DB_NAME` | `copro_finance` | MariaDB. Nom de la base à la première installation. |
+| `COPRO_FINANCE_DB_USER` | `copro_finance` | MariaDB. Nom du compte SQL du portail. |
+| `COMPOSE_FILE` | `compose.yaml` | Compose. Autre fichier à utiliser, par exemple `compose.mariadb.yaml`. |
 
 <details>
 <summary><strong>Variables internes, secrets et compatibilité des anciens projets</strong></summary>
@@ -152,8 +148,8 @@ Ces paramètres sont fournis par l’image et les modèles. Pour les remplacer, 
 | `COPRO_FINANCE_CONFIG` | `/var/lib/copro-finance/config/local.php` | Configuration privée de l’installation. |
 | `COPRO_FINANCE_STORAGE` | `/var/lib/copro-finance/storage` | Base locale, comptes et sauvegardes. Le dossier voisin `documents` conserve les pièces. |
 | `COPRO_FINANCE_INSTALL_TOKEN_FILE` | `/var/lib/copro-finance/config/installation.key` | Code d’installation. Un secret existant monté dans `/run/secrets/installation` reste prioritaire par défaut. |
-| `COPRO_FINANCE_DB_DRIVER` | `sqlite` ou `mariadb` | Moteur défini par le modèle choisi. Le changer ne transfère aucune donnée. |
-| `COPRO_FINANCE_DB_HOST` | `db` | Nom du service MariaDB sur le réseau privé. |
+| `COPRO_FINANCE_DB_DRIVER` | `sqlite` ou `mariadb` | Sans paramètres SQL, SQLite est intégrée. Le modèle MariaDB choisit son moteur. Avec `docker run`, `COPRO_FINANCE_DB_HOST` déclenche MariaDB et nécessite un nom, un utilisateur et un fichier de mot de passe. Aucun transfert automatique de données. |
+| `COPRO_FINANCE_DB_HOST` | `db` avec Compose | Nom du service MariaDB sur le réseau privé. |
 | `COPRO_FINANCE_DB_PORT` | `3306` | Port interne de MariaDB. |
 | `COPRO_FINANCE_DB_PASSWORD_FILE` | `/run/secrets/application` | Fichier du mot de passe lu par le portail. |
 | `MARIADB_DATABASE` et `MARIADB_USER` | `copro_finance` | Reprennent `COPRO_FINANCE_DB_NAME` et `COPRO_FINANCE_DB_USER` pour initialiser MariaDB. |

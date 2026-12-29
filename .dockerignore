@@ -9,6 +9,7 @@
 !docker/copro-finance.ini
 !docker/health.php
 !docker/prepare.php
+!docker/launch.c
 !docker/smoke.php
 !app/bootstrap.php
 !app/update.lock

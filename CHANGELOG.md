@@ -1,5 +1,11 @@
 # Historique des livraisons
 
+## Copro Finance 1.5.16
+
+- Démarrage Docker sur le port 8589 sans IP à renseigner. Le portail retient l’adresse validée dans l’assistant.
+- Création automatique des dossiers privés avec Docker et Compose. Diagnostic des droits dans le journal du conteneur.
+- SQLite intégrée par défaut. Les paramètres MariaDB, le port, l’adresse du proxy et les autres options sont documentés dans le README.
+
 ## Copro Finance 1.5.15
 
 - Une installation Docker HTTP avec un dossier hôte pour la configuration, les documents et les données. Le même conteneur accepte un proxy HTTPS. Les anciens volumes restent utilisables.

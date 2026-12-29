@@ -44,8 +44,8 @@ function prepareDirectories(): void {
     if (Environment::get('STORAGE')!==$storage ||
         !in_array(Environment::get('CONFIG'),[$base.'/local.php',$base.'/config/local.php'],true) ||
         !in_array(Environment::get('INSTALL_TOKEN_FILE'),[$base.'/installation.key',$base.'/config/installation.key'],true)) return;
-    if (!is_dir($base) || is_link($base) || !is_readable($base) || !is_writable($base)) {
-        refuse('Dossier Docker inaccessible. Donnez au compte www-data (UID 33) un dossier privé accessible en écriture.');
+    if (!is_dir($base) || is_link($base) || !is_readable($base) || (!present($base.'/config') && !is_writable($base))) {
+        refuse('Droits insuffisants. Le compte www-data (UID 33) doit pouvoir accéder au dossier monté et écrire dans config/, documents/ et storage/.');
     }
     $entries=array_diff(scandir($base),['.','..']);
     if (!present($base.'/config')) {
@@ -60,7 +60,7 @@ function prepareDirectories(): void {
     foreach (['storage','documents','config'] as $name) {
         $dir=$base.'/'.$name;
         if (is_link($dir) || !is_dir($dir) || !is_readable($dir) || !is_writable($dir)) {
-            refuse('Dossier privé incomplet. Vérifiez config, documents et storage avant de démarrer.');
+            refuse("Dossier privé incomplet ou droits insuffisants sur $name/. Vérifiez les droits en lecture et écriture de www-data (UID 33) et le montage.");
         }
     }
     foreach (['local.php','local.php.pending','local.php.installed','installation.key','storage/vault'] as $legacy) {
@@ -71,7 +71,18 @@ function prepareDirectories(): void {
     }
 }
 function preparePortal(bool $show): void {
-    if (!$show) prepareDirectories();
+    if (!$show) {
+        $driver=Environment::get('DB_DRIVER');
+        if (!in_array($driver,['sqlite','mariadb'],true)) refuse('Choisissez sqlite ou mariadb pour COPRO_FINANCE_DB_DRIVER.');
+        if ($driver==='mariadb') {
+            $password=Environment::get('DB_PASSWORD_FILE');
+            if (!Environment::get('DB_HOST') || !Environment::get('DB_NAME') || !Environment::get('DB_USER')
+                || !$password || !is_file($password) || !is_readable($password)) {
+                refuse('Configuration MariaDB incomplète. Vérifiez les variables COPRO_FINANCE_DB_HOST, DB_NAME, DB_USER et DB_PASSWORD_FILE. Aucun basculement vers SQLite.');
+            }
+        }
+        prepareDirectories();
+    }
     $config=Environment::get('CONFIG');
     $storage=Environment::get('STORAGE');
     $code=Environment::get('INSTALL_TOKEN_FILE');

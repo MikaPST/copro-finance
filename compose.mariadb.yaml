@@ -2,19 +2,23 @@
 # Code privé · docker compose exec web copro-code
 services:
   web:
-    image: &portal "${COPRO_FINANCE_IMAGE:-ghcr.io/mikapst/copro-finance:1.5.15}"
+    image: &portal "${COPRO_FINANCE_IMAGE:-ghcr.io/mikapst/copro-finance:1.5.16}"
     restart: unless-stopped
     init: true
+    # Préparation des trois montages, puis Apache et les commandes PHP sous www-data.
+    user: "0:0"
+    cap_add: [CHOWN, DAC_OVERRIDE, FOWNER, SETGID, SETUID]
     read_only: true
     cap_drop: [ALL]
     security_opt: ["no-new-privileges:true"]
     tmpfs:
       - /tmp:rw,noexec,nosuid,nodev,size=256m,mode=1777
     ports:
-      - "${COPRO_FINANCE_BIND_IP:-127.0.0.1}:${COPRO_FINANCE_PORT:-${ORIGINE_PORT:-8080}}:8080"
+      - "${COPRO_FINANCE_BIND_IP:-0.0.0.0}:${COPRO_FINANCE_PORT:-${ORIGINE_PORT:-8589}}:8080"
     environment:
-      COPRO_FINANCE_PORTAL: "${COPRO_FINANCE_PORTAL:-${ORIGINE_PORTAL:-http://${COPRO_FINANCE_BIND_IP:-127.0.0.1}:${COPRO_FINANCE_PORT:-${ORIGINE_PORT:-8080}}}}"
-      COPRO_FINANCE_ALLOW_HTTP_LAN: "${COPRO_FINANCE_ALLOW_HTTP_LAN:-0}"
+      COPRO_FINANCE_PORT: "${COPRO_FINANCE_PORT:-${ORIGINE_PORT:-8589}}"
+      COPRO_FINANCE_PORTAL: "${COPRO_FINANCE_PORTAL:-${ORIGINE_PORTAL:-auto}}"
+      COPRO_FINANCE_ALLOW_HTTP_LAN: "${COPRO_FINANCE_ALLOW_HTTP_LAN:-1}"
       COPRO_FINANCE_PROXY_CIDR: "${COPRO_FINANCE_PROXY_CIDR:-${ORIGINE_PROXY_CIDR:-127.0.0.1/32}}"
       COPRO_FINANCE_DB_DRIVER: mariadb
       COPRO_FINANCE_DB_HOST: db
@@ -26,7 +30,9 @@ services:
         condition: service_healthy
     networks: [default, database]
     volumes:
-      - "${COPRO_FINANCE_DATA_DIR:-mariadb_private}:/var/lib/copro-finance"
+      - "${COPRO_FINANCE_DATA_DIR:-.}/config:/var/lib/copro-finance/config"
+      - "${COPRO_FINANCE_DATA_DIR:-.}/documents:/var/lib/copro-finance/documents"
+      - "${COPRO_FINANCE_DATA_DIR:-.}/storage:/var/lib/copro-finance/storage"
       - db_application:/run/secrets:ro
 
   # Une seule préparation, sans réseau. Les redémarrages conservent les secrets.
@@ -73,7 +79,6 @@ networks:
   database:
     internal: true
 volumes:
-  mariadb_private:
   mariadb_data:
   db_application:
   db_admin:
