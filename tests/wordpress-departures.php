@@ -8,7 +8,7 @@ $driver=getenv('TEST_COPRO_DEPARTURES');
 if ($driver!==false) {
     $installed=configuration();
     ensure(Environment::get('DOCKER')==='1' && in_array($driver,['sqlite','mariadb'],true)
-        && $installed['auth_mode']==='local' && $installed['portal']==='http://127.0.0.1:8080'
+        && $installed['auth_mode']==='local' && $installed['portal']==='http://127.0.0.1:8589'
         && $installed['storage']===realpath(Environment::get('STORAGE'))
         && $installed['database']['driver']===$driver,'Conteneur de recette attendu.');
     $s=new Store($installed['storage'],database:$installed['database']);

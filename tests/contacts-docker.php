@@ -9,7 +9,7 @@ $driver=getenv('TEST_COPRO_CONTACTS');
 if (PHP_SAPI!=='cli' || getenv('COPRO_FINANCE_DOCKER')!=='1' || !in_array($driver,['sqlite','mariadb'],true)) exit(1);
 require 'app/bootstrap.php';
 $cfg=configuration();
-ensure($cfg['portal']==='http://127.0.0.1:8080' && $cfg['auth_mode']==='local'
+ensure($cfg['portal']==='http://127.0.0.1:8589' && $cfg['auth_mode']==='local'
     && $cfg['database']['driver']===$driver && $cfg['storage']===realpath(Environment::get('STORAGE')),
     'Installation de test Docker attendue.');
 $s=new Store($cfg['storage'],database:$cfg['database']);
