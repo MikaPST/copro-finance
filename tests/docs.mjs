@@ -95,9 +95,12 @@ const profiles=[...visible.matchAll(/```bash\n([\s\S]*?)\n```/g)].map(m=>m[1])
 assert.equal(profiles.length,2,'Une commande native et une commande Compose')
 const [runBlock,compose]=profiles
 assert(runBlock.includes('docker run -d')&&runBlock.includes('ghcr.io/mikapst/copro-finance:latest'))
-assert(runBlock.includes('-v "$PWD:/var/lib/copro-finance"')&&runBlock.includes('-u 0')&&runBlock.includes('-p 8589:8080'))
-assert(!profiles.some(s=>/mkdir|chown|chmod|prepare\.php|read -|\$IP|\$DIR| -e |--env/.test(s)||s.split('\n').length>4))
-assert.equal(compose,'docker compose up -d')
+assert(runBlock.includes('-v "$PWD:/var/lib/copro-finance"')&&runBlock.includes('-u 0'))
+const portArgs='-p 8080:8080 -e COPRO_FINANCE_PORT=8080'
+assert(runBlock.includes(portArgs),'Le port déclaré au portail doit correspondre au port publié sur l’hôte')
+assert(!profiles.some(s=>/mkdir|chown|chmod|prepare\.php|read -|\$IP|\$DIR| -e |--env/.test(s.replace(portArgs,''))||s.split('\n').length>4))
+assert.equal(compose,'COPRO_FINANCE_PORT=8080 docker compose up -d')
+assert(visible.includes('http://IP-DU-SERVEUR:8080')&&visible.includes('http://localhost:8080/'))
 assert(visible.includes('/releases/latest/download/compose.yaml')&&visible.includes('/releases/latest/download/compose.mariadb.yaml'))
 assert(visible.includes('compose.mariadb.yaml')&&visible.includes('docker exec copro-finance copro-code'))
 for(const file of ['compose.yaml','compose.mariadb.yaml']){

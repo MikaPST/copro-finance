@@ -6,9 +6,11 @@ Pour un **portail existant**, conservez les fichiers, les variables et les volum
 
 ## Dossier hôte privé
 
-L’image écoute en HTTP sur le port interne 8080, publié par défaut sur le port **8589** de l’hôte. Un proxy peut terminer HTTPS.
+Les commandes du README publient le port interne 8080 sur le port **8080** de l’hôte. Sans `COPRO_FINANCE_PORT`, les modèles Compose de la 1.5.16 utilisent 8589. Un proxy peut terminer HTTPS.
 
 Avec `docker run`, `$PWD` désigne le dossier courant, par exemple `/mnt/user/appdata/copro-finance`. Utilisez un dossier vide pour le premier lancement. Avec Compose, les trois dossiers sont créés à côté du fichier YAML. Seuls ces dossiers sont montés. Pour les placer ailleurs, indiquez `COPRO_FINANCE_DATA_DIR`. Conservez les trois ensemble.
+
+**Message « Dossiers incomplets »** · Arrêtez la boucle avec `docker stop copro-finance` puis vérifiez le montage avec `docker inspect -f '{{range .Mounts}}{{println .Source "→" .Destination}}{{end}}' copro-finance`. Pour la commande `docker run`, le dossier du serveur doit être à gauche et `/var/lib/copro-finance` à droite. Si la destination est incorrecte, recréez le conteneur avec le bon montage. Si le dossier contient déjà des données, vérifiez l’emplacement des trois sous-dossiers de la même installation avant de redémarrer. Ne supprimez aucun fichier.
 
 Le programme de démarrage intégré prépare les trois dossiers vides, puis abandonne ses privilèges avant de lancer PHP et Apache sous `www-data` (UID 33). Il ne change ni le propriétaire du dossier parent ni les droits de fichiers existants. Un dossier incomplet ou des données sans configuration demandent une vérification.
 
@@ -40,18 +42,18 @@ curl -fsSLo compose.yaml https://github.com/MikaPST/copro-finance/releases/lates
 
 ## Terminer l’installation
 
-Choisissez l’adresse que les membres utiliseront avant de valider l’assistant. Placez les [réglages facultatifs](../README.md#variables-docker) dans `.env` à côté de `compose.yaml`.
+Choisissez l’adresse que les membres utiliseront avant de valider l’assistant. Pour conserver le port 8080 à chaque démarrage, ajoutez `COPRO_FINANCE_PORT=8080` aux [réglages facultatifs](../README.md#variables-docker) dans `.env` à côté de `compose.yaml`.
 
 | Depuis quel poste ? | Adresse dans le navigateur |
 |---|---|
-| La machine Docker | [http://localhost:8589](http://localhost:8589/) par défaut, comptes locaux |
-| Un autre poste du réseau privé | [HTTP sur une IPv4 privée](#ouvrir-le-portail-en-http-sur-le-réseau-local) sur le port 8589, comptes locaux |
+| La machine Docker | [http://localhost:8080](http://localhost:8080/), comptes locaux |
+| Un autre poste du réseau privé | [HTTP sur une IPv4 privée](#ouvrir-le-portail-en-http-sur-le-réseau-local) sur le port 8080, comptes locaux |
 | Réseau privé ou Internet | [HTTPS avec un proxy inverse](#ouvrir-le-portail-en-https), requis pour WordPress et l’accès MCP distant |
 
 Depuis le dossier du projet, exécutez les deux commandes suivantes.
 
 ```sh
-docker compose up -d --wait &&
+COPRO_FINANCE_PORT=8080 docker compose up -d --wait &&
 docker compose exec web copro-code
 ```
 
@@ -106,16 +108,17 @@ Sauvegardez le projet avant toute modification. Utilisez la même adresse dans `
 
 **Les mots de passe, les cookies de session et les pièces circulent en clair.** Réservez ce mode à un réseau privé de confiance avec des comptes locaux. Filtrez l’accès aux seuls postes autorisés et ne redirigez jamais le port depuis Internet. Préférez [HTTPS](#ouvrir-le-portail-en-https) pour les données réelles.
 
-Sur le serveur, ouvrez `http://localhost:8589`. Depuis un autre appareil du réseau, ouvrez par exemple `http://192.168.1.20:8589` avec l’IPv4 privée du serveur. L’adresse validée dans l’assistant avec le code devient celle du portail. Pour plusieurs postes, choisissez une IPv4 privée stable dès l’installation. Le port est publié sur toutes les interfaces par défaut. Limitez-le au pare-feu.
+Sur le serveur, ouvrez `http://localhost:8080`. Depuis un autre appareil du réseau, ouvrez par exemple `http://192.168.1.20:8080` avec l’IPv4 privée du serveur. L’adresse validée dans l’assistant avec le code devient celle du portail. Pour plusieurs postes, choisissez une IPv4 privée stable dès l’installation. Le port est publié sur toutes les interfaces par défaut. Limitez-le au pare-feu.
 
 Le mode automatique accepte `localhost`, `127.0.0.1` et une IPv4 privée sur le port publié. La connexion doit venir d’une IPv4 privée ou de la boucle locale. Le portail ignore `X-Forwarded-For`. Pour restreindre le port au PC hôte, placez `COPRO_FINANCE_BIND_IP=127.0.0.1` et `COPRO_FINANCE_ALLOW_HTTP_LAN=0` dans `.env` avant l’installation.
 
 ## Ouvrir le portail en HTTPS
 
-Sur un réseau privé ou sur Internet, utilisez un domaine et un proxy inverse. Dans cet exemple, le navigateur ouvre `https://finance.example.org` sur le port 443. Le proxy de la machine Docker présente le certificat du domaine, termine TLS et transmet les requêtes à `http://127.0.0.1:8589`.
+Sur un réseau privé ou sur Internet, utilisez un domaine et un proxy inverse. Dans cet exemple, le navigateur ouvre `https://finance.example.org` sur le port 443. Le proxy de la machine Docker présente le certificat du domaine, termine TLS et transmet les requêtes à `http://127.0.0.1:8080`.
 
 ```dotenv
 COPRO_FINANCE_BIND_IP=127.0.0.1
+COPRO_FINANCE_PORT=8080
 COPRO_FINANCE_ALLOW_HTTP_LAN=0
 COPRO_FINANCE_PORTAL=https://finance.example.org
 COPRO_FINANCE_PROXY_CIDR=192.0.2.10/32

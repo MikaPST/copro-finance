@@ -94,17 +94,22 @@ Dans les deux cas, faites pointer le domaine HTTPS uniquement vers `copro-financ
 
 ### Docker
 
-**Linux amd64 · SQLite incluse · HTTP sur le port 8589.** Depuis le dossier dédié à Copro Finance, lancez une seule commande. Aucun fichier `.env` ni sous-dossier à préparer.
+**Linux amd64 · SQLite incluse · HTTP sur le port 8080.** Pour une première installation, lancez cette commande depuis un dossier dédié et vide. Aucun fichier `.env` ni sous-dossier à préparer.
 
 ```bash
 docker run -d --name copro-finance --restart unless-stopped -u 0 \
-  -p 8589:8080 -v "$PWD:/var/lib/copro-finance" \
+  -p 8080:8080 -e COPRO_FINANCE_PORT=8080 \
+  -v "$PWD:/var/lib/copro-finance" \
   ghcr.io/mikapst/copro-finance:latest
 ```
 
-Ouvrez **`http://IP-DU-SERVEUR:8589`** ou [http://localhost:8589](http://localhost:8589/) sur le même PC. L’assistant retient l’adresse validée. Pour afficher le code privé, lancez `docker exec copro-finance copro-code`.
+Ouvrez **`http://IP-DU-SERVEUR:8080`** ou [http://localhost:8080](http://localhost:8080/) sur le même PC. L’assistant retient l’adresse validée. Pour afficher le code privé, lancez `docker exec copro-finance copro-code`.
 
-L’image crée **`config/`**, **`documents/`** et **`storage/`** dans le dossier courant. La base SQLite est dans `storage/finance.sqlite`. Si le dossier dédié n’existe pas encore, remplacez `$PWD` par son chemin absolu dans `-v`. Docker le crée au démarrage.
+**Port déjà utilisé ?** Modifiez le premier port de `-p` et la valeur de `COPRO_FINANCE_PORT` ensemble, par exemple `-p 9000:8080 -e COPRO_FINANCE_PORT=9000`. Le port interne reste `8080`.
+
+**Dossier des données.** Dans `-v`, `$PWD` désigne le dossier courant du serveur. Pour un emplacement fixe, remplacez uniquement `$PWD` et gardez `/var/lib/copro-finance` à droite. Sur un NAS, utilisez par exemple `-v /mnt/user/appdata/copro-finance:/var/lib/copro-finance`.
+
+Docker crée le dossier hôte s’il manque. L’image y prépare **`config/`**, **`documents/`** et **`storage/`**. La base SQLite est dans `storage/finance.sqlite`.
 
 `-u 0` permet au lanceur de préparer les dossiers avant de passer au compte `www-data` pour Apache et PHP. En cas d’erreur de droits, lancez `docker logs --tail 20 copro-finance`. [Conserver une installation existante](docs/docker.md#mise-à-jour-de-limage).
 
@@ -115,10 +120,12 @@ L’image crée **`config/`**, **`documents/`** et **`storage/`** dans le dossie
 Depuis le dossier du projet, enregistrez [compose.yaml](https://github.com/MikaPST/copro-finance/releases/latest/download/compose.yaml) puis lancez la commande suivante.
 
 ```bash
-docker compose up -d
+COPRO_FINANCE_PORT=8080 docker compose up -d
 ```
 
-Même port et mêmes dossiers à côté de `compose.yaml`. Pour consulter les erreurs, lancez `docker compose logs web`. Pour obtenir le code, utilisez `docker compose exec web copro-code`. Pour **MariaDB**, enregistrez [ce modèle autonome](https://github.com/MikaPST/copro-finance/releases/latest/download/compose.mariadb.yaml) sous `compose.yaml`. Il crée les mots de passe et les volumes SQL.
+Pour conserver ce port lors des prochains `docker compose up`, ajoutez `COPRO_FINANCE_PORT=8080` au fichier `.env` à côté de `compose.yaml`. Une installation existante peut garder son port actuel.
+
+Affichez le code avec `docker compose exec web copro-code` et les erreurs avec `docker compose logs web`. Pour **MariaDB**, enregistrez [ce modèle autonome](https://github.com/MikaPST/copro-finance/releases/latest/download/compose.mariadb.yaml) sous `compose.yaml`. Il crée les mots de passe et les volumes SQL.
 
 #### Variables Docker
 
@@ -126,8 +133,8 @@ Même port et mêmes dossiers à côté de `compose.yaml`. Pour consulter les er
 
 | Variable | Valeur par défaut | Utilisation |
 |---|---|---|
-| `COPRO_FINANCE_PORT` | `8589` | Port de l’hôte. Avec `docker run`, adaptez aussi `-p`, par exemple `-p 9000:8080 -e COPRO_FINANCE_PORT=9000`. |
-| `COPRO_FINANCE_BIND_IP` | `0.0.0.0` | Compose. Utilisez `127.0.0.1` pour réserver le port à l’hôte. Avec `docker run`, utilisez `-p 127.0.0.1:8589:8080`. |
+| `COPRO_FINANCE_PORT` | `8589` si omise | Port de l’hôte. Les commandes ci-dessus le fixent à `8080`. Avec `docker run`, il doit correspondre au premier port de `-p`. |
+| `COPRO_FINANCE_BIND_IP` | `0.0.0.0` | Compose. Utilisez `127.0.0.1` pour réserver le port à l’hôte. Avec `docker run`, utilisez `-p 127.0.0.1:8080:8080`. |
 | `COPRO_FINANCE_DATA_DIR` | `.` | Compose. Dossier parent des trois répertoires, par exemple `/mnt/user/appdata/copro-finance`. Avec `docker run`, remplacez `$PWD` dans `-v`. |
 | `COPRO_FINANCE_PORTAL` | `auto` | Adresse choisie lors de l’installation. Pour un proxy HTTPS, fixez l’adresse publique, par exemple `https://finance.example.org`. |
 | `COPRO_FINANCE_ALLOW_HTTP_LAN` | `1` en mode automatique | `0` limite HTTP à la boucle locale. Avec `docker run` et une adresse HTTP privée fixée explicitement, renseignez `1`. |
