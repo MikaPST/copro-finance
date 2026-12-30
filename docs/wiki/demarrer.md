@@ -1,4 +1,4 @@
-[Wiki de Copro Finance](README.md) › Premiers pas
+[Wiki](README.fr.md) · [English](getting-started.md) · **Français**
 
 # Démarrer un exercice
 
@@ -38,4 +38,4 @@ Sur une installation d’essai, créez un exercice vide et un poste « Éclairag
 
 Ce petit exercice est indépendant de la résidence illustrée dans le wiki. Il permet de contrôler le sens des écarts sans publier de données.
 
-[← Accès et rôles](acces.md) · [Sommaire](README.md) · [Importer les pièces →](import-et-publication.md)
+[← Accès et rôles](acces.md) · [Sommaire](README.fr.md) · [Documents →](import-et-publication.md)

@@ -5,8 +5,52 @@ import {dirname,resolve,relative} from 'node:path'
 import assert from 'node:assert/strict'
 import {createHash} from 'node:crypto'
 const guides=['README.md','docs/README.fr.md']
-const documents=[...guides,'docs/docker.md','NOTICE.md','SECURITY.md','CONTRIBUTING.md',...readdirSync('docs/wiki').filter(s=>s.endsWith('.md')).map(s=>'docs/wiki/'+s)]
+// Une rubrique par ligne. Le sommaire sert aussi de page d'accueil sur GitHub.
+const wikiPairs=[
+ ['README.md','README.fr.md'],
+ ['installation.md','installer.md'],
+ ['languages.md','langues.md'],
+ ['access.md','acces.md'],
+ ['getting-started.md','demarrer.md'],
+ ['documents.md','import-et-publication.md'],
+ ['redaction.md','masques.md'],
+ ['finances.md','comptes.md'],
+ ['council.md','coordination.md'],
+ ['meetings.md','assemblee.md'],
+ ['publishing.md','publier.md'],
+ ['ai-assistants.md','assistants.md'],
+ ['maintenance.en.md','maintenance.md'],
+ ['faq.md','questions.md']
+]
+const wikiFiles=readdirSync('docs/wiki').filter(s=>s.endsWith('.md'))
+const documents=[...guides,'docs/docker.md','NOTICE.md','SECURITY.md','CONTRIBUTING.md',...wikiFiles.map(s=>'docs/wiki/'+s)]
 const read=f=>readFileSync(f,'utf8')
+assert.deepEqual(wikiPairs.flat().sort(),wikiFiles.sort(),'Chaque page du wiki doit avoir un équivalent dans l’autre langue')
+for(const [locale,guide] of guides.entries()){
+ const home=wikiPairs[0][locale]
+ const source=read(guide)
+ const folder=locale?'wiki/':'docs/wiki/'
+ assert(source.includes('href="'+folder+home+'"'),guide+' · lien du menu vers le wiki')
+ const pages=new Set(wikiPairs.map(pair=>pair[locale]))
+ const index=read('docs/wiki/'+home)
+ for(const pair of wikiPairs){
+  const name=pair[locale],alternate=pair[1-locale]
+  const text=read('docs/wiki/'+name).replaceAll('\r\n','\n')
+  const [header,...body]=text.split('\n')
+  const toggle=locale?'[English]('+alternate+') · **Français**':'**English** · [Français]('+alternate+')'
+  assert(header.endsWith(toggle),name+' · sélecteur attendu vers '+alternate)
+  if(name!==home){
+   assert(header.startsWith('[Wiki]('+home+')'),name+' · retour au sommaire')
+   assert(index.includes(']('+name+')')||index.includes(']('+name+'#'),home+' · rubrique absente '+name)
+  }
+  for(const [,target] of body.join('\n').matchAll(/\]\(([^/#)]+\.md)(?:#|\))/g)){
+   assert(pages.has(target),name+' · changement de langue involontaire vers '+target)
+  }
+ }
+ for(const [,target] of source.matchAll(/(?:\]\(|href=")(?:docs\/)?wiki\/([^#")]+\.md)/g)){
+  assert(pages.has(target),guide+' · langue du lien vers '+target)
+ }
+}
 const version=read('app/version.php').match(/return '([0-9.]+(?:-[a-zA-Z0-9.-]+)?)'/)[1]
 const wordpress=read('wordpress-integration/copro-finance-connect/copro-finance-connect.php')
  .match(/Requires at least: ([\d.]+)/)[1]
@@ -149,4 +193,4 @@ for(const path of [...paths,'docs/captures/copro-finance.png']){
 }
 assert(read('LICENSE').includes('GNU AFFERO GENERAL PUBLIC LICENSE'))
 assert(read('wordpress-integration/copro-finance-connect/LICENSE.txt').includes('Version 2, June 1991'))
-console.log('README anglais et français, '+total+' liens internes, '+paths.size+' captures, un bandeau et deux licences vérifiés.')
+console.log('README anglais et français, '+wikiPairs.length+' paires de pages du wiki, '+total+' liens internes, '+paths.size+' captures, un bandeau et deux licences vérifiés.')

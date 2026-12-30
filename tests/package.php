@@ -25,6 +25,10 @@ for ($i=0;$i<$zip->numFiles;$i++) {
 }
 $classic=[];
 for ($i=0;$i<$zip->numFiles;$i++) $classic[]=$zip->getNameIndex($i);
+foreach (glob($project.'/docs/wiki/*.md') as $guide) {
+    $relative='docs/wiki/'.basename($guide);
+    if (!in_array($relative,$classic,true)) throw new RuntimeException('Guide absent du ZIP · '.$relative);
+}
 if (!$zip->extractTo($root)) throw new RuntimeException('Extraction');
 $zip->close();
 $extra=['Dockerfile','.dockerignore','compose.yaml','compose.mariadb.yaml','compose.image.yaml',
@@ -65,9 +69,8 @@ foreach ([...$templates,'docs/import-annuel.md','bin/annual-import.php','bin/imp
           'public/assets/patrimoine.js','public/assets/patrimoine-forms.js',
           'public/assets/patrimoine-art.js','public/assets/patrimoine-model.js',
           'public/assets/contract-leads.js','public/assets/contract-review.js','public/assets/savings-comparison.js','public/assets/expense-proof.js',
-          'README.md','docs/README.fr.md','docs/docker.md','docs/wiki/README.md','docs/wiki/demarrer.md','docs/wiki/import-et-publication.md','docs/wiki/questions.md',
-          'docs/wiki/installer.md','docs/wiki/acces.md','docs/wiki/masques.md','docs/wiki/comptes.md','docs/wiki/coordination.md',
-          'docs/wiki/assemblee.md','docs/wiki/publier.md','docs/wiki/assistants.md','docs/wiki/maintenance.md','docs/releases/'.$appVersion.'.md',
+          'README.md','docs/README.fr.md','docs/docker.md','docs/wiki/README.md','docs/wiki/README.fr.md',
+          'docs/releases/'.$appVersion.'.md',
           'docs/captures/copro-finance.png',
           'docs/captures/portail/connect-fr.png','docs/captures/portail/connect-en.png',
           'docs/captures/portail/vue-ensemble-en.png','docs/captures/portail/mobile-en.png',

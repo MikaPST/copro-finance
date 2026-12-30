@@ -1,4 +1,4 @@
-[Wiki de Copro Finance](README.md) › Conseil et syndic
+[Wiki](README.fr.md) · [English](council.md) · **Français**
 
 # Organiser la revue, les échanges et les actions
 
@@ -48,4 +48,4 @@ Attendez **Enregistré** avant de produire le **Compte rendu**. Ce PDF interne c
 
 Pour les invités, consultez le [guide du partage du tableau](publier.md#partager-le-tableau-des-actions). Pour les membres du conseil, le [guide des actions](../utilisation.md#tableau-des-actions) détaille les pièces, rapports et étiquettes.
 
-[← Lire les comptes](comptes.md) · [Sommaire](README.md) · [Préparer l’assemblée →](assemblee.md)
+[← Budgets et dépenses](comptes.md) · [Sommaire](README.fr.md) · [Assemblée générale →](assemblee.md)

@@ -1,8 +1,10 @@
-[Wiki de Copro Finance](README.md) › Assistants IA
+[Wiki](README.fr.md) · [English](ai-assistants.md) · **Français**
 
 # Donner à un assistant des droits précis
 
 Le **serveur MCP** permet à un assistant compatible de consulter le portail ou de préparer des ajouts à votre demande. Cette connexion est facultative. L’administrateur choisit les exercices, la durée et les droits de chaque personne. Le **connecteur MCP de reclassement** est un service distinct.
+
+Les diagnostics et les indications de configuration existent dans les [six langues du portail](langues.md). Gardez les noms des outils, les clés JSON et les modes techniques tels que le serveur les renvoie.
 
 ## Premier essai sans montant ni PDF
 
@@ -110,4 +112,4 @@ Une réponse globale `mixed` signale plusieurs niveaux. Consultez `lire_synthese
 
 Les anciennes clés conservent leurs droits sans bénéficier automatiquement des synthèses. [Paramètres et outils du serveur MCP](../api.md#serveur-mcp-pour-les-assistants-ia).
 
-[← Publier](publier.md) · [Sommaire](README.md) · [Sauvegarder et maintenir →](maintenance.md)
+[← Publication et partage](publier.md) · [Sommaire](README.fr.md) · [Sauvegardes et mises à jour →](maintenance.md)

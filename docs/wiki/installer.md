@@ -1,4 +1,4 @@
-[Wiki de Copro Finance](README.md) › Installation
+[Wiki](README.fr.md) · [English](installation.md) · **Français**
 
 # Installer le portail
 
@@ -10,6 +10,8 @@
 | Hôte avec conteneurs Linux et Docker Compose v2 | Un fichier Compose au choix et l’image officielle | [Installation avec Docker](#installation-avec-docker) |
 
 Remplacez `VERSION` par le numéro de la livraison. Comparez l’empreinte SHA-256 du ZIP au fichier `.sha256` fourni avant d’extraire l’archive. En cas de différence, interrompez l’installation et vérifiez la provenance du fichier. Le ZIP **Copro Finance Connect** sert uniquement à relier WordPress.
+
+Dès le premier écran, vérifiez la **langue du portail** suggérée par le navigateur. Les six langues sont disponibles avec le ZIP et avec Docker. Vous pourrez ensuite [changer la langue commune et celle de votre profil](langues.md).
 
 ## Choisir le stockage
 
@@ -29,6 +31,10 @@ Le critère utile est le nombre de personnes susceptibles d’enregistrer en mê
 
 ## Installation avec Docker
 
+Pour un seul conteneur, suivez la [commande Docker du README](../README.fr.md#docker), puis lancez `docker exec copro-finance copro-code`. Par défaut, le portail écoute sur le port 8080. Réservez le HTTP au réseau de confiance. Pour WordPress ou un accès public, préparez un proxy HTTPS.
+
+**Avec Docker Compose**
+
 1. Choisissez [SQLite](../docker.md#sqlite-avec-compose) ou [MariaDB](../docker.md#mariadb-avec-compose). Téléchargez le fichier de ce moteur sous le nom `compose.yaml` dans un nouveau dossier.
 2. Pour un domaine de résidence, préparez [HTTPS](../docker.md#ouvrir-le-portail-en-https) et les [réglages facultatifs](../README.fr.md#variables-docker).
 3. Dans ce dossier, exécutez `docker compose up -d --wait` puis `docker compose exec web copro-code`. Gardez ce code privé. Le port 8080 fonctionne sans fichier `.env`.
@@ -39,9 +45,9 @@ Le critère utile est le nombre de personnes susceptibles d’enregistrer en mê
 ## Terminer avec l’assistant
 
 1. Avec **Comptes locaux**, créez le premier administrateur. Avec **WordPress**, suivez la [liaison avec Copro Finance Connect](../installation.md#relier-les-deux-sites) puis utilisez **Tester la connexion**.
-2. Cliquez sur **Vérifier les réglages**. Relisez le domaine, la base et le mode de connexion. Confirmez sous dix minutes. Après toute modification, relancez la vérification.
+2. Cliquez sur **Vérifier les réglages**. Relisez la langue, le domaine, la base et le mode de connexion. Confirmez sous dix minutes. Après toute modification, relancez la vérification.
 3. Connectez-vous et ouvrez **Administration → Résidence**. Vérifiez les accès avant d’importer des pièces. Avec Docker, rejouez le contrôle `docker/smoke.php` de votre parcours après installation.
 
 > **Installation interrompue ?** Conservez le stockage, les fichiers de configuration et les marqueurs d’installation. Consultez la [procédure de reprise](../installation.md#obtenir-le-code-dinstallation) avant de réessayer.
 
-[Sommaire](README.md) · [Configurer les accès →](acces.md)
+[Sommaire](README.fr.md) · [Langues et exports →](langues.md)

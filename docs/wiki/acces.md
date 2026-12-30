@@ -1,4 +1,4 @@
-[Wiki de Copro Finance](README.md) › Accès
+[Wiki](README.fr.md) · [English](access.md) · **Français**
 
 # Se connecter et attribuer les rôles
 
@@ -7,6 +7,8 @@ Si vous voyez **Continuer avec WordPress**, connectez-vous sur le site relié. P
 **Mot de passe oublié ?** Si ce lien est proposé, indiquez votre adresse sur la page de connexion. Pour un compte actif déjà activé, vous recevrez un lien personnel valable 30 minutes. À défaut, contactez votre administrateur. Vous pouvez ignorer un message que vous n’avez pas demandé.
 
 ## Mon profil
+
+Avec un compte local ou WordPress, ouvrez **Mon profil → Langue d’affichage** pour [changer la langue de vos écrans et de vos exports](langues.md). Ce choix suit votre compte. La langue de WordPress se règle séparément.
 
 Avec un compte local, ouvrez **Mon profil** en bas du menu, ou en haut de l’espace syndic. Sur téléphone, ouvrez d’abord le menu. Le premier administrateur dispose des mêmes options. Avec WordPress, modifiez vos informations sur le site WordPress.
 
@@ -30,6 +32,10 @@ Dans **Administration → Résidence → Gérer les utilisateurs**, filtrez les 
 Le profil Syndic est exclusif. L’accès aux comptes de la résidence et la boîte du syndic sont séparés. Une autorisation de [réouverture](publier.md#corriger-un-exercice-publié) ou d’[assistant IA](assistants.md) s’accorde à part. [Consulter la matrice détaillée](../securite.md#matrice-effective).
 
 ## Administrateur principal
+
+Dans **Administration → Résidence → Langue du portail**, l’administrateur principal fixe la langue des visiteurs et des membres sans choix personnel. **Copro Finance Connect** suit la langue du compte WordPress. [Comparer les deux réglages](langues.md).
+
+[![Réglages de Connect en français et adresses à contrôler avant la liaison](../captures/portail/connect-fr.png)](../captures/portail/connect-fr.png)
 
 Avec Copro Finance 1.5.0 et Connect 1.6.0 ou ultérieurs, chaque liaison WordPress peut avoir un seul titulaire. L’administration de WordPress et celle du portail sont indépendantes dans les écrans de gestion des accès.
 
@@ -150,4 +156,4 @@ Vérifiez le profil et l’exercice ouvert. L’administrateur peut ensuite cons
 - Contrôlez les délégations, les accès IA et les liens de partage encore actifs. Un lien public peut continuer à fonctionner indépendamment du compte.
 - Sur un poste partagé, déconnectez-vous du portail et, le cas échéant, de WordPress.
 
-[← Installer](installer.md) · [Sommaire](README.md) · [Démarrer un exercice →](demarrer.md)
+[← Langues et exports](langues.md) · [Sommaire](README.fr.md) · [Exercices →](demarrer.md)

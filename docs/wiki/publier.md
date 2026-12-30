@@ -1,4 +1,4 @@
-[Wiki de Copro Finance](README.md) › Publication et partage
+[Wiki](README.fr.md) · [English](publishing.md) · **Français**
 
 # Publier les comptes et contrôler les partages
 
@@ -58,4 +58,4 @@ Dans **Photos dans l’iframe**, cochez les images que les visiteurs pourront vo
 
 L’archivage est **définitif**. Il fige le dossier, retire sa publication aux copropriétaires et ferme les partages du tableau. Le conseil et l’administrateur peuvent encore le consulter. Vérifiez les sauvegardes et les actions à reporter avant de confirmer. [Consulter les options selon l’état de l’exercice](../utilisation.md#supprimer-ou-archiver-un-exercice).
 
-[← Préparer l’AG](assemblee.md) · [Sommaire](README.md) · [Configurer un assistant IA →](assistants.md)
+[← Assemblée générale](assemblee.md) · [Sommaire](README.fr.md) · [Assistants IA →](assistants.md)

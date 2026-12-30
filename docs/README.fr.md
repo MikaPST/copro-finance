@@ -18,7 +18,7 @@
     <a href="#installer-copro-finance"><strong>Installer</strong></a> &nbsp;·&nbsp;
     <a href="#mettre-à-jour-une-installation-classique"><strong>Mettre à jour</strong></a> &nbsp;·&nbsp;
     <a href="#le-portail-en-images">Captures d’écran</a> &nbsp;·&nbsp;
-    <a href="wiki/README.md">Wiki</a> &nbsp;·&nbsp;
+    <a href="wiki/README.fr.md">Wiki</a> &nbsp;·&nbsp;
     <a href="https://github.com/MikaPST/copro-finance/releases/latest">Téléchargements</a>
   </p>
 </div>
@@ -33,7 +33,7 @@
 
 Pour une **première installation**, choisissez une seule commande. Chacune récupère la dernière version stable. [SQLite suffit sur un serveur unique](stockage.md). MariaDB est facultative.
 
-**Langues** · Français, anglais, italien, espagnol, allemand et portugais. Choisissez la langue commune à l’installation. Dans **Mon profil**, chaque membre peut choisir sa langue pour le portail. Copro Finance Connect suit la langue du compte WordPress. Les installations existantes conservent le français.
+**[Langues](wiki/langues.md)** · Français, anglais, italien, espagnol, allemand et portugais. Choisissez la langue commune à l’installation. Dans **Mon profil**, chaque membre peut choisir sa langue pour le portail. Copro Finance Connect suit la langue du compte WordPress. Les installations existantes conservent le français.
 
 Les bilans PDF et les tableaux exportés suivent votre profil. Les documents et les textes saisis par les membres conservent leur langue d’origine.
 
@@ -299,7 +299,7 @@ Le [serveur MCP](wiki/assistants.md) permet de choisir, par membre et par foncti
 
 ## Ressources
 
-- **Utilisation** · [Premiers pas](wiki/demarrer.md) · [Guide complet](utilisation.md) · [FAQ](wiki/questions.md) · [Wiki](wiki/README.md)
+- **Utilisation** · [Premiers pas](wiki/demarrer.md) · [Guide complet](utilisation.md) · [FAQ](wiki/questions.md) · [Wiki](wiki/README.fr.md)
 - **Administration** · [Installation](installation.md) · [Sauvegardes](wiki/maintenance.md) · [E-mails](exploitation.md#messagerie-smtp) · [Sécurité](securite.md)
 - **Projet** · [Nouveautés](../CHANGELOG.md) · [Contribuer](../CONTRIBUTING.md) · [API](api.md) · [Signaler un problème](https://github.com/MikaPST/copro-finance/issues) · [Signalement confidentiel](../SECURITY.md)
 

@@ -5,7 +5,7 @@ Merci de proposer un exemple court avec une résidence fictive, la version utili
 ## Préparer une modification
 
 - Utilisez une copie de travail et une base éphémère. Gardez configurations, comptes, pièces et archives de résidences hors du dépôt.
-- Maintenez ensemble le [README anglais](README.md) et le [README français](docs/README.fr.md). Gardez les commandes et les variables identiques. Rédigez les guides détaillés en français.
+- Maintenez ensemble le [README anglais](README.md) et le [README français](docs/README.fr.md). Gardez les commandes et les variables identiques. Pour chaque fonctionnalité ou changement de procédure, actualisez les pages concernées du [wiki anglais](docs/wiki/README.md) et du [wiki français](docs/wiki/README.fr.md) dans le même changement. Conservez les liens existants et le sélecteur de langue en tête de chaque page. Déclarez les nouvelles paires dans `tests/docs.mjs` et leurs fichiers dans `bin/package.php`. Les notices techniques détaillées restent en français.
 - Préservez le clavier, les thèmes clair et sombre, le mobile et le mode lecture seule.
 - Pour chaque modification de calcul, ajoutez des exemples au centime, un cas nul et un cas sans donnée. Pour chaque évolution de schéma, couvrez SQLite et MariaDB.
 - Vérifiez les droits sur le serveur et le contenu des publications et des exports. Les tests de lecture PDF utilisent des pièces synthétiques.

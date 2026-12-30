@@ -1,4 +1,4 @@
-[Wiki de Copro Finance](README.md) › Documents
+[Wiki](README.fr.md) · [English](documents.md) · **Français**
 
 # Du premier relevé à la publication
 
@@ -19,6 +19,8 @@
 
 ## Déposer et contrôler des PDF
 
+Les indications d’import suivent [votre langue](langues.md). La reconnaissance des relevés vise les documents français. Ouvrir le portail en anglais ne traduit pas le PDF.
+
 Pour un chantier, vérifiez le montant voté dans le procès-verbal. Reprenez les dépenses du relevé détaillé ou des factures. Si vous saisissez une facture, choisissez le chantier et le poste indiqué sur la pièce, par exemple **67100100 · Travaux** ou **67100000 · Honoraires sur travaux**. Si la dépense figure déjà dans le relevé importé, [rattachez la facture au ticket](#rattacher-un-justificatif).
 
 1. Vérifiez l’exercice en haut de page. Déposez les fichiers dans **Documents**. Pour une facture photographiée, cadrez la pièce entière. Les photos JPG et PNG sont converties en PDF dans le navigateur.
@@ -38,7 +40,7 @@ Un **Document seul** conserve le fichier sans créer d’écriture. Pour ajouter
 
 ## Reprendre un tableau ou plusieurs exercices
 
-Dans un import par tableur, utilisez une première ligne d’en-têtes, des dates `AAAA-MM-JJ` et des montants en euros. Relisez les correspondances et recalculez l’aperçu avant de confirmer. [Consulter les formats attendus](../utilisation.md#préparer-et-publier-un-exercice).
+Dans un import par tableur, utilisez une première ligne d’en-têtes, des dates `AAAA-MM-JJ` et des montants en euros. Depuis la 1.6.1, le lecteur CSV accepte aussi un premier champ entre guillemets après une marque d’encodage UTF-8. Relisez les correspondances et recalculez l’aperçu avant de confirmer. [Consulter les formats attendus](../utilisation.md#préparer-et-publier-un-exercice).
 
 Pour une reprise annuelle préparée par l’exploitant, le [modèle d’import annuel](../import-annuel.md) rapproche les dépenses et le budget voté des totaux de contrôle et des PDF. Les montants des CSV sont en euros, les totaux de contrôle du fichier JSON en centimes.
 
@@ -48,4 +50,4 @@ Pour une reprise annuelle préparée par l’exploitant, le [modèle d’import 
 - Dans **Documents**, utilisez **Vérifier les votes et les dates** pour retrouver les décisions dans les procès-verbaux de la période ou d’un exercice voisin.
 - Faites [relire les comptes](comptes.md), puis [préparez la publication](publier.md). Le dépôt laisse les nouvelles données dans le dossier interne.
 
-[← Démarrer](demarrer.md) · [Sommaire](README.md) · [Créer une copie collective →](masques.md)
+[← Exercices](demarrer.md) · [Sommaire](README.fr.md) · [Confidentialité des PDF →](masques.md)

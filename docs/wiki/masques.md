@@ -1,4 +1,4 @@
-[Wiki de Copro Finance](README.md) › Confidentialité des PDF
+[Wiki](README.fr.md) · [English](redaction.md) · **Français**
 
 # Créer une copie collective et reprendre la relecture
 
@@ -45,4 +45,4 @@ La première lecture de la copie contrôle toutes ses images. Elle peut révéle
 
 Si une version déjà diffusée contient une information privée, consultez la [procédure de blocage](publier.md#bloquer-une-version-de-pdf).
 
-[← Importer](import-et-publication.md) · [Sommaire](README.md) · [Vérifier les comptes →](comptes.md)
+[← Documents](import-et-publication.md) · [Sommaire](README.fr.md) · [Budgets et dépenses →](comptes.md)

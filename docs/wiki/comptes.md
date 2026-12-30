@@ -1,10 +1,12 @@
-[Wiki de Copro Finance](README.md) › Comptes
+[Wiki](README.fr.md) · [English](finances.md) · **Français**
 
 # Lire le budget et retrouver une dépense
 
 **Copropriétaires**, vous consultez les comptes collectifs de la résidence. Votre décompte personnel se demande au syndic. **Conseil et administration**, votre vue courante peut déjà contenir des corrections qui attendent la prochaine publication.
 
 ## Lire le bilan publié
+
+Pour générer un bilan dans une autre langue, choisissez-la dans **Mon profil** avant l’export. [Vérifiez les libellés, les dates et les formats des montants](langues.md#exporter-dans-une-autre-langue). Les valeurs des écritures restent identiques.
 
 1. Choisissez l’exercice en haut de page puis ouvrez **Vue d’ensemble**. Lorsque l’année en cours manque de données, **Voir les comptes approuvés** peut vous ramener au dernier exercice approuvé accessible.
 2. Repérez le budget de référence, les dépenses, l’écart et le taux de consommation. Le bouton **Comprendre les chiffres** explique les termes employés sur la page.
@@ -51,4 +53,4 @@ Dans cet exemple, le budget passe de **56 000 €** en 2025-2026 à **58 800 €
 
 En cas d’écart inexpliqué, ouvrez les pages justificatives puis [préparez une question au syndic](coordination.md#préparer-une-question). [Approfondir la lecture des indicateurs](../utilisation.md#interpréter-les-indicateurs).
 
-[← Masquer un PDF](masques.md) · [Sommaire](README.md) · [Organiser la revue →](coordination.md)
+[← Confidentialité des PDF](masques.md) · [Sommaire](README.fr.md) · [Conseil et syndic →](coordination.md)

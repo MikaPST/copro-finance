@@ -1,4 +1,4 @@
-[Wiki de Copro Finance](README.md) › Maintenance
+[Wiki](README.fr.md) · [English](maintenance.en.md) · **Français**
 
 # Sauvegarder, restaurer et mettre à jour
 
@@ -11,6 +11,17 @@
 | Remettre une synthèse aux copropriétaires | [Bilan PDF publié](comptes.md#lire-le-bilan-publié) | Document de consultation |
 
 Le ZIP d’installation distribue le logiciel. Les données de la résidence se sauvegardent séparément dans un espace privé.
+
+## Versions du portail et de Connect
+
+Le portail et son extension WordPress ont des numéros indépendants. Pour la [livraison 1.6.1](https://github.com/MikaPST/copro-finance/releases/tag/v1.6.1), vérifiez chaque composant à son emplacement.
+
+| Composant | Version de cette livraison | Où le mettre à jour ? |
+|---|---|---|
+| Copro Finance | 1.6.1 | [Administration → Maintenance](#mise-à-jour-en-un-clic) ou [hôte Docker](#docker) |
+| Copro Finance Connect | 1.6.2 | [Extensions dans WordPress](#extension-wordpress) sur le site relié |
+
+Avec des comptes locaux, seule la première ligne vous concerne. Le passage du portail 1.6.0 à 1.6.1 ne demande ni migration de schéma ni réimportation des exercices. [Vérifiez la langue du portail et celle de Connect](langues.md).
 
 ## Transférer des exercices
 
@@ -28,7 +39,7 @@ Ce parcours permet aussi de [changer de moteur de stockage](../stockage.md#sauve
 
 **Responsable de l’hébergement**, convenez avec la résidence de la fréquence des copies, de leur emplacement indépendant, des personnes habilitées et du délai de remise en service. Préparez une alerte en cas d’échec et vérifiez la date de la dernière sauvegarde dans **Administration → Maintenance**.
 
-- Conservez une copie cohérente de la base, du stockage privé et du coffre de PDF, ainsi que les originaux utiles conservés à part. Évitez la copie à chaud du seul fichier SQLite.
+- Conservez une copie cohérente de la base, du stockage privé avec son dossier `.languages/` et du coffre de PDF, ainsi que les originaux utiles conservés à part. Évitez la copie à chaud du seul fichier SQLite.
 - Protégez séparément les comptes locaux, la configuration, les secrets et la version du logiciel. Si WordPress fournit les identités, prévoyez la reprise de la liaison et des identifiants correspondants.
 - La sauvegarde applicative ne couvre pas les relectures personnelles en cours. Conservez le stockage privé et sa clé de suivi pour une reprise de l’instance.
 - Avec Docker, sauvegardez les volumes persistants et les fichiers privés du projet. Pour MariaDB, utilisez une sauvegarde cohérente du moteur ou un arrêt maîtrisé avant copie. [Vérifier les volumes selon le moteur](../docker.md#conservation-et-maintenance).
@@ -101,6 +112,8 @@ php '/chemin/vers/copro-finance/bin/update.php' --worker
 Si le panneau d’hébergement demande cinq champs pour la fréquence, indiquez `* * * * *` et collez la commande séparément. La tâche `--worker` traite uniquement les demandes lancées par un administrateur. Sans demande, elle ne contacte pas GitHub. Retrouvez le résultat dans **Maintenance**. Si la tâche ne passe pas, vérifiez le chemin, la fréquence, le journal PHP et les droits du compte utilisé.
 
 #### Commande de secours
+
+Les messages de maintenance suivent la langue du portail. Pour choisir une autre langue le temps d’une commande, utilisez [la variable `COPRO_FINANCE_LANG`](langues.md#hébergement-et-intégrations).
 
 **Mise à jour par SSH** · Le ZIP classique contient le script `bin/update.php`. Utilisez le compte du site et le même environnement PHP que le portail. Sauvegardez l’installation et vérifiez les notes GitHub. Si vous avez installé le portail avec la commande Linux du README, exécutez ceci depuis la racine publique du domaine. Le lien `index.php` permet de retrouver le répertoire privé sans recopier son chemin.
 
@@ -184,4 +197,4 @@ Dès Connect 1.3.0, activez les mises à jour automatiques depuis la liste des e
 
 Après la mise à jour, testez la connexion, la consultation d’une publication, l’ouverture d’un PDF autorisé et l’enregistrement d’une fiche sur un environnement d’essai.
 
-[← Assistants IA](assistants.md) · [Sommaire](README.md) · [Questions fréquentes →](questions.md)
+[← Assistants IA](assistants.md) · [Sommaire](README.fr.md) · [Questions fréquentes →](questions.md)

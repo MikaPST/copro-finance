@@ -1,38 +1,37 @@
-# Wiki de Copro Finance
+[Copro Finance](../../README.md) · **English** · [Français](README.fr.md)
 
-[Présentation du projet](../README.fr.md) · [Guide d’utilisation](../utilisation.md) · [Questions fréquentes](questions.md)
+# Copro Finance wiki
 
-**Quel est votre rôle dans la copropriété ?** Choisissez votre point de départ. Les mêmes guides sont disponibles sur GitHub et dans le dossier `docs/wiki` du ZIP extrait. Toutes les illustrations utilisent des données fictives. Ouvrez une image pour l’agrandir.
+[![Copro Finance](../captures/copro-finance.png)](../../README.md)
 
-| Vous êtes… | Première visite | Pour aller plus loin |
+**Start with your role** or jump to [installation](installation.md), [languages and exports](languages.md), [updates](maintenance.en.md#update-an-installation) or the [FAQ](faq.md).
+
+| Your role | Start here | Next step |
 |---|---|---|
-| Copropriétaire | [Lire le bilan publié](comptes.md#lire-le-bilan-publié) | [Retrouver un ticket et sa pièce](comptes.md#retrouver-une-dépense) |
-| Membre du conseil syndical | [Ouvrir la bonne période](demarrer.md) | [Contrôler les justificatifs](import-et-publication.md) et [préparer une réunion](coordination.md) |
-| Syndic | [Répondre au conseil](coordination.md#répondre-en-tant-que-syndic) | [Comprendre la portée de son accès](acces.md) |
-| Administrateur | [Installer le portail](installer.md) et [attribuer les accès](acces.md) | [Publier les comptes](publier.md) et [sauvegarder les exercices](maintenance.md) |
-| Responsable de l’hébergement | [Choisir le stockage](installer.md#choisir-le-stockage) | [Préparer une restauration](maintenance.md#tester-la-reprise-du-portail) |
+| Co-owner | [Read the published figures](finances.md#read-the-published-figures) | [Find an expense and its PDF](finances.md#find-an-expense) |
+| Council member | [Check the financial year](getting-started.md) | [Review invoices](documents.md) and [track actions](council.md) |
+| Property manager | [Reply to the council](council.md#reply-as-the-property-manager) | [Check access and contacts](access.md) |
+| Administrator | [Set up accounts](access.md) | [Publish a review](publishing.md) or [connect an AI assistant](ai-assistants.md) |
+| Server operator | [Choose a database](installation.md#choose-storage) | [Back up and restore](maintenance.en.md) |
 
-[![Vue d’ensemble de la résidence de démonstration avec les montants du budget, des dépenses et de leur écart](../captures/portail/vue-ensemble.png)](../captures/portail/vue-ensemble.png)
+## From a statement to a published review
 
-## Suivre un exercice de bout en bout
+1. [Create a financial year](getting-started.md) using the dates on the property manager’s statement.
+2. [Import documents](documents.md) and [redact personal information](redaction.md) before sharing.
+3. [Reconcile expenses and the budget](finances.md). Keep building works and provisions separate.
+4. [Send questions and track actions](council.md), then [prepare the general meeting](meetings.md).
+5. [Publish the accounts or share the action board](publishing.md). Check what each audience can open.
 
-1. [Démarrer un exercice](demarrer.md) en reprenant les dates du relevé et le périmètre des charges.
-2. [Importer les pièces](import-et-publication.md), [masquer les informations personnelles](masques.md) et retrouver la page qui justifie chaque montant.
-3. [Vérifier le budget et les dépenses](comptes.md). Distinguer une facture, un avoir, une provision et un coût de travaux.
-4. [Préparer la revue du conseil](coordination.md), obtenir une réponse du syndic et suivre les actions.
-5. [Préparer l’assemblée générale](assemblee.md), puis retrouver les votes dans le procès-verbal.
-6. [Publier, corriger ou partager](publier.md) en vérifiant ce que chaque destinataire pourra lire.
+[![Demo overview showing the reference budget, expenses and variance](../captures/portail/vue-ensemble-en.png)](../captures/portail/vue-ensemble-en.png)
 
-## Pour une tâche précise
+## What changed in 1.6.1?
 
-- [Créer ma fiche de contact et choisir qui peut la voir](acces.md#partager-ses-coordonnées) · [Ajouter une agence ou un artisan](acces.md#ajouter-une-agence-ou-un-artisan) · [Gérer un changement de mandat](acces.md#changement-de-mandat)
+**Copro Finance 1.6.1** adds translated exports, import guidance and technical messages. **Copro Finance Connect 1.6.2** follows the language of the WordPress account. [Choose a language](languages.md) or [update the right component](maintenance.en.md#which-version-do-i-need).
 
-- **J’ai interrompu la lecture d’un PDF.** [Reprendre les masques et les pages vérifiées](masques.md#reprendre-une-relecture).
-- **Les chiffres divergent.** [Vérifier une différence avant de conclure](comptes.md#expliquer-un-écart).
-- **Je souhaite utiliser un assistant IA.** [Choisir ce qu’il peut lire, proposer ou ajouter](assistants.md).
-- **Un membre quitte le conseil.** [Retirer ses droits et préserver l’historique](acces.md#lors-du-départ-dun-membre).
-- **Nous changeons de serveur.** [Choisir la bonne sauvegarde](maintenance.md).
+## More help
 
-## Notices et références
+- [Set up contacts](access.md#share-your-contact-details) · [Resume a PDF review](redaction.md#resume-a-review) · [Investigate a variance](finances.md#explain-a-variance)
+- [Docker commands and settings](../../README.md#docker) · [Standard installation](../../README.md#standard-installation) · [Release history](https://github.com/MikaPST/copro-finance/releases)
+- Technical references in French · [Storage](../stockage.md) · [Operations](../exploitation.md) · [Security](../securite.md) · [Annual import](../import-annuel.md) · [API](../api.md)
 
-[Installation](../installation.md) · [Docker](../docker.md) · [Stockage](../stockage.md) · [Exploitation](../exploitation.md) · [Sécurité](../securite.md) · [Import annuel](../import-annuel.md) · [API](../api.md) · [Contribuer](../../CONTRIBUTING.md)
+Screenshots use fictitious data. Select an image to enlarge it. These guides also work from the extracted portal ZIP.

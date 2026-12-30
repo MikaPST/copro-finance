@@ -1,8 +1,18 @@
-[Wiki de Copro Finance](README.md) › Aide
+[Wiki](README.fr.md) · [English](faq.md) · **Français**
 
 # Questions fréquentes
 
 [Connexion](#connexion) · [Documents](#documents) · [Chiffres](#chiffres) · [Partage](#partage) · [Assistant IA](#assistant-ia) · [Maintenance](#maintenance)
+
+## Langues et versions
+
+### WordPress est en anglais et le portail en français. Où changer la langue ?
+
+Ouvrez **Mon profil → Langue d’affichage** dans le portail, puis générez à nouveau les exports souhaités. Connect suit la langue choisie dans WordPress. L’administrateur principal peut aussi [changer la langue commune](langues.md).
+
+### Les versions de Connect et de Copro Finance doivent-elles être identiques ?
+
+Non. Le portail et l’extension ont des versions indépendantes. [Consultez les deux numéros et les emplacements de mise à jour](maintenance.md#versions-du-portail-et-de-connect).
 
 ## Connexion
 
@@ -54,7 +64,7 @@ Les corrections internes deviennent visibles après une nouvelle publication. Ch
 
 ### Le tableau partagé ne suit pas les changements. Pourquoi ?
 
-Le lien simple affiche une version figée. Pour un cadre intégré, contrôlez l’expiration, l’adresse HTTPS autorisée et l’option d’actualisation automatique. [Comparer les modes de partage](publier.md#partager-le-tableau-des-actions).
+Le lien simple affiche une version figée. Pour un cadre intégré, contrôlez l’adresse HTTPS autorisée et l’option d’actualisation automatique. Vérifiez aussi les permissions du cadre si les liens ou le plein écran sont indisponibles. [Comparer les modes de partage](publier.md#partager-le-tableau-des-actions).
 
 ## Assistant IA
 
@@ -76,4 +86,6 @@ Vérifiez la sélection d’origine et la liste des exercices déjà présents s
 
 Indiquez les versions, le parcours, le résultat attendu et le résultat observé sur des données fictives. Écartez les noms, pièces, adresses privées, jetons et journaux bruts. Consultez le [guide de contribution](../../CONTRIBUTING.md) et, en cas de problème de sécurité, la [procédure de signalement](../../SECURITY.md).
 
-[← Sauvegardes et maintenance](maintenance.md) · [Sommaire du wiki](README.md) · [Guide complet](../utilisation.md)
+[Consulter le guide complet](../utilisation.md)
+
+[← Sauvegardes et mises à jour](maintenance.md) · [Sommaire](README.fr.md)

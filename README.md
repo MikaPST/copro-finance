@@ -12,13 +12,13 @@
     <a href="docs/installation.md"><img alt="64-bit PHP 8.5" src="docs/badges/php.svg"></a>
     <a href="docs/stockage.md"><img alt="SQLite or MariaDB" src="docs/badges/stockage.svg"></a>
     <a href="#docker"><img alt="Docker image for Linux amd64" src="docs/badges/docker.svg"></a>
-    <a href="docs/installation.md#copro-finance-connect"><img alt="Optional plugin for WordPress 6.4 and later" src="docs/badges/wordpress.svg"></a>
+    <a href="docs/wiki/access.md#connect-wordpress"><img alt="Optional plugin for WordPress 6.4 and later" src="docs/badges/wordpress.svg"></a>
   </p>
   <p>
     <a href="#install-copro-finance"><strong>Install</strong></a> &nbsp;·&nbsp;
     <a href="#update-a-standard-installation"><strong>Update</strong></a> &nbsp;·&nbsp;
     <a href="#screenshots">Screenshots</a> &nbsp;·&nbsp;
-    <a href="docs/wiki/README.md">Wiki (FR)</a> &nbsp;·&nbsp;
+    <a href="docs/wiki/README.md">Wiki</a> &nbsp;·&nbsp;
     <a href="https://github.com/MikaPST/copro-finance/releases/latest">Downloads</a>
   </p>
 </div>
@@ -31,15 +31,15 @@
 
 ## Install Copro Finance
 
-Choose one method for a **new installation**. Each uses the latest stable release. [SQLite works well on a single server](docs/stockage.md). MariaDB is optional.
+Choose one method for a **new installation**. Each uses the latest stable release. [SQLite works well on a single server](docs/wiki/installation.md#choose-storage). MariaDB is optional.
 
-**Languages** · English, French, Italian, Spanish, German and Portuguese. Choose the default during setup. In **My profile**, members can select their own language for the portal. Copro Finance Connect follows each user’s WordPress language. Existing installations start in French.
+**[Languages](docs/wiki/languages.md)** · English, French, Italian, Spanish, German and Portuguese. Choose the default during setup. In **My profile**, members can select their own language for the portal. Copro Finance Connect follows each user’s WordPress language. Existing installations start in French.
 
 PDF reports and spreadsheets use your profile language. Original documents and text entered by members stay in their original language.
 
 | Environment | Quick start |
 |:---|:---|
-| PHP 8.5 hosting | [Linux over SSH](#standard-installation) · [Without a terminal](docs/installation.md#assistant-de-première-installation) |
+| PHP 8.5 hosting | [Linux over SSH](#standard-installation) · [Without a terminal](docs/wiki/installation.md#standard-installation) |
 | Docker | [Docker CLI](#docker) · [Compose and MariaDB](#docker-compose) · [Settings](#docker-settings) |
 
 ### Standard installation
@@ -56,7 +56,7 @@ Connect over SSH as the site owner and open the **web root of your HTTPS domain*
 )
 ```
 
-Save the private path shown in your terminal. Open your domain over HTTPS and enter the installation code. Choose SQLite or MariaDB, then [local accounts](docs/wiki/acces.md#créer-un-accès-local) or [WordPress](#wordpress-accounts).
+Save the private path shown in your terminal. Open your domain over HTTPS and enter the installation code. Choose SQLite or MariaDB, then [local accounts](docs/wiki/access.md#create-a-local-account) or [WordPress](#wordpress-accounts).
 
 The checksum above verifies the [Linux installer](https://github.com/MikaPST/copro-finance/blob/main/bin/install-linux.sh). The installer checks the latest stable ZIP separately and removes temporary files.
 
@@ -121,7 +121,7 @@ Open **`http://SERVER-IP:8080`** or [http://localhost:8080](http://localhost:808
 
 Docker creates the host directory if it is missing. The image prepares **`config/`**, **`documents/`** and **`storage/`** inside it. SQLite uses `storage/finance.sqlite`. Keep the container path `/var/lib/copro-finance` unchanged.
 
-With `-u 0` the launcher can prepare the directories before switching to `www-data` for Apache and PHP. For permission errors, run `docker logs --tail 20 copro-finance`. [Updating an existing installation](docs/docker.md#mise-à-jour-de-limage).
+With `-u 0` the launcher can prepare the directories before switching to `www-data` for Apache and PHP. For permission errors, run `docker logs --tail 20 copro-finance`. [Updating an existing installation](docs/wiki/maintenance.en.md#docker).
 
 **HTTP sends data in plain text.** The command publishes the port on all interfaces. Restrict access to a trusted private network. For internet access or WordPress, use an [HTTPS reverse proxy](docs/docker.md#ouvrir-le-portail-en-https). You can also [switch to HTTPS after installation](docs/docker.md#changer-ladresse-dun-portail-existant).
 
@@ -185,13 +185,13 @@ The image and templates supply these settings. To override them, edit the servic
 
 </details>
 
-[Docker image](https://github.com/MikaPST/copro-finance/pkgs/container/copro-finance) · [Full guide](docs/docker.md) · [Backups and volumes](docs/docker.md#conservation-et-maintenance)
+[Docker image](https://github.com/MikaPST/copro-finance/pkgs/container/copro-finance) · [Full guide (FR)](docs/docker.md) · [Backups and volumes](docs/wiki/maintenance.en.md#back-up-the-whole-portal)
 
 ## Update a standard installation
 
-In the portal, go to **Administration → Maintenance → Vérifier maintenant → Mettre à jour**. Keep the tab open until the update completes, then select **Actualiser le portail**. The portal backs up your financial years and documents and verifies the backup before replacing files.
+In the portal, go to **Administration → Maintenance → Check now → Update**. Keep the tab open until the update completes, then select **Refresh the portal**. The portal backs up your financial years and documents and verifies the backup before replacing files.
 
-Each manual check queries GitHub. Automatic checks run on the first signed-in visit every 24 hours. [Email alerts](docs/wiki/maintenance.md#e-mails-aux-administrateurs) · [Automatic updates](docs/wiki/maintenance.md#correctifs-automatiques-quotidiens)
+Each manual check queries GitHub. Automatic checks run on the first signed-in visit every 24 hours. [Email alerts](docs/wiki/maintenance.en.md#email-notifications) · [Automatic updates](docs/wiki/maintenance.en.md#automatic-patches)
 
 ### Over SSH
 
@@ -206,9 +206,9 @@ To check without installing, replace `--apply` with `--check`. From the **privat
 <details>
 <summary><strong>Older releases and SQLite or MariaDB migrations</strong></summary>
 
-For 1.4.x, back up your installation and use the [recovery command](docs/wiki/maintenance.md#commande-de-secours). For 1.3.x, the contact directory requires migration 021.
+For 1.4.x, back up your installation and use the [recovery command](docs/wiki/maintenance.en.md#ssh-update). For 1.3.x, the contact directory requires migration 021.
 
-If the release notes require a migration, follow the [migration and rollback guide](docs/wiki/maintenance.md#migrer-les-tables-du-portail). Back up the installation, pause access and scheduled jobs, then reconnect the configuration and storage to the new private directory. Verify the target database before running this command.
+If the release notes require a migration, follow the [migration and rollback guide](docs/wiki/maintenance.en.md#database-migrations). Back up the installation, pause access and scheduled jobs, then reconnect the configuration and storage to the new private directory. Verify the target database before running this command.
 
 ```bash
 php bin/finance.php init && php bin/finance.php check
@@ -224,11 +224,11 @@ Check that `integrity` is `ok` and `foreignKeys` is `0` before restoring access.
 
 The board can compare invoices against the budget, find the relevant page of a supporting document and ask the property manager a question. Owners see the financial summary after publication. **All screenshots use fictional data.**
 
-| [Track expenses](docs/wiki/comptes.md) | [Review supporting documents](docs/wiki/import-et-publication.md) |
+| [Track expenses](docs/wiki/finances.md) | [Review supporting documents](docs/wiki/documents.md) |
 |:---|:---|
 | [![Expenses by category with access to invoices](docs/captures/portail/depenses-en.png)](docs/captures/portail/depenses-en.png) | [![Documents and suggested entries from PDFs](docs/captures/portail/documents-en.png)](docs/captures/portail/documents-en.png) |
 
-The browser processes PDFs and scans. Before sharing a copy, check the amounts and [redact personal information](docs/wiki/masques.md) on every page you keep.
+The browser processes PDFs and scans. Before sharing a copy, check the amounts and [redact personal information](docs/wiki/redaction.md) on every page you keep.
 
 <details>
 <summary><strong>Budgets, comparisons, account reviews and building works</strong></summary>
@@ -244,7 +244,7 @@ The browser processes PDFs and scans. Before sharing a copy, check the amounts a
 <details>
 <summary><strong>Board tasks and contact directory</strong></summary>
 
-| [Track decisions](docs/wiki/coordination.md) | [Share contact details](docs/wiki/acces.md#partager-ses-coordonnées) |
+| [Track decisions](docs/wiki/council.md) | [Share contact details](docs/wiki/access.md#share-your-contact-details) |
 |:---|:---|
 | [![Tasks assigned to the board](docs/captures/portail/actions-en.png)](docs/captures/portail/actions-en.png) | [![Sample contact cards](docs/captures/portail/contacts.png)](docs/captures/portail/contacts.png) |
 
@@ -276,19 +276,19 @@ The portal follows the browser’s theme. Select the moon or sun to save your pr
 
 ### Local accounts
 
-All members, including the first administrator, can change their first name, last name, sign-in email and password in [Mon profil](docs/wiki/acces.md#mon-profil). Contact details and sharing preferences are separate.
+All members, including the first administrator, can change their first name, last name, sign-in email and password in [My profile](docs/wiki/access.md#my-profile). Contact details and sharing preferences are separate.
 
-Go to **Administration → Résidence → Gérer les utilisateurs** to filter accounts by role or status and [create an account](docs/wiki/acces.md#créer-un-accès-local). Only administrators can assign roles.
+Go to **Administration → Residence → Manage users** to filter accounts by role or status and [create an account](docs/wiki/access.md#create-a-local-account). Only administrators can assign roles.
 
 ### WordPress accounts
 
 Use local accounts or connect WordPress with [Copro Finance Connect](https://github.com/MikaPST/copro-finance/releases/latest/download/copro-finance-connect.zip). The WordPress account that creates and confirms a new connection becomes the primary administrator. Other WordPress administrators have no portal access by default.
 
-[Connect WordPress](docs/installation.md#copro-finance-connect) · [Assign individual roles](docs/wiki/acces.md#attribuer-un-profil-individuel) · [Remove access](docs/wiki/acces.md#départ-dun-membre-wordpress)
+[Connect WordPress](docs/wiki/access.md#connect-wordpress) · [Assign individual roles](docs/wiki/access.md#assign-an-individual-role) · [Remove access](docs/wiki/access.md#when-a-wordpress-member-leaves)
 
 ### Optional AI assistant
 
-The [MCP server](docs/wiki/assistants.md) lets you choose permissions per member and feature. Choose read-only access, proposals for approval or direct additions to a draft. An assistant with PDF access may receive **the entire document**. People retain responsibility for final review, messages to the property manager and publication.
+The [MCP server](docs/wiki/ai-assistants.md) lets you choose permissions per member and feature. Choose read-only access, proposals for approval or direct additions to a draft. An assistant with PDF access may receive **the entire document**. People retain responsibility for final review, messages to the property manager and publication.
 
 <details>
 <summary><strong>Sample AI assistant permissions</strong></summary>
@@ -299,8 +299,8 @@ The [MCP server](docs/wiki/assistants.md) lets you choose permissions per member
 
 ## Resources
 
-- **Getting started** · [First steps](docs/wiki/demarrer.md) · [User guide](docs/utilisation.md) · [FAQ](docs/wiki/questions.md) · [Wiki](docs/wiki/README.md)
-- **Administration** · [Installation](docs/installation.md) · [Backups](docs/wiki/maintenance.md) · [Email](docs/exploitation.md#messagerie-smtp) · [Security](docs/securite.md)
-- **Project** · [Changelog](CHANGELOG.md) · [Contributing](CONTRIBUTING.md) · [API](docs/api.md) · [Report an issue](https://github.com/MikaPST/copro-finance/issues) · [Report a security issue privately](SECURITY.md)
+- **Getting started** · [First steps](docs/wiki/getting-started.md) · [User guide (FR)](docs/utilisation.md) · [FAQ](docs/wiki/faq.md) · [Wiki](docs/wiki/README.md)
+- **Administration** · [Installation](docs/wiki/installation.md) · [Backups](docs/wiki/maintenance.en.md) · [Email](docs/wiki/maintenance.en.md#email-notifications) · [Security (FR)](docs/securite.md)
+- **Project** · [Changelog](CHANGELOG.md) · [Contributing](CONTRIBUTING.md) · [API (FR)](docs/api.md) · [Report an issue](https://github.com/MikaPST/copro-finance/issues) · [Report a security issue privately](SECURITY.md)
 
 Portal licensed under [AGPL 3.0 only](LICENSE) · WordPress plugin under [GPL 2.0 or later](wordpress-integration/copro-finance-connect/LICENSE.txt) · [Credits and licenses](NOTICE.md)

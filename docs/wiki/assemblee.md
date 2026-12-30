@@ -1,4 +1,4 @@
-[Wiki de Copro Finance](README.md) › Assemblée générale
+[Wiki](README.fr.md) · [English](meetings.md) · **Français**
 
 # Préparer une assemblée et retrouver les décisions
 
@@ -38,4 +38,4 @@ Consultez **Voir les tickets** avant de saisir une facture supplémentaire. Ratt
 
 Le contrôle sur un exercice publié reste consultatif. Si une correction s’impose, demandez la [réouverture du dossier](publier.md#corriger-un-exercice-publié) et prévoyez une nouvelle publication.
 
-[← Réunion du conseil](coordination.md) · [Sommaire](README.md) · [Publier et partager →](publier.md)
+[← Conseil et syndic](coordination.md) · [Sommaire](README.fr.md) · [Publication et partage →](publier.md)
