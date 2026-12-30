@@ -27,7 +27,7 @@ async function serve(settings){
  return {server:url}
 }
 async function open(proxy){
- const page=await browser.newPage({proxy,serviceWorkers:'block'})
+ const page=await browser.newPage({proxy,serviceWorkers:'block',locale:'en-GB'})
  page.setDefaultTimeout(10000)
  page.on('pageerror',e=>errors.push(e.name))
  await page.route('**/*',route=>[origin,wrongPort,otherIP].includes(new URL(route.request().url()).origin)?route.continue():route.abort())
@@ -176,6 +176,11 @@ async function share(page,proxy){
   assert(csrf?.httpOnly&&!csrf.secure&&csrf.sameSite==='Strict','Cookie de l’assistant LAN')
   const form=page.locator('#install-form[data-docker][data-driver=sqlite]')
   assert.equal(await form.locator('[name=portal]').inputValue(),origin)
+  // Le navigateur suggère l’anglais. Le choix du français doit ensuite primer sur cet appareil.
+  const language=page.locator('#install-locale')
+  assert.equal(await language.inputValue(),'en')
+  await language.selectOption('fr')
+  assert.equal(await page.locator('html').getAttribute('lang'),'fr')
   await form.locator('#token').fill(token)
   const next=()=>page.locator('#next').click()
   await next()

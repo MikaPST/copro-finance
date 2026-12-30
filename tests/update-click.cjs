@@ -34,6 +34,8 @@ async function exercise(browser,mode){
   execFileSync(php,[...args,'tests/contacts-fixture.php',storage,url],{input:password,env})
   execFileSync(php,[...args,host,mode==='scheduled'?'web':mode],{env})
   const [from,to]=JSON.parse(fs.readFileSync(path.join(dir,'versions.json')))
+  const changesSeries=from.split('.').slice(0,2).join('.')!==to.split('.').slice(0,2).join('.')
+  if(!bootstrap)assert.equal(changesSeries,series)
   const state=path.join(storage,'portal-updates.json')
   const read=()=>JSON.parse(fs.readFileSync(state))
   const change=fn=>{const s=read();fn(s);fs.writeFileSync(state,JSON.stringify(s))}
@@ -165,8 +167,8 @@ async function exercise(browser,mode){
   const {p,data,send}=await login('administrator')
   assert.equal(fs.readFileSync(log,'utf8'),'appel\n','Un seul contrôle GitHub partagé entre les profils')
   assert(data.available&&data.latest===to&&!data.webIssue)
-  assert.equal(data.compatible,!series)
-  if(!bootstrap)assert.equal(data.manualCompatible,true)
+  assert.equal(data.compatible,!changesSeries)
+  if(!bootstrap||changesSeries)assert.equal(data.manualCompatible,true)
   assert.equal(data.workerReady,workerSeries)
   assert(data.mail.available&&data.mail.installed)
   assert.equal(await send('updatesDiscover',{url:'https://example.test/'}),422)
@@ -294,9 +296,20 @@ async function exercise(browser,mode){
   assert.equal(await post({...payload,offer:'0'.repeat(64)}),409)
   if(bootstrap){
    verifyMessages(1)
-   const [accepted]=await Promise.all([p.waitForResponse(isAction('updatesInstall')),button.click()])
+   let install=button
+   if(changesSeries){
+    assert.equal(await post(),409,'La nouvelle série nécessite une confirmation')
+    await button.click()
+    install=card.locator('[data-release-confirm]')
+    await install.waitFor()
+    const title=await card.locator('#release-series-title').innerText()
+    assert(title.includes(from)&&title.includes(to))
+    assert.equal(read().job,null)
+    unchanged()
+   }
+   const [accepted]=await Promise.all([p.waitForResponse(isAction('updatesInstall')),install.click()])
    assert.equal(accepted.status(),200)
-   assert.deepEqual(accepted.request().postDataJSON(),payload)
+   assert.deepEqual(accepted.request().postDataJSON(),changesSeries?{...payload,from,confirmSeries:true}:payload)
    await reload.waitFor({timeout:30000})
    assert.equal(read().job.mode,'web')
    verifyMessages(2)
