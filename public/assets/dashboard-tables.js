@@ -42,7 +42,7 @@ export function sourceLinks(p,lines,compact=false){
 export function picker(name,label,options,value,owner){
  return `<label>${esc(label)}<select data-option="${name}" aria-label="${esc(label)} · ${esc(owner)}">${choices(options,value)}</select></label>`
 }
-const versionChoices=p=>[['auto',(l10n("Référence ·")+" ")+(versions[p.budgetIndex]||'absente')],...versions.map((name,i)=>[i,name+(p.budgets[i]==null?' (absent)':'')])]
+const versionChoices=p=>[['auto',(l10n("Référence ·")+" ")+l10n(versions[p.budgetIndex]||'absente')],...versions.map((name,i)=>[i,l10n(name)+(p.budgets[i]==null?' '+l10n('(absent)'):'')])]
 const selected=(p,v)=>v==='auto'?p.budgetIndex:Number(v)
 // Si le réalisé manque, montrer d'abord le budget disponible, puis l'initial s'il est distinct.
 function versionsFor(a,b,opt){
@@ -94,8 +94,8 @@ export function renderTable(key,a,b,opt){
   const dir=sorted?(opt.dir===-1?'descending':'ascending'):'none'
   return `<th scope="col" aria-sort="${dir}"><button type="button" data-sort="${id}" aria-label="${trHtml("Trier par")} ${esc(label)}">${esc(label)} <span aria-hidden="true">${sorted?(opt.dir===-1?'↓':'↑'):'↕'}</span></button></th>`
  }
- const leftTitle=(versions[grouped?1:v]||l10n("Référence absente"))+' · '+a.exercise.id
- const rightTitle=(versions[grouped?1:bv]||l10n("Référence absente"))+' · '+ref.exercise.id
+ const leftTitle=(l10n(versions[grouped?1:v])||l10n("Référence absente"))+' · '+a.exercise.id
+ const rightTitle=(l10n(versions[grouped?1:bv])||l10n("Référence absente"))+' · '+ref.exercise.id
  const sum=(list,k)=>list.reduce((n,r)=>r[k]==null?n:(n??0)+r[k],null)
  const total=sum(rows,'amount'),otherTotal=sum(rows,'reference')
  const matched=rows.filter(r=>r.delta!=null)

@@ -8,7 +8,7 @@ function finances(totals){
  const figures=[
   ['expense',l10n("Dépenses courantes"),totals.budgets[1],'green',l10n("Dépenses")],
   ['budget',l10n("Budget proposé"),totals.budgets[3],'blue',l10n("Budgets")],
-  ['work',l10n("Dépenses de travaux"),totals.works,'purple','Travaux']
+  ['work',l10n("Dépenses de travaux"),totals.works,'purple',l10n('Travaux')]
  ]
  return `<section class="ag-figures" aria-label="${trHtml("Repères financiers de l’exercice")}">${figures.map(([key,title,value,tone,target])=>{
   const label=`<span class="fin-icon fin-${tone}">${icon(key)}</span>${title}`

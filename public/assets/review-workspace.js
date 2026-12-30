@@ -116,7 +116,7 @@ export function mountReview(root,topics,value){
   find('progress').value=n
   cards.forEach((card,i)=>{
    const chip=card.querySelector('[data-status-chip]')
-   chip.textContent=current[i]
+   chip.textContent=l10n(current[i])
    chip.dataset.tone=['todo','ongoing','done'][states.indexOf(current[i])]||'todo'
   })
  }
@@ -124,7 +124,7 @@ export function mountReview(root,topics,value){
   const chip=row.querySelector('[data-proof-status]')
   const current=chip.dataset.proofStatus||((row.querySelector('input')?.checked??value('doc:'+i))?'Reçu':'Attendu')
   chip.dataset.tone=current==='Attendu'?'todo':current==='Reçu'?'ongoing':'done'
-  chip.textContent=current
+  chip.textContent=l10n(current)
   return current
  }
  function filter(){

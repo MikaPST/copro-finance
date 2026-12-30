@@ -64,7 +64,7 @@ function focus(values,current,other,actualOnly){
  if(!other){
   if(actualOnly)return ''
   const use=current.n>0&&current.actual!=null&&current.actual>=0?rate(current.actual/current.n*100)+(" "+l10n("du budget")):''
-  const first=metric((l10n("Budget ·")+" ")+year,money(current.n),versionName(current),'budget','fin-primary')
+  const first=metric((l10n("Budget ·")+" ")+year,money(current.n),l10n(versionName(current)),'budget','fin-primary')
   const spent=metric(l10n("Dépenses"),money(current.actual),[current.period,use].filter(Boolean).join(' · '),'expense')
   const delta=metric(l10n("Écart au budget"),euros(current.diff),l10n("Dépenses − budget"),'compare',current.diff>0?'fin-over':'')
   return `<div class="fin-metrics">${first+spent+delta}</div>`
@@ -130,7 +130,7 @@ function details(values,current,actualOnly){
   const refs=n==null&&actual==null?'':`<details data-evidence="${i}"><summary>${trHtml("Justificatifs")}</summary><div aria-live="polite"></div></details>`
   const cells=[
    `<b>${esc(e.id)}</b><small>${dateRange(e)}</small>${refs}`,esc(e.scope)||l10n("Non précisé"),
-   versionName(values[i]),`<b>${money(n)}</b>`,
+   trHtml(versionName(values[i])),`<b>${money(n)}</b>`,
    delta==null?'—':euros(delta)+(percent!=null&&values[i-1].n>0?`<small>${relative(percent)}</small>`:''),
    money(actual),`<b class="${diff>0?'cmp-over':''}">${euros(diff)}</b>`,
    `<span class="cmp-status">${esc(period)}</span><small>${days==null?l10n("Durée inconnue"):days+' '+unitLabel(days,'jour')}</small>`

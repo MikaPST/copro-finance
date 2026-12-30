@@ -36,7 +36,7 @@ const chip=(label,tone)=>`<span class="pat-chip ${tone}">${esc(label)}</span>`
 const fact=(label,value)=>`<div class="pat-fact"><small>${label}</small><b>${value}</b></div>`
 const supporting=(p,row)=>`<div class="pat-support">${sourceLinks(p,[row.data],true)}${audit(row)}</div>`
 const entryDate=iso=>`<time datetime="${esc(iso)}">${date(iso)}</time>`
-const pill=(status)=>chip(status,({'À étudier':'gold','Voté':'purple','En cours':'blue','Terminé':'green'})[status])
+const pill=(status)=>chip(l10n(status),({'À étudier':'gold','Voté':'purple','En cours':'blue','Terminé':'green'})[status])
 const drawer=(label,inside,key='detail')=>`<details class="pat-drawer" data-section="${key}"><summary>${label}</summary><div>${inside}</div></details>`
 const stepList=page=>`<div class="pat-steps">${page.steps.map(([glyph,label,help])=>`<div><span class="fin-icon">${icon(glyph)}</span><div><h3>${label}</h3><small>${help}</small></div></div>`).join('')}</div>`
 
@@ -123,7 +123,7 @@ function contractCard({p},entry){
   <div class="pat-contract-body">
    <div class="pat-calendar ${tone}" aria-hidden="true"><span>${shortMonth}</span><strong>${esc(day)}</strong><small>${esc(year)}</small></div>
    <div class="pat-name"><h3>${esc(d.title)}</h3><small>${esc(d.supplier)}</small></div>
-   <div class="pat-due">${chip(label,tone)}<small>${trHtml("Échéance du")} ${entryDate(d.due)}</small></div>
+   <div class="pat-due">${chip(l10n(label),tone)}<small>${trHtml("Échéance du")} ${entryDate(d.due)}</small></div>
    ${fact(l10n("Fin du contrat"),entryDate(d.end))}
    ${fact(l10n("Dernier tarif saisi"),price?money(price.amount)+`<small>${trHtml("du")} ${date(price.date)}</small>`:'—')}
   </div>
@@ -155,7 +155,7 @@ function quoteList(p,{children,remaining}){
  if(!children.length)return `<p>${trHtml("Aucun devis associé à ce chantier.")}</p>`
  return children.map(r=>`<div class="pat-quote">
    <div><b>${esc(r.data.supplier)}</b><small>${date(r.data.date)}</small></div>
-   ${chip(r.data.accepted?'Retenu':l10n("Non retenu"),r.data.accepted?'green':'neutral')}
+   ${chip(r.data.accepted?l10n('Retenu'):l10n("Non retenu"),r.data.accepted?'green':'neutral')}
    <b>${money(r.data.amount)}</b>${edit('quote',r.id,l10n("Modifier le devis"))}
    ${supporting(p,r)}</div>`).join('')+
   (remaining==null?'':`<div class="pat-balance">${remaining<0?l10n("Devis au-delà du budget"):l10n("Reste à engager sur devis")} <b>${money(Math.abs(remaining))}</b></div>`)

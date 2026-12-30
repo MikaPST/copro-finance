@@ -64,19 +64,19 @@ function overview(p,base,{rows,alerts,change}){
  const missing=rows.filter(r=>r.delta==null).length
  const text=change.delta==null?'Dépenses à compléter':change.delta<0?'Baisse globale':change.delta>0?'Hausse globale':'Total inchangé'
  const summary=`<div class="pat-compare-totals">${period(base)}${period(p)}
-   <div class="${color(change.delta)}"><b>${text}</b><div data-savings-delta>${variation(change)}</div>
-   <small>${label(p)} moins ${label(base)} ${trHtml("· Hors travaux et provisions")}</small></div>
+   <div class="${color(change.delta)}"><b>${trHtml(text)}</b><div data-savings-delta>${variation(change)}</div>
+   <small>${label(p)} ${trHtml("moins")} ${label(base)} ${trHtml("· Hors travaux et provisions")}</small></div>
   </div>
   ${alerts.length?`<p data-savings-warning>${alerts.join(' ')} ${trHtml("Les montants ne sont pas annualisés.")}</p>`:''}`
  if(!rows.length)return summary+`<p>${trHtml("Aucune dépense ventilée par poste pour ces exercices.")}</p>`
  const filters=[['','Tous les postes',rows.length],['down','En baisse',down],['up','En hausse',up],['missing','Sans écart calculable',missing]]
- const options=filters.filter(([,,count])=>count).map(([id,title,count])=>[id,title+' ('+count+')'])
+ const options=filters.filter(([,,count])=>count).map(([id,title,count])=>[id,l10n(title)+' ('+count+')'])
  return summary+`<details data-savings-posts>
   <summary>${trHtml("Comparer par poste")} <span>${quantity(down,'baisse')} · ${quantity(up,'hausse')}</span></summary>
   <div class="pat-compare-head"><p>${trHtml("Une baisse reste à vérifier sur les factures. Le tiret indique une valeur indisponible.")}
-    ${missing?'Les totaux incluent aussi les postes sans comparaison.':''}
-    ${rows.some(r=>r.reference!=null&&r.reference<=0)?'Le pourcentage exige une référence positive.':''}
-    ${rows.some(r=>r.anonymous)?'Les postes anonymisés ne sont pas rapprochés.':''}</p>
+    ${missing?trHtml('Les totaux incluent aussi les postes sans comparaison.'):''}
+    ${rows.some(r=>r.reference!=null&&r.reference<=0)?trHtml('Le pourcentage exige une référence positive.'):''}
+    ${rows.some(r=>r.anonymous)?trHtml('Les postes anonymisés ne sont pas rapprochés.'):''}</p>
    <select aria-label="${trHtml("Filtrer les variations")}" data-savings-filter>${choices(options)}</select>
   </div>
   <div data-savings-lines></div>

@@ -195,7 +195,7 @@ function documentRow(doc, refs, exercise, editor, effect) {
     <div class="doc-info">
      <ul class="doc-summary">${info.map(label=>`<li>${esc(label)}</li>`).join('')}</ul>
      <span class="doc-status" data-status="${status}">${statuses[status]}</span>
-     ${effect?`<span class="doc-effect" data-linked="${effect!=='Classé sans fiche'}">${esc(effect)}</span>`:''}
+     ${effect?`<span class="doc-effect" data-linked="${effect!=='Classé sans fiche'}">${trHtml(effect)}</span>`:''}
     </div>
    </div>
    <div class="doc-actions">
