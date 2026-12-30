@@ -37,7 +37,7 @@ export function purgeActions(id){
  const caption=all?l10n("Vider la corbeille des actions ?"):l10n("Supprimer définitivement cette action ?")
  const confirm=all?`<label>${trHtml("Recopiez")} ${esc(year)} ${trHtml("pour confirmer")}<input name="identifier" required autocomplete="off" pattern="${esc(year)}"></label>`:
   `<label><input type="checkbox" name="ack" required>${trHtml("Je confirme la suppression définitive.")}</label>`
- modal(caption,`<p><b>${trHtml("Exercice")} ${esc(year)}</b> · ${count} ${trHtml("action")}${count>1?'s':''} ${trHtml("et")} ${comments} commentaire${comments>1?'s':''}</p>
+ modal(caption,`<p><b>${trHtml("Exercice")} ${esc(year)}</b> · ${count} ${esc(unitLabel(count,'action'))} ${trHtml("et")} ${comments} ${esc(unitLabel(comments,'commentaire'))}</p>
    <ul class="task-purge-list">${selected.map(r=>`<li>${esc(r.title)}</li>`).join('')}</ul>
    <p class="warn">${trHtml("Cette opération est irréversible. L’historique ne permettra plus de restaurer ces contenus.")}</p>
    <p>${trHtml("Les documents liés, les actions actives et les autres exercices seront conservés.")}</p>${confirm}`,async data=>{
@@ -132,8 +132,8 @@ export function actionForm(input,data) {
 
 function resources(d,links){
  const result=[]
- for(const [kind,label] of [['question','Question'],['contract','Contrat'],['work',l10n("Chantier")]]){
-  if(recordEnabled(kind)&&d[kind])result.push(`<div><b>${label}</b> · ${esc(links[kind].get(d[kind])||l10n("Fiche indisponible"))}</div>`)
+ for(const [kind,label] of [['question',l10n("Question")],['contract',l10n("Contrat")],['work',l10n("Chantier")]]){
+  if(recordEnabled(kind)&&d[kind])result.push(`<div><b>${esc(label)}</b> · ${esc(links[kind].get(d[kind])||l10n("Fiche indisponible"))}</div>`)
  }
  const pdf=(id,version,page)=>{
   const file=links.document.get(id)
@@ -143,7 +143,7 @@ function resources(d,links){
  }
  if(d.document)pdf(d.document)
  for(const ref of d.references||[])pdf(ref.document,ref.file,ref.page)
- return result.length?`<details class="task-links"><summary>${result.length} ${trHtml("élément")}${result.length>1?'s':''} ${trHtml("lié")}${result.length>1?'s':''}</summary>${result.join('')}</details>`:''
+ return result.length?`<details class="task-links"><summary>${result.length} ${result.length>1?trHtml("éléments liés"):trHtml("élément lié")}</summary>${result.join('')}</details>`:''
 }
 
 function taskCard(row,links,today,editable,column){
@@ -170,7 +170,7 @@ function taskCard(row,links,today,editable,column){
   <div class="task-date" data-due="${due}">${icon('year')}${d.due?(due==='late'?(l10n("En retard ·")+" "):due==='today'?(l10n("Aujourd’hui ·")+" "):(l10n("Échéance ·")+" "))+date(d.due):l10n("Date à définir")}</div>
   ${resources(d,links)}
   ${editable||comments?`<div class="task-foot">
-   <details class="task-comments"><summary>${icon('chat')}${comments?comments+' commentaire'+(comments>1?'s':''):l10n("Commenter")}</summary>
+   <details class="task-comments"><summary>${icon('chat')}${comments?comments+' '+esc(unitLabel(comments,'commentaire')):l10n("Commenter")}</summary>
     <div>${S.extraRecord('action',row)}</div>
    </details>${controls}
   </div>`:''}

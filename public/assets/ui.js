@@ -144,6 +144,11 @@ export async function api(action,p=null,file=null,params={},onProgress=null) {
  }
  const res=await fetch(url(action,params),options)
  if(res.ok&&onProgress&&res.headers.get('content-type')?.startsWith('application/x-ndjson'))return updateStream(res,onProgress)
+ if(res.ok&&action==='export'&&['annual','annualPublic'].includes(p?.format)){
+  const suggested=/^attachment;\s*filename="([a-z0-9-]+\.pdf)"$/i.exec(res.headers.get('content-disposition')||'')?.[1]
+  const blob=await res.blob()
+  return suggested?new File([blob],suggested,{type:blob.type}):blob
+ }
  if(res.ok && ['export','transferExport','wordpressPlugin'].includes(action))return res.blob()
  const data=await res.json()
  if(!res.ok){

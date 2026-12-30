@@ -34,13 +34,13 @@ export function history(row){
  const pdfCount=list.reduce((count,entry)=>count+(entry.received?.length||0),0)
  const pdfLabel=pdfCount?' · '+pdfCount+(pdfCount===1?(" "+l10n("PDF reçu")):(" "+l10n("PDF reçus"))):''
  return `<details class="sx-history"><summary>${trHtml("Historique des réponses (")}${list.length})${pdfLabel}</summary>${list.map(entry=>
-  `<section><small>${when(entry.changed)} ${trHtml("· Heure de Paris")}</small>${block('Question',entry.question)}${block(l10n("Réponse"),entry.answer,'sx-answered')}${pdfTags({...entry,exercise:row.exercise},true,true)}</section>`
+  `<section><small>${when(entry.changed)} ${trHtml("· Heure de Paris")}</small>${block(l10n("Question"),entry.question)}${block(l10n("Réponse"),entry.answer,'sx-answered')}${pdfTags({...entry,exercise:row.exercise},true,true)}</section>`
  ).join('')}</details>`
 }
 export function mount(root,items,filters,internal,actions,onAction){
  const labels=internal?{all:l10n("Toutes"),draft:l10n("À préparer"),open:l10n('En attente'),answered:l10n('À relire'),closed:l10n("Clôturées"),withdrawn:l10n("Retirées")}:
   {all:l10n("Toutes"),open:l10n("À répondre"),answered:l10n("Répondues"),closed:l10n("Clôturées")}
- const one=internal?{draft:l10n("À préparer"),open:l10n("En attente du syndic"),answered:l10n("Réponse à relire"),closed:l10n("Clôturée"),withdrawn:'Retirée'}:
+ const one=internal?{draft:l10n("À préparer"),open:l10n("En attente du syndic"),answered:l10n("Réponse à relire"),closed:l10n("Clôturée"),withdrawn:l10n("Retirée")}:
   {open:l10n("À répondre"),answered:l10n("Réponse envoyée"),closed:l10n("Clôturée")}
  const years=[...new Set(items.map(x=>x.exercise))].sort().reverse()
  if(!years.includes(filters.year))filters.year=''

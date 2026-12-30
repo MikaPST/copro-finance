@@ -115,7 +115,7 @@ final class McpAccess {
                 $names=array_column($members,'name','id');
                 foreach ($s->all('SELECT admin FROM mcp_grant_options WHERE delegated=1 ORDER BY admin') as $row) {
                     $id=(int)$row['admin'];
-                    $delegations[]=['id'=>$id,'name'=>$names[$id]??'Compte indisponible']+
+                    $delegations[]=['id'=>$id,'name'=>$names[$id]??I18n::t('Compte indisponible')]+
                         self::summary($s,self::grant($s,$id),self::options($s,$id));
                 }
                 $proposals=McpDrafts::pending($portal,$names);
@@ -130,7 +130,7 @@ final class McpAccess {
         }
         return ['admin'=>$u->admin,'url'=>self::origin($config).'/?action=mcp']+$summary+
             compact('exercises','members','delegations','proposals','documents','selected')
-            +($notice===null?[]:['notice'=>$notice])+($updateRequired?['updateRequired'=>true]:[]);
+            +($notice===null?[]:['notice'=>I18n::t($notice)])+($updateRequired?['updateRequired'=>true]:[]);
     }
 
     /** admin est le bénéficiaire historique de la clé. issuer est le responsable de la délégation. */

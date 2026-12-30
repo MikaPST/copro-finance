@@ -18,7 +18,7 @@ const value=k=>pending.get(k)?.value??S.data.view.fields[k]?.value
 const status=message=>{$('#sync').textContent=message}
 function control(key,label,type='text'){
  const v=value(key),meta=S.data.view.fields[key]
- if(!canEdit())return `<p><b>${esc(label)}</b> · ${esc(v===true?'Reçu':v===false?'Attendu':v||'—')}</p>`
+ if(!canEdit())return `<p><b>${esc(label)}</b> · ${esc(v===true?l10n('Reçu'):v===false?l10n('Attendu'):type==='select'&&v?l10n(v):v||'—')}</p>`
  const attr=`data-field="${esc(key)}"`
  const input=type==='select'?`<select ${attr}>${choices(statuses.map(x=>[x,l10n(x)]),v)}</select>`:type==='check'?`<input type="checkbox" ${attr} ${v?'checked':''}>`:`<textarea ${attr}>${esc(v)}</textarea>`
  return `<label>${esc(label)}${input}</label><small data-meta="${esc(key)}">${meta?.author?(l10n("Compte n°")+" ")+meta.author+' · '+date(meta.changed)+(" "+l10n("· rév.")+" ")+meta.rev:''}</small>${conflicts.has(key)?button('resolve:'+key,l10n("Résoudre le conflit")):''}`

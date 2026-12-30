@@ -16,9 +16,10 @@ final class McpReadTools {
 
     public static function catalog(): array {
         $tools=[];
-        foreach (self::NAMES as $name=>$description) {
+        foreach (self::NAMES as $name=>$label) {
+            $description=I18n::t($label);
             $props=$name===self::LISTING?[]:['exercice'=>['type'=>'string','pattern'=>'^[0-9]{4}-[0-9]{4}$',
-                'description'=>'Identifiant renvoyé par lister_exercices, au format AAAA-AAAA.']];
+                'description'=>I18n::t('Identifiant renvoyé par lister_exercices, au format AAAA-AAAA.')]];
             $tools[]=compact('name','description')+[
                 'inputSchema'=>['type'=>'object','properties'=>(object)$props,'required'=>array_keys($props),'additionalProperties'=>false],
                 'annotations'=>['readOnlyHint'=>true,'destructiveHint'=>false,'idempotentHint'=>true,'openWorldHint'=>false]
@@ -66,7 +67,7 @@ final class McpReadTools {
             $counts[$label]=($counts[$label]??0)+1;
         }
         return ['exercice'=>$exercise,'fonctionnalite'=>$kind,'mode'=>$mode,'modeAutorise'=>$granted,
-            'nombre'=>count($rows),'repartition'=>(object)$counts,'vue'=>'Fiches courantes du conseil, hors corbeille et propositions en attente.'];
+            'nombre'=>count($rows),'repartition'=>(object)$counts,'vue'=>I18n::t('Fiches courantes du conseil, hors corbeille et propositions en attente.')];
     }
 
     public static function call(Store $s,array $scope,string $name,array $args,array $ctx=[]): array {
@@ -91,9 +92,9 @@ final class McpReadTools {
             AND kind IN ('expense','work','budget','document') ORDER BY changed DESC,rowid DESC",[$year]) as $r) {
             $records[$r['kind']][]=['id'=>$r['id'],'data'=>decode($r['data'])];
         }
-        $result=['exercice'=>$exercise,'vue'=>'Conseil · données courantes, y compris les corrections en brouillon'];
+        $result=['exercice'=>$exercise,'vue'=>I18n::t('Conseil · données courantes, y compris les corrections en brouillon')];
         if ($name==='verifier_justificatifs') return $result+self::coverage($records);
-        $result+=['unite'=>'centimes EUR signés, sauf pourcentages et compteurs','absence'=>'null = non disponible'];
+        $result+=['unite'=>I18n::t('centimes EUR signés, sauf pourcentages et compteurs'),'absence'=>I18n::t('null = non disponible')];
         $activity=Finance::activity($records);
         if ($name==='lire_mois') return $result+['mois'=>self::months($activity['months'],$exercise)];
         $initial=decode($s->year($year)['initial']);
@@ -124,8 +125,8 @@ final class McpReadTools {
     private static function diagnostic(array $indicateurs,array $months,array $posts,array $coverage,array $exercise): array {
         $alertes=$controles=$postesEnDepassement=[];
         $total=$indicateurs['depenses'];
-        if ($total===null) $alertes[]=['code'=>'charges_absentes','message'=>'Renseigner les charges courantes.'];
-        if ($indicateurs['budget']===null) $alertes[]=['code'=>'budget_absent','message'=>'Renseigner le budget de référence.'];
+        if ($total===null) $alertes[]=['code'=>'charges_absentes','message'=>I18n::t('Renseigner les charges courantes.')];
+        if ($indicateurs['budget']===null) $alertes[]=['code'=>'budget_absent','message'=>I18n::t('Renseigner le budget de référence.')];
         if ($indicateurs['ecartDepensesMoinsBudget']>0) $alertes[]=['code'=>'depassement_budget','montant'=>$indicateurs['ecartDepensesMoinsBudget']];
         if ($exercise['actual_status']!=='Approuvé') $alertes[]=['code'=>'realise_a_revoir','statut'=>$exercise['actual_status']];
         foreach (['mois'=>$months,'postes'=>$posts] as $key=>$rows) {
@@ -134,7 +135,7 @@ final class McpReadTools {
             $ecritures=array_sum(array_column($rows,'ecritures'));
             $concordant=$total===null && $somme===null?null:($somme===$total && $ecritures===$indicateurs['ecritures']);
             $controles[$key]=compact('somme','ecritures','concordant');
-            if ($concordant===false) $alertes[]=['code'=>'ecart_'.$key,'message'=>'Vérifier la répartition des charges.'];
+            if ($concordant===false) $alertes[]=['code'=>'ecart_'.$key,'message'=>I18n::t('Vérifier la répartition des charges.')];
         }
         foreach ($posts as $row) {
             if ($row['ecart']>0) $postesEnDepassement[]=$row;
@@ -147,7 +148,7 @@ final class McpReadTools {
             if ($row['sansPage']) $alertes[]=['code'=>'page_manquante','groupe'=>$group,'nombre'=>$row['sansPage']];
         }
         return compact('indicateurs','controles','alertes','postesEnDepassement')+['justificatifs'=>$coverage,
-            'limite'=>'Contrôle interne des données saisies. Comparer les pièces autorisées avec le relevé du syndic avant revue humaine.'];
+            'limite'=>I18n::t('Contrôle interne des données saisies. Comparer les pièces autorisées avec le relevé du syndic avant revue humaine.')];
     }
 
     private static function indicators(array $t,array $a): array {
@@ -222,6 +223,6 @@ final class McpReadTools {
                 $groups[$group][$linked?'avecPage':'sansPage']++;
             }
         }
-        return ['pdfNonSignales'=>count($versions),'lignes'=>$groups,'limite'=>'Le lien à une page ne confirme pas le contenu du justificatif.'];
+        return ['pdfNonSignales'=>count($versions),'lignes'=>$groups,'limite'=>I18n::t('Le lien à une page ne confirme pas le contenu du justificatif.')];
     }
 }

@@ -8,7 +8,7 @@ import {documentFormats,isDocument} from './receipt-image.js'
 export function mountExpenseDrop(root){
  if(!root||!canEdit())return
  const year=S.id
- root.dataset.dropHint='Déposer pour l’exercice '+year
+ root.dataset.dropHint=l10n("Déposer pour l’exercice")+" "+year
  bindFileDrop(root,files=>{
   if(year!==S.id||!root.isConnected)return notify(l10n("L’exercice a changé. Déposez à nouveau vos fichiers."))
   S.handlers.import('expense',files)
@@ -21,7 +21,7 @@ export function expenseImport(previewSheet,initial=[]){
  const available=()=>S.data.view===view&&S.id===view.exercise.id&&S.data.user.id===user.id&&canEdit()&&!S.locked
  const acceptsSheet=()=>user.admin&&S.data.user.admin
  let sheet=null
- modal(user.admin?'Importer des dépenses':'Déposer une facture',`<div class="expense-import">
+ modal(l10n(user.admin?"Importer des dépenses":"Déposer une facture"),`<div class="expense-import">
   ${destination(view)}
   <section class="intake-drop expense-drop" data-expense-drop>
    <div class="intake-icon">${icon('document')}</div>
@@ -37,7 +37,7 @@ export function expenseImport(previewSheet,initial=[]){
   if(!available()||!acceptsSheet()||!sheet)throw Error(l10n("Vérifiez la sélection et l’exercice de destination."))
   browse.disabled=true
   try{return await previewSheet(sheet)}finally{browse.disabled=false}
- },'Prévisualiser')
+ },l10n("Prévisualiser"))
  const form=document.querySelector('#dialog form')
  const picker=form.elements.file,browse=form.querySelector('[data-browse]')
  const submit=form.querySelector('footer .primary'),status=form.querySelector('[data-sheet-name]')

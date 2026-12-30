@@ -31,7 +31,7 @@ export function referenceLinks(refs,{compact=false,singleLabel=''}={}){
  const links=refs.map(({href,title,page,text,year})=>{
   const short=label||(compact&&page?title.split(' · ')[0]:'')
   const tag=short?`${esc(short)}${page?' · p. '+page:''} ↗`:esc(text)
-  return `<a href="${esc(href)}" target="_blank" rel="noopener" title="${esc(text)}" aria-label="${esc(text)} · ${esc(year)} · ouvrir le PDF">${tag}</a>`
+  return `<a href="${esc(href)}" target="_blank" rel="noopener" title="${esc(text)}" aria-label="${esc(text)} · ${esc(year)} · ${trHtml("Ouvrir le PDF")}">${tag}</a>`
  })
  const content=`<span class="refs">${links.join(' ')}</span>`
  return refs.length>1?`<details><summary>${refs.length} ${trHtml("références PDF")}</summary>${content}</details>`:content
@@ -50,7 +50,7 @@ function versionsFor(a,b,opt){
  const initial=budgetFirst&&a.budgetIndex!==0&&a.budgets[0]!=null
  return [opt.version??(b||budgetFirst?'auto':1),opt.baseVersion??(budgetFirst?(initial?0:1):'auto')]
 }
-const groups={supplier:l10n("Fournisseur"),category:'Poste',type:'Nature',month:l10n("Mois"),quarter:l10n("Trimestre")}
+const groups={supplier:l10n("Fournisseur"),category:l10n("Poste"),type:l10n("Nature"),month:l10n("Mois"),quarter:l10n("Trimestre")}
 const filterChoices=(a,b,key)=>[['',l10n("Tous")],...new Set([...a.current,...(b?.current||[])].map(d=>d[key]).filter(Boolean))]
 export function tableFilters(key,a,b,opt,title){
  const pick=(name,label,values,defaultValue='')=>picker(name,label,values,opt[name]??defaultValue,title)

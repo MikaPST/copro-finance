@@ -66,11 +66,16 @@ try {
             'logo'=>'iVBORw0KGgoAAAANSUhEUgAAABIAAAASCAIAAADZrBkAAAAACXBIWXMAAA7EAAAOxAGVKw4bAAAAG0lEQVQokWNUWd/EQDpgIkPPqLZRbaPa6KoNAG1zAXnVd8X0AAAAAElFTkSuQmCC'])];
     },10,3);
     $settings=['portal'=>'https://portal.example.test','client_id'=>'test'];
-    if (!\CoproFinance\Connect\AdminNotice::send('admin@example.test',42,$settings))exit(21);
+    update_user_meta(1,'locale','fr_FR');
+    if (!\CoproFinance\Connect\AdminNotice::send('admin@example.test',42,$settings,1))exit(21);
     if (!str_contains($phpmailer->Body,'#123951') || !str_contains($phpmailer->Body,'#87D6E4')
         || !str_contains($phpmailer->Body,'cid:copro-access') || !str_contains($phpmailer->Body,'cid:copro-logo')
         || !str_contains($phpmailer->AltBody,'n° 42') || !str_contains($phpmailer->Subject,'Horizon Finance')
         || substr_count($phpmailer->mails[0],'Content-Disposition: inline')!==2)exit(22);
+    update_user_meta(1,'locale','en_GB');
+    if (!\CoproFinance\Connect\AdminNotice::send('admin@example.test',42,$settings,1)
+        || !str_contains($phpmailer->Body,'lang="en"') || !str_contains($phpmailer->AltBody,'Account #42')
+        || substr_count($phpmailer->mails[1],'Content-Disposition: inline')!==2)exit(24);
     if(!wp_mail('admin@example.test','WordPress','Message indépendant') || $phpmailer->AltBody!==''
         || $phpmailer->getAttachments() || $phpmailer->Body!=='Message indépendant')exit(23);
     echo 'WordPress · alerte Connect personnalisée, deux images et texte de secours, envoi suivant indépendant';`)

@@ -85,7 +85,7 @@ function showLinks(root,year,{token,expires,linkExpires,linkId,embedOrigin,live,
  const direct=`<label>${trHtml("Lien de consultation · Les deux vues figées")}<input class="task-share-url" readonly value="${esc(url.href)}"></label>
    <div class="task-link-tools"><button type="button" class="task-copy">${trHtml("Copier le lien")}</button>
    <a target="_blank" rel="noopener noreferrer" href="${esc(url.href)}">${trHtml("Voir la page publique ↗")}</a></div>`
- modal(permanent?l10n("Intégration permanente activée"):l10n("Lien temporaire activé"),`<p>${trHtml("Copiez")} ${restricted?l10n("le code d’intégration"):embedOrigin?l10n("le lien et le code"):l10n("ce lien")} maintenant. ${permanent?l10n("Seul le lien simple expirera"):l10n("Le partage expirera")} ${trHtml("le")} ${deadline(linkExpires??expires)}${trHtml(". Vous pouvez arrêter le partage depuis « Partage actif ».")}</p>
+ modal(permanent?l10n("Intégration permanente activée"):l10n("Lien temporaire activé"),`<p>${trHtml("Copiez")} ${restricted?l10n("le code d’intégration"):embedOrigin?l10n("le lien et le code"):l10n("ce lien")} ${trHtml("maintenant")}. ${permanent?l10n("Seul le lien simple expirera"):l10n("Le partage expirera")} ${trHtml("le")} ${deadline(linkExpires??expires)}${trHtml(". Vous pouvez arrêter le partage depuis « Partage actif ».")}</p>
    ${local?`<p class="notice">${trHtml("Sur cette installation locale, le partage est accessible sur cet ordinateur uniquement. Pour l’intégrer sur un autre site, créez le partage depuis le portail hébergé en HTTPS.")}</p>`:''}
    ${restricted?'':direct}
    ${embedOrigin?`<section class="task-embed">
@@ -123,7 +123,7 @@ function siteExample(){
  return `<div class="task-site-example">
    <div class="task-mini-site" aria-hidden="true">
     <div><i></i>${trHtml("Vie de la résidence")}</div>
-    <div>${['À faire','En cours','Terminé'].map(status=>`<span>${status}<b>${actions.filter(r=>r.data.status===status).length}</b></span>`).join('')}</div>
+    <div>${['À faire','En cours','Terminé'].map(status=>`<span>${trHtml(status)}<b>${actions.filter(r=>r.data.status===status).length}</b></span>`).join('')}</div>
     <section class="task-mini-kpi">${trHtml("Avancement")} <strong>${rate} %</strong><progress value="${rate}" max="100"></progress></section>
    </div>
    <div id="task-site-help">

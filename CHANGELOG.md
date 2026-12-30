@@ -1,5 +1,12 @@
 # Historique des livraisons
 
+## Copro Finance 1.6.1 et Connect 1.6.2
+
+- Les exports, les messages d’import, les diagnostics MCP et les outils en ligne de commande suivent les réglages de langue. Les textes saisis et les identifiants techniques restent inchangés.
+- L’import CSV reconnaît le premier champ entre guillemets même si le fichier commence par une marque d’encodage UTF-8.
+- Les écrans et alertes de Connect utilisent la langue du compte WordPress. Les boutons reprennent le style du portail.
+- Le README anglais et le README français s’ouvrent sur le même bandeau illustré et présentent des captures sur ordinateur et mobile.
+
 ## Copro Finance 1.6.0
 
 - L’assistant propose le français, l’anglais, l’italien, l’espagnol, l’allemand et le portugais en installation classique et Docker.

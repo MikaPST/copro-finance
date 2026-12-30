@@ -25,7 +25,9 @@ Avec le ZIP ou Docker, l’assistant propose une langue selon les préférences 
 
 Après une mise à jour depuis la série 1.5, le portail reste en français. Si une ancienne installation locale ne permet pas d’identifier l’administrateur principal, suivez la commande affichée dans la rubrique **Langue du portail** sur le serveur. Conservez le sous-dossier privé `.languages/` avec le reste du stockage lors d’un transfert d’hébergement.
 
-Le choix de langue conserve les textes saisis, les pièces, les montants en euros et les dates comptables. La reconnaissance des relevés est prévue pour les documents français. L’extension WordPress conserve ses propres écrans.
+Le choix de langue conserve les textes saisis, les pièces, les montants en euros et les dates comptables. Les exports utilisent la langue du membre qui les génère. La reconnaissance des relevés est prévue pour les documents français.
+
+**Copro Finance Connect 1.6.2** utilise la langue du compte WordPress pour ses réglages et ses alertes. Pour la modifier, ouvrez **Comptes → Profil → Langue** dans WordPress. Si cette langue ne figure pas parmi les six langues proposées, Connect utilise le français. Ce choix reste indépendant de la langue dans **Mon profil** sur le portail.
 
 ### Obtenir le code d’installation
 

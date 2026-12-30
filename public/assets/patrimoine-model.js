@@ -1,3 +1,4 @@
+import {t as l10n} from './i18n.js'
 import {profile} from './dashboard-model.js'
 import {normalize,alphabet,shortName} from './finance-ui.js'
 import {date,money} from './ui.js'
@@ -11,7 +12,7 @@ export const parisDay=()=>new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Pari
 // Les rappels utilisent l’échéance saisie, jamais une échéance déduite du texte du préavis.
 export function deadline(due,today){
  const days=Math.round((Date.parse(due)-Date.parse(today))/86400000)
- const label=days<0?'Échéance passée':days===0?'Aujourd’hui':days===1?'Demain':days<=30?'Dans '+days+' jours':'À venir'
+ const label=days<0?l10n("Échéance passée"):days===0?l10n("Aujourd’hui"):days===1?l10n("Demain"):days<=30?l10n("Dans {jours} jours").replace('{jours}',days):l10n("À venir")
  return {key:days<0?'past':days<=30?'soon':'later',label}
 }
 function grouped(rows,key){

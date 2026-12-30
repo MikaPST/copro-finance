@@ -495,7 +495,7 @@ class OidcClient {
         }
         if ($endpoint==='directory') {
             if (in_array($status,[404,405],true)) throw new Problem(502,
-                'Mettez à jour Copro Finance Connect vers la version '.ConnectPlugin::VERSION.' ou ultérieure dans WordPress.');
+                strtr(I18n::t('Mettez à jour Copro Finance Connect vers la version {version} ou ultérieure dans WordPress.'),['{version}'=>ConnectPlugin::VERSION]));
             if ($status===409) throw new Problem(409,'L’aperçu a expiré ou les droits ont changé. Actualisez la liste.');
             if ($status===403) throw new Problem(403,'La gestion de ces comptes nécessite les droits d’administration et de gestion des utilisateurs dans WordPress.');
             if ($status===400 || $status===422) throw new Problem(422,'Vérifiez les rôles et les paramètres sélectionnés.');

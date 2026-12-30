@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Copro Finance Connect
  * Description: Relie un portail Copro Finance à WordPress par OpenID Connect. Autorisations individuelles ou par rôle et exclusions par compte.
- * Version: 1.6.1
+ * Version: 1.6.2
  * Requires at least: 6.4
  * Requires PHP: 8.2
  * License: GPL v2 or later
@@ -14,6 +14,7 @@ namespace CoproFinance\Connect;
 
 defined('ABSPATH') || exit;
 
+require_once __DIR__.'/includes/I18n.php';
 require_once __DIR__.'/includes/Link.php';
 require_once __DIR__.'/includes/Access.php';
 require_once __DIR__.'/includes/Authority.php';
@@ -31,8 +32,8 @@ require_once __DIR__.'/includes/Updates.php';
 Updates::register(__FILE__);
 
 register_activation_hook(__FILE__, static function (bool $network = false): void {
-    if ($network) wp_die('Activez Copro Finance Connect séparément sur le site WordPress de la résidence.');
-    if (!Link::available()) wp_die('Copro Finance Connect requiert PHP 64 bits et son extension OpenSSL avec AES-256-GCM.');
+    if ($network) wp_die(I18n::html('Activez Copro Finance Connect séparément sur le site WordPress de la résidence.'));
+    if (!Link::available()) wp_die(I18n::html('Copro Finance Connect requiert PHP 64 bits et son extension OpenSSL avec AES-256-GCM.'));
     Grants::install();
     Access::registerRoles();
     if (is_multisite() && get_main_site_id() === get_current_blog_id()) RoleDirectory::networkRegistrationChanged();

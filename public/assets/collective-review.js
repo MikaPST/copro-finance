@@ -511,9 +511,9 @@ export async function reviewCopy(options){
    entry.toggleAttribute('data-suggested',suggested)
    entry.toggleAttribute('data-masked',masks.has(n))
    entry.dataset.state=state
-   entry.querySelector('small').textContent=sensitive?l10n("À masquer"):state==='removed'?(privateDetails(flagged.get(n))?'Retirée':suggested?(flagged.get(n)?.ink?l10n("Signature possible"):l10n("Masquage proposé")):flagged.has(n)?l10n("Écartée · alerte"):'Retirée'):
+   entry.querySelector('small').textContent=sensitive?l10n("À masquer"):state==='removed'?(privateDetails(flagged.get(n))?l10n('Retirée'):suggested?(flagged.get(n)?.ink?l10n("Signature possible"):l10n("Masquage proposé")):flagged.has(n)?l10n("Écartée · alerte"):l10n('Retirée')):
     masks.has(n)?(state==='kept'?l10n("Masquée · vérifiée"):l10n("Masquée · à vérifier")):
-    state==='kept'?(exceptions.has(n)?l10n("Alerte vérifiée"):l10n("Vérifiée")):recognized?l10n("Reconnue · à relire"):locked.has(n)?l10n("Page citée"):'À vérifier'
+    state==='kept'?(exceptions.has(n)?l10n("Alerte vérifiée"):l10n("Vérifiée")):recognized?l10n("Reconnue · à relire"):locked.has(n)?l10n("Page citée"):l10n('À vérifier')
   }
   const removed=`${rejected.size} ${l10n("retirée")}${rejected.size>1?'s':''}`
   get('[data-copy-tally]').textContent=`${checked.size} ${l10n("vérifiée")}${checked.size>1?'s':''} · ${removed}`

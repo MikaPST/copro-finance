@@ -1,4 +1,4 @@
-import {t as l10n, trHtml} from './i18n.js'
+import {t as l10n, trHtml, unitLabel} from './i18n.js'
 import {$,api,canEdit,enabled,esc,icon,modal,notify,state as S} from './ui.js'
 import {tone,hex,ink,paintChip} from './task-colors.js'
 
@@ -69,7 +69,7 @@ function suggested(known,selected,query=''){
 }
 function stepRows(items){
  return items.map(({text,done},index)=>`<li class="task-step-row">
-  <input type="checkbox" data-step-done aria-label="${trHtml("Étape")} ${index+1} terminée" ${done?'checked':''}>
+  <input type="checkbox" data-step-done aria-label="${trHtml("Étape")} ${index+1} ${trHtml("terminée")}" ${done?'checked':''}>
   <input type="text" data-step-text aria-label="${trHtml("Étape")} ${index+1}" maxlength="160" required value="${esc(text)}">
   <button type="button" data-remove-step aria-label="${trHtml("Supprimer l’étape")} ${index+1}">${icon('close')}</button>
  </li>`).join('')
@@ -201,19 +201,19 @@ export function bindTaskFields(dialog,actions=[]){
 }
 
 const palette=[
- ['Sapin','#156354'],['Turquoise','#0d9488'],['Ciel','#a5d8ff'],['Bleu','#2563eb'],
- ['Violet','#7845a5'],['Rose','#fcc4db'],['Framboise','#b42355'],['Corail','#f78f6c'],
- ['Sable','#f3d09a'],['Citron','#f5e866'],['Pistache','#b8e3ae'],['Ardoise','#526379']
+ [l10n("Sapin"),'#156354'],[l10n("Turquoise"),'#0d9488'],[l10n("Ciel"),'#a5d8ff'],[l10n("Bleu"),'#2563eb'],
+ [l10n("Violet"),'#7845a5'],[l10n("Rose"),'#fcc4db'],[l10n("Framboise"),'#b42355'],[l10n("Corail"),'#f78f6c'],
+ [l10n("Sable"),'#f3d09a'],[l10n("Citron"),'#f5e866'],[l10n("Pistache"),'#b8e3ae'],[l10n("Ardoise"),'#526379']
 ]
 function usage({count,trashed}){
  if(!count)return l10n("Aucune action")
- const total=`${esc(count)} ${l10n("action")}${count>1?'s':''}`
+ const total=`${esc(count)} ${esc(unitLabel(count,"action"))}`
  if(!trashed)return total
  return trashed===count?total+(" "+l10n("dans la corbeille")):`${total} ${l10n("dont")} ${esc(trashed)} ${l10n("dans la corbeille")}`
 }
 function labelList(entries){
  return `<div class="label-manager-tools">
-  <b>${entries.length} ${trHtml("étiquette")}${entries.length>1?'s':''}</b>
+  <b>${entries.length} ${entries.length>1?trHtml("étiquettes"):trHtml("étiquette")}</b>
   <button type="button" class="button-confirm" data-label-create>${icon('add')}${trHtml("Nouvelle étiquette")}</button>
  </div>
  ${entries.length?`<ul class="label-manager-list">${entries.map(entry=>`<li>
@@ -241,7 +241,7 @@ function labelEditor(entry){
   <legend>${trHtml("Couleur de l’étiquette")}</legend>
   <div class="label-colors">
    ${palette.map(([title,color])=>`<button type="button" data-label-swatch="${color}"
-    title="${title}" aria-label="${title} (${color})">${icon('checked')}</button>`).join('')}
+    title="${esc(title)}" aria-label="${esc(title)} (${color})">${icon('checked')}</button>`).join('')}
   </div>
   <div class="label-personal">
    <button type="button" data-label-auto>${icon('checked')}${trHtml("Automatique")}</button>
@@ -265,7 +265,7 @@ function bindLabelEditor(root,entry,entries){
    /[,;]/.test(label)?l10n("Choisissez un nom sans virgule ni point-virgule."):
    entries.some(item=>key(item.name)===key(label))?l10n("Cette étiquette existe déjà pour cet exercice."):'')
   const value=code.value.trim(),color=hex(value)
-  code.setCustomValidity(value&&!color?'Utilisez six chiffres hexadécimaux, par exemple #2563eb.':'')
+  code.setCustomValidity(value&&!color?l10n("Utilisez six chiffres hexadécimaux, par exemple #2563eb."):'')
   auto.setAttribute('aria-pressed',String(!value))
   for(const swatch of swatches)swatch.setAttribute('aria-pressed',String(swatch.dataset.labelSwatch===color))
   if(color&&color!==picker.value)picker.value=color

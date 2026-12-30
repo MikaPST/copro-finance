@@ -60,18 +60,18 @@ export function selectTickets(all,s){
 function details(r,refs){
  const d=r.data
  const info=[
-  [l10n("Poste"),d.category],["Compte",d.accountCode],[l10n("Type"),d.type],[l10n("Traitement"),d.nature],
+  [l10n("Poste"),d.category],[l10n("Compte"),d.accountCode],[l10n("Type"),l10n(d.type)],[l10n("Traitement"),l10n(d.nature)],
   [l10n("Réaffectation"),d.garageShare?l10n("Part des garages individuels"):''],[l10n("Groupe de transfert"),d.transferGroup],
-  [l10n("Chantier"),r.workTitle],[l10n("Rapprochée"),d.matched==null?'':d.matched?'Oui':'Non'],[l10n("Rapprochement"),d.reconciliation],
+  [l10n("Chantier"),r.workTitle],[l10n("Rapprochée"),d.matched==null?'':l10n(d.matched?'Oui':'Non')],[l10n("Rapprochement"),d.reconciliation],
   [l10n("Référence"),d.reference],[l10n("Référence sur le relevé"),d.ledgerReference],[l10n("Justificatif"),refs.length===1?refs[0].text:''],[l10n("Source"),d.source]
  ]
- return `<dl>${info.filter(([,v])=>v).map(([k,v])=>`<div><dt>${k}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl>
+ return `<dl>${info.filter(([,v])=>v).map(([k,v])=>`<div><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl>
  ${audit(r)}${canEdit()?button('form:expense:'+r.id,l10n("Modifier la dépense")):''}`
 }
 function ticket(r,docs){
  const d=r.data,scope=r.scope
  const nature=d.nature&&d.nature!=='Charge'?d.nature:''
- const special=[scope==='work'?'Travaux':'',d.garageShare?l10n("Part des garages"):nature===d.supplier?'':nature].filter(Boolean).join(' · ')
+ const special=[scope==='work'?l10n("Travaux"):'',d.garageShare?l10n("Part des garages"):nature===d.supplier?'':l10n(nature)].filter(Boolean).join(' · ')
  const refs=sourceReferences(docs,[d])
  const proof=referenceLinks(refs,{singleLabel:'PDF'})
  const invoice=canEdit()&&r.proof?(r.proof==='linked'?`<span class="exp-attached">${trHtml("Facture liée")}</span>`:
@@ -79,7 +79,7 @@ function ticket(r,docs){
    <span>${r.proof==='statement'?l10n("Relevé seul"):l10n("Sans PDF")}</span>${icon('add')}${trHtml("Rattacher la facture")}</button>`):''
  // Seul le repère généré par l’import est abrégé. La référence complète reste dans les détails.
  const row=/^Relevé (\d{4}-\d{2}-\d{2}) · (\d{8}) · p\. (\d+) L(\d+)$/.exec(d.reference)
- const reference=row&&row[1]===d.date&&row[2]===d.accountCode?`${l10n("Relevé p.")} ${row[3]}, ligne ${row[4]}`:d.reference
+ const reference=row&&row[1]===d.date&&row[2]===d.accountCode?`${l10n("Relevé p.")} ${row[3]}, ${l10n("ligne")} ${row[4]}`:d.reference
  return `<article class="exp-ticket">
  <div class="exp-stub">
  <div class="exp-top"><span class="exp-post" title="${esc(d.category)}">${categoryIcon(d.category)}${esc(shortName(d.category))}</span>
@@ -142,8 +142,8 @@ function summary(s,result){
  const project=s.work&&s.view.records.work?.find(r=>r.id===s.work)?.data.title
  const title=project||s.supplier||(s.category?shortName(s.category):l10n("Tous les tickets"))
  const amounts=[...subtotals].map(([key,v])=>`<span>${subtotals.size===1&&key==='current'?l10n("Total filtré"):scopeNames[key]} <b>${money(v)}</b></span>`).join('')
- const ranges=Array.from({length:Math.ceil(n/pageSize)},(_,i)=>[i+1,`${i*pageSize+1} à ${Math.min((i+1)*pageSize,n)}`])
- const tags=[s.month&&monthLabel(s.month),s.type==='negative'?l10n("Montants négatifs"):s.type==='transfer'?l10n("Ventilations internes"):s.type,scopeNames[s.scope]].filter(Boolean).join(' · ')
+ const ranges=Array.from({length:Math.ceil(n/pageSize)},(_,i)=>[i+1,`${i*pageSize+1} – ${Math.min((i+1)*pageSize,n)}`])
+ const tags=[s.month&&monthLabel(s.month),s.type==='negative'?l10n("Montants négatifs"):s.type==='transfer'?l10n("Ventilations internes"):l10n(s.type),scopeNames[s.scope]].filter(Boolean).join(' · ')
  return `<div class="exp-results-heading"><h2>${esc(title)} <span>${n}</span></h2>
  ${filtered.length?`<button type="button" data-exp-reset>${trHtml("Tout afficher")}</button>`:''}</div>
  ${tags?`<div class="exp-tags">${esc(tags)}</div>`:''}

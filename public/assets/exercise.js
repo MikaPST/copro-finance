@@ -1,4 +1,4 @@
-import {t as l10n, trHtml, locale} from './i18n.js'
+import {t as l10n, trHtml, locale, unitLabel} from './i18n.js'
 import {preferenceKey} from './preferences.js'
 import {bannerArt} from './section-art.js'
 import {$,api,button,date,esc,field,icon,modal,money,notify,state as S,table} from './ui.js'
@@ -287,7 +287,7 @@ export async function reopenAccess(){
    checkSelected(id)
    const ids=new FormData(form).getAll('member').map(Number)
    const {count}=await api('reopenAccessSave',{rev,before:selected,members:ids,confirm:true})
-   notify(count?`${id} · ${count} membre${count>1?'s':''} ${l10n("du conseil autorisé")}${count>1?'s':''} ${l10n("à repasser en brouillon.")}`:(l10n("Seuls les administrateurs peuvent repasser en brouillon pour")+" ")+id+'.')
+   notify(count?`${id} · ${count} ${count>1?l10n("membres du conseil autorisés à repasser en brouillon."):l10n("membre du conseil autorisé à repasser en brouillon.")}`:(l10n("Seuls les administrateurs peuvent repasser en brouillon pour")+" ")+id+'.')
   }:null,l10n("Enregistrer les droits"))
 }
 export function transition(state){
@@ -332,8 +332,8 @@ export function deleteExercise(){
  const {id,rev,title}=view.exercise
  const {hasData,counts}=policy
  const name=`<p><b>${esc(title)}</b> · ${esc(id)}</p>`
- const quantities=[[counts.records,'fiche'],[counts.files,'fichier'],[counts.fields,'champ',(" "+l10n("de revue"))]].filter(([n])=>n>0)
- const summary=quantities.map(([n,s,tail=''])=>n+' '+s+(n>1?'s':'')+tail).join(', ')
+ const quantities=[[counts.records,'fiche'],[counts.files,'fichier'],[counts.fields,'champ de revue']].filter(([n])=>n>0)
+ const summary=quantities.map(([n,s])=>n+' '+(s==='champ de revue'?(n>1?l10n("champs de revue"):l10n("champ de revue")):unitLabel(n,s))).join(', ')
  const content=hasData?`<p>${trHtml("Ce brouillon contient des données.")}${summary?' '+esc(summary)+'.':''}</p>`:
   `<p>${trHtml("Ce brouillon est vide. Les éventuels libellés repris du modèle seront retirés avec lui.")}</p>`
  const warn=`<p>${trHtml("La suppression est définitive dans le portail. Une trace restera dans le journal d’audit. Pour conserver le dossier, choisissez plutôt « Archiver ».")}</p>`

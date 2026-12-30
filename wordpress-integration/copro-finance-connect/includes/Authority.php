@@ -338,7 +338,7 @@ final class Authority {
             if ($current === $settings['client_id']) return;
             if ($current !== '') delete_user_meta($id, $key, $current);
             if (!add_user_meta($id, $key, $settings['client_id'], true)) return;
-            try { $sent = AdminNotice::send($recipient, $id, $settings); }
+            try { $sent = AdminNotice::send($recipient, $id, $settings, $a['id']); }
             catch (\Throwable) { $sent = false; }
             if (!$sent) {
                 delete_user_meta($id, $key, $settings['client_id']);

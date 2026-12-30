@@ -115,7 +115,7 @@ function destinationEditor(settings,destination){
   <label>${trHtml("Nom du service")}<input name="label" value="${esc(destination?.label||'')}" maxlength="120" required placeholder="${trHtml("Service comptable")}"></label>
   <label>${trHtml("Adresse MCP")}<input type="url" name="url" value="${esc(destination?.url||settings.sandboxUrl||'')}" maxlength="512" required
    placeholder="https://mcp.example.org/mcp" spellcheck="false" autocomplete="off"></label>
-  <label>${trHtml("Jeton d’accès")} <span class="mcp-secondary">facultatif</span>
+  <label>${trHtml("Jeton d’accès")} <span class="mcp-secondary">${trHtml("facultatif")}</span>
    <input type="password" name="token" maxlength="2048" autocomplete="new-password" placeholder="${destination?.hasToken?l10n("Jeton déjà enregistré"):l10n("Jeton Bearer")}"></label>
   ${destination?.hasToken?`<label class="mcp-toggle"><input type="checkbox" name="removeToken"><span>${trHtml("Retirer le jeton enregistré")}</span></label>`:''}
   <p class="mcp-secondary">${trHtml("Le test vérifie l’outil disponible sans transmettre de données d’exercice.")}</p>
@@ -144,7 +144,7 @@ function showPreview(preview,settings){
  }
  const entries=preview.proposals.map(proposal=>{
   const {id,exercise,accountCode,date,reference,amountCents,before,after,reason}=proposal
-  const details=[date&&formatDate(date),accountCode&&`${"Compte"} ${accountCode}`,reference&&`${l10n("Réf.")} ${reference}`].filter(Boolean).join(' · ')
+  const details=[date&&formatDate(date),accountCode&&`${l10n("Compte")} ${accountCode}`,reference&&`${l10n("Réf.")} ${reference}`].filter(Boolean).join(' · ')
   return `<label class="mcp-choice mcp-proposal">
    <input type="checkbox" name="proposal" value="${esc(id)}" aria-label="${trHtml("Sélectionner la correction")} ${esc(reference||accountCode||exercise)}">
    <span class="mcp-proposal-content"><span class="mcp-proposal-head"><strong>${esc(exercise)}</strong><b>${esc(money(amountCents))}</b></span>
@@ -174,7 +174,7 @@ function showPreview(preview,settings){
  const update=event=>{
   if(event?.target.name==='proposal')form.elements.confirm.checked=false
   const count=new FormData(form).getAll('proposal').length
-  form.querySelector('[data-mcp-count]').textContent=count?`${count} correction${count>1?l10n("s sélectionnées"):(" "+l10n("sélectionnée"))}`:l10n("Aucune correction sélectionnée")
+  form.querySelector('[data-mcp-count]').textContent=count?`${count} ${count>1?l10n("corrections sélectionnées"):l10n("correction sélectionnée")}`:l10n("Aucune correction sélectionnée")
   form.querySelector('footer .primary').disabled=!count||!form.elements.confirm.checked
  }
  form.addEventListener('change',update)
@@ -204,7 +204,7 @@ async function mcpAnalyze(){
   <p class="mcp-secondary mcp-count" data-mcp-count role="status"></p>
  </div>`,async(_,form)=>{
   const exercises=new FormData(form).getAll('exercise')
-  if(!exercises.length||exercises.length>maxExercises)throw Error(`${l10n("Sélectionnez de 1 à")} ${maxExercises} brouillons.`)
+  if(!exercises.length||exercises.length>maxExercises)throw Error(`${l10n("Sélectionnez de 1 à")} ${maxExercises} ${l10n("brouillons")}.`)
   const fields=form.querySelector('fieldset')
   fields.disabled=true
   const counter=form.querySelector('[data-mcp-count]')

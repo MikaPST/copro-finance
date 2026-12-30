@@ -4,8 +4,10 @@ namespace CoproFinance;
 if (PHP_SAPI!=='cli') exit(1);
 ini_set('display_errors','0');
 require dirname(__DIR__).'/app/bootstrap.php';
+I18n::cli();
 try {
     $cfg=configuration();
+    I18n::cli($cfg['storage']);
     $cmd=$argv[1]??'help';
     $root=$cfg['storage'];
     $lock=fopen($root.'/.maintenance.lock','c');
@@ -36,7 +38,7 @@ try {
     if (isset($s)) {
         try {$s->audit('',null,'maintenance','',null,'échec');} catch (\Throwable) {}
     }
-    fwrite(STDERR,$e instanceof Problem?$e->getMessage().PHP_EOL:"Erreur technique. Vérifier la configuration et les extensions.\n");
+    fwrite(STDERR,I18n::t($e instanceof Problem?$e->getMessage():'Erreur technique. Vérifier la configuration et les extensions.').PHP_EOL);
     exit(1);
 }
 function initializeStore(Store $s): array {

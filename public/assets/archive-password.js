@@ -54,7 +54,7 @@ export function bindPassword(root){
  const update=()=>{
   const level=passwordRating(field.value)
   rating.dataset.level=level
-  rating.querySelector('span').textContent=(l10n("Robustesse estimée ·")+" ")+[l10n("À saisir"),l10n("Faible"),'Moyenne',l10n("Bonne"),l10n("Très bonne")][level]
+  rating.querySelector('span').textContent=(l10n("Robustesse estimée ·")+" ")+[l10n("À saisir"),l10n("Faible"),l10n("Moyenne"),l10n("Bonne"),l10n("Très bonne")][level]
   rating.querySelectorAll('i').forEach((el,i)=>el.classList.toggle('filled',i<level))
   copy.disabled=!field.value
   const mismatch=repeat.value&&repeat.value!==field.value

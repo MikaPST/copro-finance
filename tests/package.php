@@ -9,6 +9,8 @@ $appVersion=require $project.'/app/version.php';
 $path=$project.'/dist/Copro-Finance-'.$appVersion.'.zip';
 $templates=['app/Locales/installation.json','app/Locales/mail.json','app/Locales/settings.json',
     'app/Locales/shared.json','app/Locales/portal.json','app/Locales/errors.json',
+    'app/Locales/technical.json','app/Locales/documents.json','app/Locales/system.json','app/Locales/exports.json',
+    'app/Services/ExportLocale.php','app/Locales/mcp.json',
     'templates/import-annuel/exercice.json','templates/import-annuel/lot.schema.json',
     'templates/import-annuel/depenses.csv','templates/import-annuel/budget-vote.csv'];
 if (hash_file('sha256',$path)!==substr(file_get_contents($path.'.sha256'),0,64)) throw new RuntimeException('SHA');
@@ -66,6 +68,12 @@ foreach ([...$templates,'docs/import-annuel.md','bin/annual-import.php','bin/imp
           'README.md','docs/README.fr.md','docs/docker.md','docs/wiki/README.md','docs/wiki/demarrer.md','docs/wiki/import-et-publication.md','docs/wiki/questions.md',
           'docs/wiki/installer.md','docs/wiki/acces.md','docs/wiki/masques.md','docs/wiki/comptes.md','docs/wiki/coordination.md',
           'docs/wiki/assemblee.md','docs/wiki/publier.md','docs/wiki/assistants.md','docs/wiki/maintenance.md','docs/releases/'.$appVersion.'.md',
+          'docs/captures/copro-finance.png',
+          'docs/captures/portail/connect-fr.png','docs/captures/portail/connect-en.png',
+          'docs/captures/portail/vue-ensemble-en.png','docs/captures/portail/mobile-en.png',
+          'docs/captures/portail/actions-en.png','docs/captures/portail/depenses-en.png',
+          'docs/captures/portail/documents-en.png','docs/captures/portail/comparatifs-en.png',
+          'docs/captures/portail/budgets-en.png','docs/captures/portail/installation-en.png',
           'docs/captures/portail/budgets.png','docs/captures/portail/comparatifs.png','docs/captures/portail/revue.png',
           'docs/captures/portail/travaux.png','docs/captures/portail/mcp.png',
           'docs/captures/portail/vue-ensemble.png','docs/captures/portail/mobile.png',

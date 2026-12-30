@@ -1,6 +1,5 @@
 <div align="center">
-  <img src="../public/assets/brand/copro.png" width="68" alt="">
-  <h1>Copro Finance</h1>
+  <h1><img src="captures/copro-finance.png" alt="Copro Finance" width="100%"></h1>
   <p><a href="../README.md" lang="en">English</a> &nbsp;·&nbsp; <strong>Français</strong></p>
   <p><strong>Suivez les comptes de votre copropriété, de la facture au bilan d’assemblée générale.</strong><br>
   Portail libre en six langues, à héberger sur votre serveur, avec ou sans WordPress.</p>
@@ -24,11 +23,19 @@
   </p>
 </div>
 
+<p align="center">
+  <a href="captures/portail/vue-ensemble.png"><img width="67%" src="captures/portail/vue-ensemble.png" alt="Tableau de bord avec budget, dépenses et répartition par poste"></a>
+  &nbsp;
+  <a href="captures/portail/mobile.png"><img width="29%" src="captures/portail/mobile.png" alt="Indicateurs financiers sur téléphone"></a>
+</p>
+
 ## Installer Copro Finance
 
 Pour une **première installation**, choisissez une seule commande. Chacune récupère la dernière version stable. [SQLite suffit sur un serveur unique](stockage.md). MariaDB est facultative.
 
-**Langues** · L’assistant propose le français, l’anglais, l’italien, l’espagnol, l’allemand et le portugais. L’administrateur principal choisit la langue commune. Chaque membre peut choisir sa langue dans **Mon profil** ou suivre celle du portail. Les installations existantes conservent le français.
+**Langues** · Français, anglais, italien, espagnol, allemand et portugais. Choisissez la langue commune à l’installation. Dans **Mon profil**, chaque membre peut choisir sa langue pour le portail. Copro Finance Connect suit la langue du compte WordPress. Les installations existantes conservent le français.
+
+Les bilans PDF et les tableaux exportés suivent votre profil. Les documents et les textes saisis par les membres conservent leur langue d’origine.
 
 | Votre environnement | Accès direct aux commandes |
 |:---|:---|
@@ -217,8 +224,6 @@ Vérifiez que `integrity` vaut `ok` et `foreignKeys` vaut `0` avant la remise en
 
 Le conseil syndical peut rapprocher une facture de son budget, retrouver la page du justificatif et poser une question au syndic. Les copropriétaires consultent le bilan après publication. **Toutes les captures utilisent des données fictives.**
 
-[![Tableau de bord de la résidence avec budget voté, dépenses et répartition par poste](captures/portail/vue-ensemble.png)](captures/portail/vue-ensemble.png)
-
 | [Suivre les dépenses](wiki/comptes.md) | [Contrôler les justificatifs](wiki/import-et-publication.md) |
 |:---|:---|
 | [![Dépenses par poste avec accès aux factures](captures/portail/depenses.png)](captures/portail/depenses.png) | [![Pièces et propositions de lecture des PDF](captures/portail/documents.png)](captures/portail/documents.png) |
@@ -246,12 +251,12 @@ La lecture des PDF et des scans se fait dans le navigateur. Avant de partager un
 </details>
 
 <details>
-<summary><strong>Vue sur téléphone et assistant d’installation</strong></summary>
+<summary><strong>Installation et connexion à WordPress</strong></summary>
 
 <p align="center">
-  <a href="captures/portail/mobile.png"><img src="captures/portail/mobile.png" width="23%" alt="Indicateurs sur téléphone"></a>
+  <a href="captures/portail/installation.png"><img width="64%" src="captures/portail/installation.png" alt="Assistant d’installation"></a>
   &nbsp;
-  <a href="captures/portail/installation.png"><img src="captures/portail/installation.png" width="73%" alt="Choix entre SQLite et MariaDB"></a>
+  <a href="captures/portail/connect-fr.png"><img width="31%" src="captures/portail/connect-fr.png" alt="Réglages de Copro Finance Connect dans WordPress"></a>
 </p>
 
 </details>

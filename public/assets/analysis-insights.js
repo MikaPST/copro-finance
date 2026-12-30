@@ -36,7 +36,7 @@ export function insights(view,internal=false){
   const links=internal?pages(view,p,r.category):[]
   const draft={
    title,source,category:'Budget',priority:'Normale',share:false,
-   finding:`${l10n("Sur")} ${p.exercise.id}${l10n(", le poste «")} ${name} ${l10n("» atteint")} ${money(actual)} ${l10n("pour un budget de")} ${money(budget)}, soit ${money(r.delta)} ${l10n("de plus.")}`,
+   finding:`${l10n("Sur")} ${p.exercise.id}${l10n(", le poste «")} ${name} ${l10n("» atteint")} ${money(actual)} ${l10n("pour un budget de")} ${money(budget)}, ${l10n("soit")} ${money(r.delta)} ${l10n("de plus.")}`,
    method:l10n("Dépenses courantes du poste moins budget de référence, hors travaux et provisions."),
    question:budget===0?`${l10n("Quelles interventions expliquent les")} ${money(actual)} ${l10n("du poste «")} ${name} ${l10n("», dont le budget était nul ? Pourriez-vous joindre les justificatifs correspondants ?")}`:
     `${l10n("Qu’est-ce qui explique le dépassement de")} ${money(r.delta)} ${l10n("sur le poste «")} ${name} ${l10n("» ? Pouvez-vous détailler les principales dépenses concernées et transmettre les justificatifs ?")}`,
@@ -68,7 +68,7 @@ export function insightsPanel(view,{edit,internal,match,pdf}){
  const count=items.length
  const missing=n.actual==null||n.reference==null
  const title=missing?(n.actual==null&&n.reference==null?l10n("Budget et dépenses à renseigner"):n.actual==null?l10n("Dépenses à vérifier"):l10n("Budget à renseigner")):
-  !compared?l10n("Aucun poste comparable"):!count?l10n("Aucun dépassement sur les postes comparables"):quantity(count,'poste')+' au-dessus du budget'
+  !compared?l10n("Aucun poste comparable"):!count?l10n("Aucun dépassement sur les postes comparables"):quantity(count,'poste')+' '+l10n('au-dessus du budget')
  const lead=missing?(match?l10n("Un PDF déjà classé peut compléter les chiffres. Vérifiez les lignes avant de les enregistrer."):
   edit?l10n("Renseignez le budget et les dépenses par poste pour faire apparaître les écarts."):l10n("Les chiffres disponibles ne permettent pas encore de comparer les postes.")):
   !compared?l10n("Le budget et les dépenses doivent concerner les mêmes postes."):

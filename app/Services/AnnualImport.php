@@ -131,7 +131,7 @@ final class AnnualImport {
             // L'annulation des écritures garde les pièces, que d'autres lignes peuvent citer ensuite.
             $saved=Records::save($portal,$year,['kind'=>'document','rev'=>0,'data'=>$data],$path,null,false,$preview);
             $stored=$s->one('SELECT id,sha256 FROM files WHERE exercise=? AND document=?',[$year,$saved['id']]);
-            ensure(hash_equals($sha,$stored['sha256']??''),'PDF modifié pendant le dépôt · '.$code);
+            ensure(hash_equals($sha,$stored['sha256']??''),strtr(I18n::t('PDF modifié pendant le dépôt · {code}'),['{code}'=>$code]));
             $docs[$code]=['id'=>$saved['id'],'file'=>$stored['id'],'pages'=>$pages,'source'=>$data['source'],'added'=>true];
         }
         return $docs;

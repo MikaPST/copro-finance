@@ -102,7 +102,7 @@ function project(items,start,isTask,onStep){
  const box=dialog.querySelector('.meeting-project')
  function draw(){
   const {status,data:d}=items[index]
-  box.querySelector('.meeting-slide').innerHTML=`<div><small>${esc(isTask?'Action':d.category||'Question')} · ${trHtml(status)}</small>
+  box.querySelector('.meeting-slide').innerHTML=`<div><small>${esc(isTask?l10n("Action"):d.category||l10n("Question"))} · ${trHtml(status)}</small>
    <h2>${esc(d.title)}</h2>
    ${isTask?(d.description?`<p>${esc(d.description)}</p>`:'')+taskBadges({labels:d.labels})+(d.due?`<strong>${trHtml("Échéance du")} ${date(d.due)}</strong>`:'')
     :`${d.finding?`<p>${esc(d.finding)}</p>`:''}${d.question?`<blockquote>${esc(d.question)}</blockquote>`:''}`}
@@ -174,7 +174,7 @@ export function mountMeeting(root,{questions,statusOf,reviewText,questionCard,ev
   status.innerHTML=choices([['',l10n("Statuts")],...states[mode].map(x=>[x,l10n(x)]),isTask?['urgent',l10n("En retard")]:['urgent',l10n("Priorité haute")]],filter.status)
   all.innerHTML=icon('menu')+(isTask?l10n("Toutes les actions"):l10n("Toutes les questions"))
   for(const b of find('.meeting-navigation').querySelectorAll('[data-step]')){
-   b.setAttribute('aria-label',(isTask?'Action':'Question')+(b.dataset.step==='1'?' suivante':(" "+l10n("précédente"))))
+   b.setAttribute('aria-label',b.dataset.step==='1'?(isTask?l10n('Action suivante'):l10n('Question suivante')):(isTask?l10n('Action précédente'):l10n('Question précédente')))
   }
   refresh()
  }
@@ -223,7 +223,7 @@ export function mountMeeting(root,{questions,statusOf,reviewText,questionCard,ev
   find('[data-step="1"]').disabled=pos>=matches.length-1
   all.setAttribute('aria-pressed',String(filter.all))
   jump.value=String(pos)
-  find('#meeting-position').textContent=pos<0?'':(isTask?'Action ':'Question ')+(pos+1)+(' '+l10n('sur')+' ')+matches.length
+  find('#meeting-position').textContent=pos<0?'':l10n(isTask?'Action':'Question')+' '+(pos+1)+(' '+l10n('sur')+' ')+matches.length
   const picked=index.querySelector('[aria-current]')
   picked?.removeAttribute('aria-current')
   const active=index.children[pos]

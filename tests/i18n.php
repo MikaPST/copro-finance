@@ -27,18 +27,21 @@ foreach (['de-AT,fr;q=0.1'=>'de','pt-BR;q=0.8, it;q=0.9'=>'it','ja-JP, es;q=0.8,
 }
 foreach (['',null,['it'],0,'EN','en_US','../en'] as $bad) checkLocale(!I18n::valid($bad),'code non autorisé');
 $keys=[];
-foreach (['installation','mail','settings','portal','shared','errors'] as $domain) {
+foreach (['installation','mail','settings','portal','shared','errors','technical','documents','system','mcp','exports'] as $domain) {
+    // Le vocabulaire des rapports est indépendant de la navigation.
     $messages=decode(file_get_contents(dirname(__DIR__).'/app/Locales/'.$domain.'.json'));
     checkLocale(count($messages)>0,$domain);
     foreach ($messages as $key=>$row) {
         checkLocale(is_string($key) && $key!=='' && array_is_list($row) && count($row)===5,$domain.' · structure');
-        checkLocale(!isset($keys[$key]) || $keys[$key]===$row,$domain.' · conflit · '.$key);
-        $keys[$key]=$row;
+        $id=($domain==='exports'?'export:':'ui:').$key;
+        checkLocale(!isset($keys[$id]) || $keys[$id]===$row,$domain.' · conflit · '.$key);
+        $keys[$id]=$row;
         foreach ($row as $i=>$text) {
             checkLocale(is_string($text) && trim($text)!=='' && !preg_match('/[<>\x00-\x08\x0b\x0c\x0e-\x1f]/',$text),
                 $domain.' · texte invalide · '.$key);
             checkLocale(markers($key)===markers($text),$domain.' · paramètres · '.$key);
-            checkLocale(I18n::t($key,$codes[$i+1])===$text,$domain.' · résolution · '.$key);
+            I18n::use($codes[$i+1]);
+            checkLocale(($domain==='exports'?I18n::export($key):I18n::t($key))===$text,$domain.' · résolution · '.$key);
         }
     }
 }

@@ -9,7 +9,7 @@ const {PDFDocument}=require('pdf-lib')
  try{
   const context=await browser.newContext({serviceWorkers:'block'})
   const origin='http://127.0.0.1/',unexpected=[]
-  const assets=['collective-pdf.js','recognition/pdf.js','recognition/pdf.worker.js']
+  const assets=['i18n.js','collective-pdf.js','recognition/pdf.js','recognition/pdf.worker.js']
   await context.route('**/*',route=>{
    const url=route.request().url()
    if(url===origin)return route.fulfill({contentType:'text/html',body:'<!doctype html><input type="file">'})

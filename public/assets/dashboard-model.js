@@ -103,13 +103,13 @@ export function metricEvidence(p,key){
  if(key==='initial'&&proof.proposalInitial)return proof.proposalInitial
  if(key==='voted'&&proof.revisionVote)return proof.revisionVote
  if(key==='initial'&&proof.voteInitial)return proof.voteInitial
- if(key==='initial'&&proof.originalBudget)return {...proof.originalBudget,detail:'Total voté avant la révision, sans répartition par poste.'}
+ if(key==='initial'&&proof.originalBudget)return {...proof.originalBudget,detail:l10n("Total voté avant la révision, sans répartition par poste.")}
  if(key==='proposed'&&(proof.voteProposal||proof.revisionProposal))return proof.voteProposal||proof.revisionProposal
  if(p.numbers[key]!=null)return null
- if(key==='revised'&&proof.noRevision)return {...proof.noRevision,label:l10n("Aucune révision identifiée"),detail:'Le budget voté reste la référence.'}
- if(key==='revision'&&proof.noRevision)return {...proof.noRevision,label:l10n("Sans objet"),detail:'Aucun budget révisé à comparer.'}
- if(key==='proposed'&&proof.proposalOptions)return {...proof.proposalOptions,label:l10n("Plusieurs estimations"),detail:'Les pièces présentent plusieurs hypothèses.'}
- if(['workBudget','works'].includes(key)&&proof.noWorks)return {...proof.noWorks,label:l10n("Sans objet"),detail:'Annexes 4 et 5 · Hors charges courantes'}
+ if(key==='revised'&&proof.noRevision)return {...proof.noRevision,label:l10n("Aucune révision identifiée"),detail:l10n("Le budget voté reste la référence.")}
+ if(key==='revision'&&proof.noRevision)return {...proof.noRevision,label:l10n("Sans objet"),detail:l10n("Aucun budget révisé à comparer.")}
+ if(key==='proposed'&&proof.proposalOptions)return {...proof.proposalOptions,label:l10n("Plusieurs estimations"),detail:l10n("Les pièces présentent plusieurs hypothèses.")}
+ if(['workBudget','works'].includes(key)&&proof.noWorks)return {...proof.noWorks,label:l10n("Sans objet"),detail:l10n("Annexes 4 et 5 · Hors charges courantes")}
  return null
 }
 export function categories(p,version){

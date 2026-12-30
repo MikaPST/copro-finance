@@ -1,6 +1,5 @@
 <div align="center">
-  <img src="public/assets/brand/copro.png" width="68" alt="">
-  <h1>Copro Finance</h1>
+  <h1><img src="docs/captures/copro-finance.png" alt="Copro Finance" width="100%"></h1>
   <p><strong>English</strong> &nbsp;·&nbsp; <a href="docs/README.fr.md" lang="fr">Français</a></p>
   <p><strong>Track your building’s finances, from individual invoices to the annual general meeting.</strong><br>
   An open-source portal for condominium associations. Host it on your own server, with or without WordPress.</p>
@@ -24,11 +23,19 @@
   </p>
 </div>
 
+<p align="center">
+  <a href="docs/captures/portail/vue-ensemble-en.png"><img width="67%" src="docs/captures/portail/vue-ensemble-en.png" alt="Desktop dashboard showing the budget, expenses and spending by category"></a>
+  &nbsp;
+  <a href="docs/captures/portail/mobile-en.png"><img width="29%" src="docs/captures/portail/mobile-en.png" alt="Financial overview on a phone"></a>
+</p>
+
 ## Install Copro Finance
 
 Choose one method for a **new installation**. Each uses the latest stable release. [SQLite works well on a single server](docs/stockage.md). MariaDB is optional.
 
-**Languages** · The setup wizard offers English, French, Italian, Spanish, German and Portuguese. The primary administrator sets the default. Each member can override it in **My profile** or follow the portal language. Existing installations start in French. Detailed guides are in French.
+**Languages** · English, French, Italian, Spanish, German and Portuguese. Choose the default during setup. In **My profile**, members can select their own language for the portal. Copro Finance Connect follows each user’s WordPress language. Existing installations start in French.
+
+PDF reports and spreadsheets use your profile language. Original documents and text entered by members stay in their original language.
 
 | Environment | Quick start |
 |:---|:---|
@@ -217,11 +224,9 @@ Check that `integrity` is `ok` and `foreignKeys` is `0` before restoring access.
 
 The board can compare invoices against the budget, find the relevant page of a supporting document and ask the property manager a question. Owners see the financial summary after publication. **All screenshots use fictional data.**
 
-[![Building dashboard with approved budget, expenses and spending by category](docs/captures/portail/vue-ensemble.png)](docs/captures/portail/vue-ensemble.png)
-
 | [Track expenses](docs/wiki/comptes.md) | [Review supporting documents](docs/wiki/import-et-publication.md) |
 |:---|:---|
-| [![Expenses by category with access to invoices](docs/captures/portail/depenses.png)](docs/captures/portail/depenses.png) | [![Documents and suggested entries from PDFs](docs/captures/portail/documents.png)](docs/captures/portail/documents.png) |
+| [![Expenses by category with access to invoices](docs/captures/portail/depenses-en.png)](docs/captures/portail/depenses-en.png) | [![Documents and suggested entries from PDFs](docs/captures/portail/documents-en.png)](docs/captures/portail/documents-en.png) |
 
 The browser processes PDFs and scans. Before sharing a copy, check the amounts and [redact personal information](docs/wiki/masques.md) on every page you keep.
 
@@ -230,7 +235,7 @@ The browser processes PDFs and scans. Before sharing a copy, check the amounts a
 
 | Budget by category | Three-year comparison |
 |:---|:---|
-| [![Planned and actual spending](docs/captures/portail/budgets.png)](docs/captures/portail/budgets.png) | [![Expenses over three financial years](docs/captures/portail/comparatifs.png)](docs/captures/portail/comparatifs.png) |
+| [![Planned and actual spending](docs/captures/portail/budgets-en.png)](docs/captures/portail/budgets-en.png) | [![Expenses over three financial years](docs/captures/portail/comparatifs-en.png)](docs/captures/portail/comparatifs-en.png) |
 | **Questions for review** | **Work in progress** |
 | [![Questions and outstanding documents](docs/captures/portail/revue.png)](docs/captures/portail/revue.png) | [![Quotes and invoices by project](docs/captures/portail/travaux.png)](docs/captures/portail/travaux.png) |
 
@@ -241,17 +246,17 @@ The browser processes PDFs and scans. Before sharing a copy, check the amounts a
 
 | [Track decisions](docs/wiki/coordination.md) | [Share contact details](docs/wiki/acces.md#partager-ses-coordonnées) |
 |:---|:---|
-| [![Tasks assigned to the board](docs/captures/portail/actions.png)](docs/captures/portail/actions.png) | [![Sample contact cards](docs/captures/portail/contacts.png)](docs/captures/portail/contacts.png) |
+| [![Tasks assigned to the board](docs/captures/portail/actions-en.png)](docs/captures/portail/actions-en.png) | [![Sample contact cards](docs/captures/portail/contacts.png)](docs/captures/portail/contacts.png) |
 
 </details>
 
 <details>
-<summary><strong>Mobile dashboard and installation wizard</strong></summary>
+<summary><strong>Installation and WordPress integration</strong></summary>
 
 <p align="center">
-  <a href="docs/captures/portail/mobile.png"><img src="docs/captures/portail/mobile.png" width="23%" alt="Mobile dashboard"></a>
+  <a href="docs/captures/portail/installation-en.png"><img width="64%" src="docs/captures/portail/installation-en.png" alt="Setup wizard"></a>
   &nbsp;
-  <a href="docs/captures/portail/installation.png"><img src="docs/captures/portail/installation.png" width="73%" alt="Choosing between SQLite and MariaDB"></a>
+  <a href="docs/captures/portail/connect-en.png"><img width="31%" src="docs/captures/portail/connect-en.png" alt="WordPress settings for Copro Finance Connect"></a>
 </p>
 
 </details>

@@ -15,14 +15,14 @@ final class Sheets {
             $fp=fopen($path,'rb');
             $first=(string)fgets($fp);
             $sep=substr_count($first,';')>=substr_count($first,',')?';':',';
-            rewind($fp);
+            // Retirer le BOM avant fgetcsv pour que le guillemet du premier champ soit reconnu.
+            fseek($fp,str_starts_with($first,"\xEF\xBB\xBF")?3:0);
             $rows=[];
             while (($line=fgetcsv($fp,0,$sep,'"',''))!==false) {
                 ensure(count($rows)<2001 && count($line)<=64,'Maximum 2 000 lignes et 64 colonnes');
                 if ($line!==[null]) $rows[]=$line;
             }
             ensure($rows && mb_check_encoding($rows,'UTF-8'),'CSV UTF-8 attendu');
-            $rows[0][0]=preg_replace('/^\xEF\xBB\xBF/','',$rows[0][0]);
             return $rows;
         }
         ensure($format==='xlsx','Format de tableau inconnu');
@@ -96,7 +96,7 @@ final class Sheets {
             $sheet=mb_substr($sheet,0,31,'UTF-8');
             while (strlen(mb_convert_encoding($sheet,'UTF-16LE','UTF-8'))>62) $sheet=mb_substr($sheet,0,-1,'UTF-8');
             $sheet=rtrim($sheet," '");
-            if ($sheet==='' || in_array(mb_strtolower($sheet,'UTF-8'),['history','historique'],true)) $sheet='Finances';
+            if ($sheet==='' || in_array(mb_strtolower($sheet,'UTF-8'),['history','historique'],true)) $sheet=I18n::export('Finances');
             $sheet=htmlspecialchars($sheet,ENT_XML1|ENT_QUOTES|ENT_SUBSTITUTE,'UTF-8');
             $main='http://schemas.openxmlformats.org/spreadsheetml/2006/main';
             $rels='http://schemas.openxmlformats.org/officeDocument/2006/relationships';
@@ -137,7 +137,7 @@ final class Sheets {
                         $body.='<c r="'.$ref.'" t="n"><v>'.$value.'</v></c>';
                         continue;
                     }
-                    if (!$widths && $col===3 && preg_match('/^-?\d+,\d{2}$/D',(string)$value)) {
+                    if (!$widths && $col===3 && preg_match('/^-?\d+[.,]\d{2}$/D',(string)$value)) {
                         $body.='<c r="'.$ref.'" t="n"><v>'.str_replace(',','.',$value).'</v></c>';
                         continue;
                     }

@@ -48,10 +48,7 @@ final class MailTemplate {
         if ($section!==null) $section=$t($section);
         elseif ($brand['rev']===0 && $brand['residence']===Branding::DEFAULTS['residence']) $section=$t('Ma copropriété');
         else $section=$brand['residence'];
-        $message=MailLayout::render($brand['name'],$brand['theme'],$t($topic),$section,$t($title),$t($copy),$t($note),
-            $date?$t($context):$context,$labels,$t($hint),$link,$t($action),$illustration);
-        // Le modèle partagé avec l’extension WordPress autonome est en français par défaut.
-        $message['html']=str_replace('<html lang="fr">','<html lang="'.$locale.'">',$message['html']);
-        return $message;
+        return MailLayout::render($brand['name'],$brand['theme'],$t($topic),$section,$t($title),$t($copy),$t($note),
+            $date?$t($context):$context,$labels,$t($hint),$link,$t($action),$illustration,$locale);
     }
 }

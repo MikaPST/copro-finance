@@ -44,7 +44,7 @@ final class Vault {
         // Le même verrou d'écriture SQLite couvre ce contrôle et l'insertion.
         if ($library) foreach (self::matches($s,$hash) as $match) {
             if ($match['exercise']===$year) throw new Problem(409,
-                'Ce PDF existe déjà dans cet exercice sous le titre « '.$match['title'].' ». Aucun doublon créé.',
+                strtr(I18n::t('Ce PDF existe déjà dans cet exercice sous le titre « {title} ». Aucun doublon créé.'),['{title}'=>$match['title']]),
                 ['duplicate'=>$match]);
         }
         $key=identifier();

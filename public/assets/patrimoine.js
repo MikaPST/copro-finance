@@ -16,18 +16,18 @@ const pages={
   steps:[['compare',l10n("Comparer"),l10n("Choisissez la période et le montant de référence.")],['saving',l10n("Estimer"),l10n("Décrivez le calcul du gain attendu.")],['checked',l10n("Confirmer"),l10n("Actualisez la même fiche avec le montant obtenu.")]]
  },
  work:{
-  label:'chantier',create:l10n("Ajouter un chantier"),search:l10n("Chantier, prestataire, facture…"),
-  filters:[['',l10n("Tous")],...workSteps.map((status,i)=>[status,["À étudier",l10n("Votés"),'En cours',l10n("Terminés")][i]])],
+  label:l10n("chantier"),create:l10n("Ajouter un chantier"),search:l10n("Chantier, prestataire, facture…"),
+  filters:[['',l10n("Tous")],...workSteps.map((status,i)=>[status,[l10n("À étudier"),l10n("Votés"),l10n("En cours"),l10n("Terminés")][i]])],
   sorts:[['progress',l10n("Par avancement")],['recent',l10n("Plus récents")],['amount',l10n("Budget décroissant")],['name',l10n("Nom de A à Z")]],
   start:l10n("Suivre un chantier de A à Z"),intro:l10n("Regroupez la décision d’assemblée, les devis et les factures de chaque chantier hors charges courantes."),
-  steps:[['assembly',l10n("Décision"),l10n("Créez le projet à l’étude ou indiquez le montant voté.")],['contract','Devis',l10n("Ajoutez les offres et marquez celles retenues.")],['expense',l10n("Factures"),l10n("Reliez les dépenses au chantier pour suivre le budget.")]]
+  steps:[['assembly',l10n("Décision"),l10n("Créez le projet à l’étude ou indiquez le montant voté.")],['contract',l10n("Devis"),l10n("Ajoutez les offres et marquez celles retenues.")],['expense',l10n("Factures"),l10n("Reliez les dépenses au chantier pour suivre le budget.")]]
  },
  contract:{
   label:l10n("contrat"),create:l10n("Ajouter un contrat"),search:l10n("Contrat, prestataire, tarif…"),
   filters:[['',l10n("Tous")],['soon',l10n("Sous 30 jours")],['past',l10n("Échéance passée")],['later',l10n("Plus tard")]],
   sorts:[['due',l10n("Par échéance")],['supplier',l10n("Par prestataire")],['name',l10n("Nom de A à Z")]],
   start:l10n("Anticiper les renouvellements"),intro:l10n("Rassemblez les contrats de la résidence, leurs échéances et les tarifs de chaque prestataire."),
-  steps:[['contract','Contrat',l10n("Ajoutez le prestataire et les dates du contrat.")],['bell',l10n("Échéance"),l10n("Choisissez le jour où le Conseil doit agir.")],['history',l10n("Tarifs"),l10n("Conservez chaque nouveau tarif avec sa date et sa source.")]]
+  steps:[['contract',l10n("Contrat"),l10n("Ajoutez le prestataire et les dates du contrat.")],['bell',l10n("Échéance"),l10n("Choisissez le jour où le Conseil doit agir.")],['history',l10n("Tarifs"),l10n("Conservez chaque nouveau tarif avec sa date et sa source.")]]
  }
 }
 const edit=(kind,id,label=l10n("Modifier"))=>canEdit()?button('form:'+kind+':'+id,label,'pencil','pat-edit'):''
@@ -174,7 +174,7 @@ function workCard({p,internal},entry){
  const legacy=!d.plannedDate&&!study&&(d.source==='Résolutions du procès-verbal'||!internal&&!d.source)
  const dates=legacy&&internal?[...new Set(rows('meeting').filter(m=>m.data.references?.some(ref=>
   d.references?.some(r=>r.document===ref.document&&r.file===ref.file))).map(m=>m.data.date))]:[]
- const heading=legacy?(dates.length===1?'AG du '+entryDate(dates[0]):l10n("Date du vote à vérifier")):
+ const heading=legacy?(dates.length===1?l10n("AG du")+' '+entryDate(dates[0]):l10n("Date du vote à vérifier")):
   (study?(d.source==='Chantier repéré sur le relevé de dépenses'?(l10n("Écriture du")+" "):(l10n("Étude du")+" ")):(l10n("Décision du")+" "))+entryDate(d.date)
  // Les références du relevé suivent les tickets visibles et leurs droits,
  // quel que soit l'ordre d'import. Le vote garde ses propres preuves.
@@ -217,7 +217,7 @@ function leads({kind,entries,p},items){
   l10n("Vérifiez les dates sur le contrat signé. Une facture peut être répartie sur plusieurs écritures et une référence peut revenir chaque mois.")
  const lead=(item,i)=>{
   if(item.mandate)return `<div class="pat-lead pat-mandate">
-   <div><b>${trHtml("Mandat de syndic")}</b><small>${esc(item.supplier||l10n("Prestataire à préciser"))} · du ${date(item.start)} ${trHtml("au")} ${date(item.end)}</small>
+   <div><b>${trHtml("Mandat de syndic")}</b><small>${esc(item.supplier||l10n("Prestataire à préciser"))} · ${trHtml("du")} ${date(item.start)} ${trHtml("au")} ${date(item.end)}</small>
    ${sourceLinks(p,[item],true)}</div>
    <div class="pat-actions">${follow('lead',i,l10n("Vérifier le mandat"),'review','button-confirm')}</div>
   </div>`
@@ -236,7 +236,7 @@ function leads({kind,entries,p},items){
  </details>`
 }
 
-const savedLabels={saving:l10n("Économie enregistrée"),quote:l10n("Devis enregistré"),work:l10n("Chantier enregistré"),price:l10n("Tarif enregistré"),contract:l10n("Contrat enregistré"),action:'Action enregistrée',expense:l10n("Dépense enregistrée")}
+const savedLabels={saving:l10n("Économie enregistrée"),quote:l10n("Devis enregistré"),work:l10n("Chantier enregistré"),price:l10n("Tarif enregistré"),contract:l10n("Contrat enregistré"),action:l10n("Action enregistrée"),expense:l10n("Dépense enregistrée")}
 function contextual(button,model,leads){
  const key=button.dataset.follow,id=button.dataset.ref
  const {kind,p,entries}=model

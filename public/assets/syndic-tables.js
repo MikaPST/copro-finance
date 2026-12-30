@@ -1,4 +1,4 @@
-import {t as l10n} from './i18n.js'
+import {t as l10n,formatText} from './i18n.js'
 // Exports comptables ICS du syndic. Les coordonnées sont en points PDF, origine en bas à gauche.
 import {normalize,numberOf,workAccounts} from './finance-ui.js'
 import {amountInCents} from './expense-form.js'
@@ -22,7 +22,7 @@ const sum=items=>items.reduce((acc,r)=>acc+(amountInCents(r.amount)||0),0)
 const center=c=>(c.x+c.end)/2
 const same=(c,y)=>Math.abs(c.y-y)<=2
 const byPosition=(a,b)=>Math.abs(b.y-a.y)<1?a.x-b.x:b.y-a.y
-const invalid=note=>({type:'document',note,blocked:true})
+const invalid=note=>({type:'document',note:l10n(note),blocked:true})
 export function layout(items){
  return items.filter(t=>t.str?.trim()).map(t=>({x:t.transform[4],y:t.transform[5],end:t.transform[4]+t.width,
   s:t.str.trim().replace(/[−–]/g,'-').replace(/[\u202f\u00a0]/g,' ')})).sort(byPosition)
@@ -63,7 +63,7 @@ function budget(pages,ex,names,compare){
   for(const entry of codes){
    const code=entry.s.slice(0,8),name=category(code,names)
    const values=column.filter(c=>same(c,entry.y))
-   if(values.length>1||seen.has(code)||(!values.length&&compare))return invalid('Compte ambigu ou montant manquant. Vérifiez la page '+(i+1)+'.')
+   if(values.length>1||seen.has(code)||(!values.length&&compare))return invalid(l10n('Compte ambigu ou montant manquant. Vérifiez la page')+' '+(i+1)+'.')
    seen.add(code)
    const item=ledger.get(name)||{category:name,amount:'0,00',page:i+1,pages:[]}
    // Les cellules non chiffrées d’une colonne ICS sont laissées vides. Les totaux imprimés font foi.
@@ -91,7 +91,9 @@ function budget(pages,ex,names,compare){
  if([...seen].some(isWorkAccount))return {...invalid('Comparatif comprenant des travaux hors budget courant. Conservez cette pièce comme justificatif. Le vote vient du PV et les dépenses du relevé détaillé.'),
   workComparison:true,actual,workControl:control,sourcePage}
  return {type:'budget',version,comparative:compare,total:decimal(control),items,actual,sourcePage,
-  note:`${seen.size} ${l10n("comptes regroupés en")} ${items.length} postes · ${ex.id} ${l10n("· total de la colonne p.")} ${sourcePage}.${compare?' Seul le budget est repris. Les dépenses viennent du relevé détaillé.':''}`}
+  note:formatText('{accounts} comptes regroupés en {count} postes · {year} · total de la colonne p. {page}.',
+   {accounts:seen.size,count:items.length,year:ex.id,page:sourcePage})+
+   (compare?' '+l10n('Seul le budget est repris. Les dépenses viennent du relevé détaillé.'):'')}
 }
 
 function party(label,nature){
@@ -133,7 +135,7 @@ function statement(pages,ex,names){
  for(const [index,cells] of pages.entries()){
   const page=index+1
   const head=col(cells,'montant')
-  if(!head)return invalid('La colonne Montant est introuvable p. '+page+'.')
+  if(!head)return invalid(l10n('La colonne Montant est introuvable p.')+' '+page+'.')
   const column=cellsOf(cells,head)
   const dates=cells.filter(c=>/^\d\d\/\d\d\/\d{4}$/.test(c.s)&&c.y<head.y&&c.x<head.x)
   for(const c of cells){
@@ -143,7 +145,7 @@ function statement(pages,ex,names){
    if(!dates.includes(c))continue
    const values=column.filter(v=>same(v,c.y))
    const date=isoDate(c.s)
-   if(!account||!date||values.length!==1||date<ex.start||date>ex.end)return invalid('Écriture ou date ambiguë p. '+page+'. Vérifiez le relevé.')
+   if(!account||!date||values.length!==1||date<ex.start||date>ex.end)return invalid(l10n('Écriture ou date ambiguë p.')+' '+page+l10n('. Vérifiez le relevé.'))
    const amount=num(values[0])
    const label=cells.filter(x=>x.x>c.end&&x.x<values[0].x&&same(x,c.y)).map(x=>x.s).join(' ')
    const nature=movement(label,amount)
@@ -175,7 +177,8 @@ function statement(pages,ex,names){
  }
  if(!items.length)return invalid('Aucune écriture datée détectée. Vérifiez le format du relevé.')
  if(control==null)return invalid('Total des charges introuvable. Vérifiez que le relevé est complet.')
- if(sum(items)!==control)return invalid(`${l10n("Les")} ${items.length} ${l10n("écritures totalisent")} ${decimal(sum(items))} ${l10n("€ et le PDF indique")} ${decimal(control)} € p. ${sourcePage}${l10n(". Vérifiez les lignes du relevé.")}`)
+ if(sum(items)!==control)return invalid(formatText('Les {count} écritures totalisent {sum} € et le PDF indique {total} € p. {page}. Vérifiez les lignes du relevé.',
+  {count:items.length,sum:decimal(sum(items)),total:decimal(control),page:sourcePage}))
  if(items.length>statementLimit)return invalid(`${items.length} ${l10n("écritures concordantes. Limite de")} ${statementLimit} ${l10n("lignes par relevé dépassée. Aucune écriture ajoutée.")}`)
  for(const pair of transfers.values())if(pair.length!==2||sum(pair)!==0||pair[0].accountCode===pair[1].accountCode)return invalid('Ventilation interne non équilibrée. Vérifiez les deux comptes.')
  const workItems=items.filter(d=>isWorkAccount(d.accountCode))

@@ -68,7 +68,11 @@ final class TaskReport {
             $raw=$r['data'];
             $d=array_intersect_key($raw,array_flip(['title','owner','due','status','priority']))+
                 ['owner'=>'','due'=>'','title'=>'','status'=>'À faire','priority'=>'Normale'];
-            if ($d['owner']==='') $d['owner']='Non attribuée';
+            $owner=$d['owner'];
+            if ($owner==='') {
+                $d['unassigned']=true;
+                $d['owner']='Non attribuée';
+            }
             $tags=[];
             foreach (preg_split('/[,;\r\n]+/',$raw['labels']??'') as $tag) {
                 $tag=trim(preg_replace('/\s+/u',' ',$tag));
@@ -85,8 +89,7 @@ final class TaskReport {
             $actions[]=$d;
             if ($d['status']!=='Terminé') $priorities[]=$d;
             self::countAction($all,$d,$today,$weekEnd);
-            $owner=$d['owner'];
-            $owners[$owner]??=['name'=>$owner]+self::COUNTS;
+            $owners[$owner]??=['name'=>$d['owner'],'unassigned'=>$owner==='']+self::COUNTS;
             self::countAction($owners[$owner],$d,$today,$weekEnd);
             foreach ($tags as $key=>$name) {
                 $labels[$key]??=self::COUNTS;
@@ -111,23 +114,29 @@ final class TaskReport {
         return $all+compact('exercise','today','weekEnd','start','end','actions','priorities','months','owners','labels','outside','undated');
     }
 
+    /** Un nom saisi reste un nom, même s’il coïncide avec le libellé de remplacement. */
+    private static function owner(array $item): string {
+        return !empty($item['unassigned'])?I18n::export('Non attribuée'):($item['owner']??$item['name']);
+    }
+
     /** Une seule grille filtrable. Les lignes « Action » ne répètent pas les agrégats. */
     public static function rows(array $s): array {
         $brand=Branding::current();
-        $rows=[['Type de ligne','Libellé','Responsable','Échéance','Statut','Priorité','Étiquettes','Rappel',
+        $rows=[array_map(I18n::export(...),['Type de ligne','Libellé','Responsable','Échéance','Statut','Priorité','Étiquettes','Rappel',
             'Total','À faire','En cours','Terminées','Ouvertes','En retard','Aujourd’hui','D’ici 7 j inclus','Hautes ouvertes',
-            'Étapes cochées','Étapes','Exercice','Début','Fin','Situation au','Rappels au','Diffusion','Résidence']];
-        $suffix=[$s['exercise']['id'],$s['start'],$s['end'],$s['today'],$s['weekEnd'],'Conseil syndical · Interne',$brand['residence']];
+            'Étapes cochées','Étapes','Exercice','Début','Fin','Situation au','Rappels au','Diffusion','Résidence'])];
+        $suffix=[$s['exercise']['id'],self::date($s['start']),self::date($s['end']),self::date($s['today']),self::date($s['weekEnd']),
+            I18n::export('Conseil syndical · Interne'),ExportLocale::residence($brand)];
         $add=static function(string $group,string $name,array $g) use (&$rows,$suffix): void {
-            $rows[]=[$group,self::label($name),'','','','','','',$g['total'],$g['todo'],$g['doing'],$g['done'],$g['open'],
+            $rows[]=[I18n::export($group),self::label($name),'','','','','','',$g['total'],$g['todo'],$g['doing'],$g['done'],$g['open'],
                 $g['late'],$g['dueToday'],$g['week'],$g['high'],$g['steps']['done'],$g['steps']['total'],...$suffix];
         };
-        $add('Exercice','Toutes les actions',$s);
-        foreach ($s['months'] as $m) $add('Mois d’échéance',$m['month'],$m);
+        $add('Exercice',I18n::export('Toutes les actions'),$s);
+        foreach ($s['months'] as $m) $add('Mois d’échéance',ExportLocale::month($m['month']).' '.substr($m['month'],0,4),$m);
         $out=$s['outside'];
-        $add('Hors période',$out['before'].' avant · '.$out['after'].' après',$out);
-        if ($s['undated']['total']) $add('Sans échéance','Date non renseignée',$s['undated']);
-        foreach ($s['owners'] as $o) $add('Responsable',$o['name'],$o);
+        $add('Hors période',ExportLocale::text('{before} avant · {after} après',['{before}'=>$out['before'],'{after}'=>$out['after']]),$out);
+        if ($s['undated']['total']) $add('Sans échéance',I18n::export('Date non renseignée'),$s['undated']);
+        foreach ($s['owners'] as $o) $add('Responsable',self::owner($o),$o);
         foreach ($s['labels'] as $l) $add('Étiquette',$l['name'],$l);
         foreach ($s['actions'] as $d) {
             $reminder=match(true) {
@@ -135,8 +144,8 @@ final class TaskReport {
                 $d['due']<$s['today']=>'En retard',$d['due']===$s['today']=>'Aujourd’hui',
                 $d['due']<=$s['weekEnd']=>'D’ici 7 jours',default=>'À venir'
             };
-            $rows[]=['Action',self::label($d['title']),self::label($d['owner']),$d['due'],$d['status'],$d['priority'],
-                implode(' · ',array_map(self::label(...),$d['labels'])),$reminder,...array_fill(0,9,''),
+            $rows[]=[I18n::export('Action'),self::label($d['title']),self::label(self::owner($d)),self::date($d['due']),I18n::export($d['status']),I18n::export($d['priority']),
+                implode(' · ',array_map(self::label(...),$d['labels'])),I18n::export($reminder),...array_fill(0,9,''),
                 $d['steps']['done'],$d['steps']['total'],...$suffix];
         }
         return $rows;
@@ -152,44 +161,46 @@ final class TaskReport {
 
     private function overview(array $s): void {
         $this->page('Bilan des actions');
-        $this->text(38,112,'Situation au '.self::date($s['today']),15,$this->primary,true);
-        $range=$s['start']&&$s['end']?'Du '.self::date($s['start']).' au '.self::date($s['end']):'Dates à préciser';
+        $this->text(38,112,ExportLocale::text('Situation au {date}',['{date}'=>self::date($s['today'])]),15,$this->primary,true,266);
+        $range=$s['start']&&$s['end']?self::range($s['start'],$s['end']):I18n::export('Dates à préciser');
         $this->text(557,111,$range,10,self::MUTED,false,245,true);
         $this->rect(38,127,519,85,$this->tint);
         if (!$s['total']) {
-            $this->text(54,158,'Aucune action sur cet exercice',16,$this->primary,true);
-            $this->text(54,184,'Le bilan sera disponible dès la première action enregistrée.',11,self::MUTED);
+            $this->text(54,158,I18n::export('Aucune action sur cet exercice'),16,$this->primary,true);
+            $this->text(54,184,I18n::export('Le bilan sera disponible dès la première action enregistrée.'),11,self::MUTED);
             return;
         }
-        $this->text(54,150,$s['total'].' action'.($s['total']>1?'s':'').' sur le tableau',12,$this->primary,true);
-        $this->text(541,150,round(100*$s['done']/$s['total']).' % terminées',12,$this->primary,true,180,true);
+        $this->text(54,150,ExportLocale::text($s['total']>1?'{n} actions sur le tableau':'{n} action sur le tableau',['{n}'=>$s['total']]),12,$this->primary,true,298);
+        $this->text(541,150,ExportLocale::text('{n} % terminées',['{n}'=>round(100*$s['done']/$s['total'])]),12,$this->primary,true,180,true);
         $this->rect(54,163,487,8,self::WHITE);
         $this->rect(54,163,487*$s['done']/$s['total'],8,$this->secondary);
-        $this->text(54,193,$s['todo'].' à faire    /    '.$s['doing'].' en cours    /    '.$s['done'].' terminées',10,self::INK,true,288);
+        $this->text(54,193,ExportLocale::text('{todo} à faire    /    {doing} en cours    /    {done} terminées',
+            ['{todo}'=>$s['todo'],'{doing}'=>$s['doing'],'{done}'=>$s['done']]),10,self::INK,true,288);
         $steps=$s['steps'];
-        if ($steps['total']) $this->text(541,193,'Étapes cochées · '.$steps['done'].' sur '.$steps['total'],10,self::INK,false,178,true);
+        if ($steps['total']) $this->text(541,193,ExportLocale::text('Étapes cochées · {done} sur {total}',['{done}'=>$steps['done'],'{total}'=>$steps['total']]),10,self::INK,false,178,true);
         foreach ([
             ['En retard',$s['late'],self::DELAY],['Aujourd’hui',$s['dueToday'],self::WARM],['D’ici 7 jours',$s['week'],self::NEXT]
         ] as $i=>[$label,$count,$tone]) {
             $x=38+$i*176;
             $this->rect($x,226,167,61,$this->paper);
             $this->rect($x,226,3,61,$tone);
-            $this->text($x+14,245,$label,10,self::MUTED,true);
+            $this->text($x+14,245,I18n::export($label),10,self::MUTED,true,147);
             $this->text($x+14,273,(string)$count,21,$tone,true,135);
         }
-        $this->text(38,304,'Rappels des actions ouvertes. « D’ici 7 jours » inclut les échéances d’aujourd’hui jusqu’au '.self::date($s['weekEnd']).'.',
+        $this->text(38,304,ExportLocale::text('Rappels des actions ouvertes. « D’ici 7 jours » inclut les échéances d’aujourd’hui jusqu’au {date}.',
+            ['{date}'=>self::date($s['weekEnd'])]),
             9.5,self::MUTED,false,519);
-        $this->text(38,338,'Échéances par mois',15,$this->primary,true);
-        $this->text(557,337,'Statut actuel des actions par mois d’échéance',10,self::MUTED,false,244,true);
+        $this->text(38,338,I18n::export('Échéances par mois'),15,$this->primary,true);
+        $this->text(557,337,I18n::export('Statut actuel des actions par mois d’échéance'),10,self::MUTED,false,244,true);
         $this->chart($s['months']);
         $out=$s['outside'];
-        $this->text(38,549,'Hors période',10,self::INK,true);
-        $this->text(132,549,$out['before'].' avant le début    /    '.$out['after'].' après la fin',10,self::MUTED);
-        if ($s['undated']['total']) $this->text(557,549,$s['undated']['total'].' sans échéance',10,self::MUTED,false,150,true);
+        $this->text(38,549,I18n::export('Hors période'),10,self::INK,true,90);
+        $this->text(132,549,ExportLocale::text('{before} avant le début    /    {after} après la fin',['{before}'=>$out['before'],'{after}'=>$out['after']]),10,self::MUTED,false,267);
+        if ($s['undated']['total']) $this->text(557,549,ExportLocale::text('{n} sans échéance',['{n}'=>$s['undated']['total']]),10,self::MUTED,false,150,true);
         $this->rect(38,565,519,0.65,$this->rule);
-        $this->text(38,593,'À traiter en priorité',15,$this->primary,true);
-        $this->text(557,592,$s['open'].' ouvertes, dont '.$s['high'].' en priorité haute',10,self::MUTED,false,280,true);
-        if (!$s['open']) $this->text(38,625,'Toutes les actions de cet exercice sont terminées.',11,$this->secondary,true);
+        $this->text(38,593,I18n::export('À traiter en priorité'),15,$this->primary,true);
+        $this->text(557,592,ExportLocale::text('{open} ouvertes, dont {high} en priorité haute',['{open}'=>$s['open'],'{high}'=>$s['high']]),10,self::MUTED,false,280,true);
+        if (!$s['open']) $this->text(38,625,I18n::export('Toutes les actions de cet exercice sont terminées.'),11,$this->secondary,true);
         foreach (array_slice($s['priorities'],0,3) as $i=>$d) {
             $y=607+$i*48;
             $late=$d['due'] && $d['due']<$s['today'];
@@ -198,24 +209,24 @@ final class TaskReport {
             $this->rect(38,$y,3,43,$tone);
             $title=$this->wrap(self::label($d['title']),355,11,1)[0];
             $this->text(51,$y+17,$title,11,self::INK,true,358);
-            $this->text(51,$y+33,self::label($d['owner']),9.5,self::MUTED,false,246);
-            $this->text(310,$y+33,'Priorité '.mb_strtolower($d['priority']),9.5,self::MUTED,true,100);
-            $this->text(545,$y+17,!$d['due']?'Sans échéance':self::date($d['due']),10,$tone,true,103,true);
-            $this->text(545,$y+33,$late?'En retard':($d['due']===$s['today']?'Aujourd’hui':$d['status']),9.5,$tone,false,103,true);
+            $this->text(51,$y+33,self::label(self::owner($d)),9.5,self::MUTED,false,246);
+            $this->text(310,$y+33,I18n::export('Priorité '.mb_strtolower($d['priority'])),9.5,self::MUTED,true,100);
+            $this->text(545,$y+17,!$d['due']?I18n::export('Sans échéance'):self::date($d['due']),10,$tone,true,103,true);
+            $this->text(545,$y+33,I18n::export($late?'En retard':($d['due']===$s['today']?'Aujourd’hui':$d['status'])),9.5,$tone,false,103,true);
         }
-        $this->text(38,770,'Détail par responsable et par mois sur les pages suivantes.',9.5,self::MUTED);
+        $this->text(38,770,I18n::export('Détail par responsable et par mois sur les pages suivantes.'),9.5,self::MUTED);
     }
 
     private function chart(array $months): void {
         if (!$months || count($months)>15) {
             $this->rect(38,352,519,173,$this->paper);
-            $this->text(54,393,$months?'Exercice long. Consultez le détail mensuel dans les tableaux suivants.':'Dates de l’exercice à compléter.',11,self::INK);
+            $this->text(54,393,I18n::export($months?'Exercice long. Consultez le détail mensuel dans les tableaux suivants.':'Dates de l’exercice à compléter.'),11,self::INK,false,486);
             return;
         }
         $x=38;
         foreach ([[self::DELAY,'En retard'],[self::NEXT,'Autres ouvertes'],[self::FINISHED,'Terminées']] as [$tone,$label]) {
             $this->rect($x,356,8,8,$tone);
-            $this->text($x+14,364,$label,9.5,self::INK);
+            $this->text($x+14,364,I18n::export($label),9.5,self::INK,false,91);
             $x+=109;
         }
         $width=519/count($months);
@@ -223,7 +234,7 @@ final class TaskReport {
         $max=max(1,...array_column($months,'total'));
         foreach ($months as $i=>$m) {
             $center=38+($i+0.5)*$width;
-            $label=self::MONTHS[(int)substr($m['month'],5)-1];
+            $label=ExportLocale::month($m['month']);
             foreach ([[$m['total'],388,10.5,true],[$label,507,9.5,false],[substr($m['month'],0,4),520,8.5,false]] as [$t,$y,$size,$bold]) {
                 $w=min($width-3,self::width((string)$t,$size,$bold));
                 $this->text($center-$w/2,$y,(string)$t,$size,$bold?self::INK:self::MUTED,$bold,$w);
@@ -246,20 +257,20 @@ final class TaskReport {
             if (!$s[$group]) continue;
             $rows=[];
             foreach ($s[$group] as $g) {
-                $name=$group==='months'?self::MONTHS[(int)substr($g['month'],5)-1].' '.substr($g['month'],0,4):self::label($g['name']);
+                $name=$group==='months'?ExportLocale::month($g['month']).' '.substr($g['month'],0,4):self::label($group==='owners'?self::owner($g):$g['name']);
                 $rows[]=[$name,(string)$g['total'],(string)$g['open'],(string)$g['late'],(string)$g['done'],
                     $g['steps']['total']?$g['steps']['done'].' / '.$g['steps']['total']:'-'];
             }
             if ($group==='months') {
                 foreach (['outside'=>'Hors période','undated'=>'Sans échéance'] as $key=>$name) {
                     $g=$s[$key];
-                    if ($g['total']) $rows[]=[$name,(string)$g['total'],(string)$g['open'],(string)$g['late'],(string)$g['done'],
+                    if ($g['total']) $rows[]=[I18n::export($name),(string)$g['total'],(string)$g['open'],(string)$g['late'],(string)$g['done'],
                         $g['steps']['total']?$g['steps']['done'].' / '.$g['steps']['total']:'-'];
                 }
             }
             if ($y+112>755) {$this->page('Suivi des actions'); $y=116;}
-            $this->text(38,$y,$title,14,$this->primary,true);
-            if ($group==='labels') $this->text(557,$y,'Une action peut avoir plusieurs étiquettes.',9.5,self::MUTED,false,289,true);
+            $this->text(38,$y,I18n::export($title),14,$this->primary,true,218);
+            if ($group==='labels') $this->text(557,$y,I18n::export('Une action peut avoir plusieurs étiquettes.'),9.5,self::MUTED,false,289,true);
             $first=['owners'=>'Responsable','months'=>'Échéance','labels'=>'Étiquette'][$group];
             $y=$this->table($y+13,$title,[$first,'Total','Ouvertes','Dont en retard','Terminées','Étapes'],[176,47,63,86,75,72],$rows)+30;
         }
@@ -269,12 +280,12 @@ final class TaskReport {
             if (!$items) continue;
             $rows=[];
             foreach ($items as $d) {
-                $rows[]=[self::label($d['title']).' · '.self::label($d['owner']),$d['due']?self::date($d['due']):'-',
-                    $d['status'],$d['priority'],$d['steps']['total']?$d['steps']['done'].' / '.$d['steps']['total']:'-'];
+                $rows[]=[self::label($d['title']).' · '.self::label(self::owner($d)),$d['due']?self::date($d['due']):'-',
+                    I18n::export($d['status']),I18n::export($d['priority']),$d['steps']['total']?$d['steps']['done'].' / '.$d['steps']['total']:'-'];
             }
             $reserve=max(112,47+12*count($this->wrap($rows[0][0],250,9.5)));
             if ($y+$reserve>755) {$this->page('Suivi des actions'); $y=116;}
-            $this->text(38,$y,$title,14,$this->primary,true);
+            $this->text(38,$y,I18n::export($title),14,$this->primary,true,218);
             $y=$this->table($y+13,$title,['Action et responsable','Échéance','Statut','Priorité','Étapes'],[264,72,65,57,61],$rows)+30;
         }
     }

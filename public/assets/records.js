@@ -1,4 +1,4 @@
-import {t as l10n, trHtml} from './i18n.js'
+import {t as l10n, trHtml, exportFileName} from './i18n.js'
 import {$,$$,state as S,rows,api,esc,button,field,modal,notify,choices,date,table,empty,money,canEdit,url,enabled,recordEnabled,icon} from './ui.js'
 import {documents,movePdf,restrictPdf} from './documents.js'
 import {checkDocuments} from './document-checks.js'
@@ -15,7 +15,7 @@ import {expenseForm,setupExpenseForm,exerciseCategories} from './expense-form.js
 import {patrimoineForm,bindPatrimoineForm} from './patrimoine-forms.js'
 import {adminHandlers} from './admin-settings.js'
 import {adminPage} from './admin-page.js'
-const names={budget:l10n("un budget"),expense:l10n("une dépense"),document:l10n("un document"),question:l10n("une analyse"),meeting:l10n("une réunion"),comment:l10n("un commentaire"),action:'une action',assembly:l10n("un point d’AG"),contract:l10n("un contrat"),price:l10n("un tarif"),work:l10n("un chantier"),quote:l10n("un devis"),saving:l10n("une économie"),check:l10n("un justificatif")}
+const names={budget:l10n("un budget"),expense:l10n("une dépense"),document:l10n("un document"),question:l10n("une analyse"),meeting:l10n("une réunion"),comment:l10n("un commentaire"),action:l10n("une action"),assembly:l10n("un point d’AG"),contract:l10n("un contrat"),price:l10n("un tarif"),work:l10n("un chantier"),quote:l10n("un devis"),saving:l10n("une économie"),check:l10n("un justificatif")}
 const title=d=>d.title||d.supplier||d.category||d.reference||l10n("Élément")
 const linked=(kind,id)=>rows(kind).find(r=>r.id===id)
 const links=kind=>[...rows(kind).map(r=>[r.id,title(r.data)]),...(kind==='question'?S.data.view.initial.items.map(q=>[q.id,q.title]):[])]
@@ -157,7 +157,7 @@ export function formRecord(kind,id,defaults={}){
   function addRef(ref={}){
    const el=document.createElement('div')
    el.className='ref row';el.dataset.doc=ref.document||'';el.dataset.file=ref.file||''
-   el.innerHTML=field('refDoc','Document',ref.document,[['',l10n("Choisir…")],...links('document')],true)+field('refPage',l10n("Page PDF"),ref.page||1,'number',true)+`<button type="button">${trHtml("Retirer")}</button>`
+   el.innerHTML=field('refDoc',l10n("Document"),ref.document,[['',l10n("Choisir…")],...links('document')],true)+field('refPage',l10n("Page PDF"),ref.page||1,'number',true)+`<button type="button">${trHtml("Retirer")}</button>`
    el.querySelector('input').min=1
    el.querySelector('input').max=100000
    el.querySelector('button').onclick=()=>el.remove()
@@ -204,10 +204,7 @@ async function downloadExport(format){
  if(!year||year!==S.data.view?.exercise.id)throw Error(l10n("Attendez la fin du changement d’exercice."))
  const blob=await api('export',{format})
  const a=document.createElement('a');a.href=URL.createObjectURL(blob)
- const taskType={tasksPdf:'pdf',tasksXlsx:'xlsx',tasksCsv:'csv'}[format]
- a.download=taskType?`bilan-actions-${year}.${taskType}`:['annual','annualPublic'].includes(format)
-  ?`bilan-${editor&&format==='annual'?'interne':'publie'}-${year}.pdf`
-  :`${document.documentElement.dataset.filePrefix}-${year}-${format}.${['summary','report','minutes'].includes(format)?'pdf':format}`
+ a.download=exportFileName(format,year,editor,document.documentElement.dataset.filePrefix,blob.name)
  a.click();setTimeout(()=>URL.revokeObjectURL(a.href),30000)
 }
 async function annual(){
@@ -251,8 +248,8 @@ function importMenu(kind,files){
    if(!form.isConnected||!$('#dialog').open||S.data.view!==view||S.id!==view.exercise.id)return
    if(result.already){modal(l10n("Import déjà effectué"),l10n("Ce fichier a déjà été intégré."));return}
    const {columns,changes,errors,warnings,token}=result
-   const inputs=json?'':Object.entries(S.data.schema[kind]).filter(([k])=>!['share','work','document'].includes(k)).map(([k,[label]])=>field(k,label,mapping[k]??k,[['',l10n("Ignorer")],...columns])).join('')
-   const info=`<p>${changes.length} modification(s) · ${errors.length} erreur(s)</p><p class="warn">${esc([...warnings,...errors].join('\n'))}</p>`
+   const inputs=json?'':Object.entries(S.data.schema[kind]).filter(([k])=>!['share','work','document'].includes(k)).map(([k,[label]])=>field(k,label,mapping[k]??k,[['',l10n("Ignorer")],...columns.map(column=>[column,column])])).join('')
+   const info=`<p>${changes.length} ${changes.length>1?trHtml("modifications"):trHtml("modification")} · ${errors.length} ${errors.length>1?trHtml("erreurs"):trHtml("erreur")}</p><p class="warn">${esc([...warnings,...errors].join('\n'))}</p>`
    const diff=json?table([l10n("Champ"),l10n("Avant"),l10n("Après"),l10n("Rév.")],changes.map(x=>[esc(x.field),esc(x.before),esc(x.value),x.rev])):`<pre>${esc(JSON.stringify(changes,null,2))}</pre>`
    const ready=!errors.length&&changes.length>0
    modal(l10n("Vérifier l’import"),info+(inputs?`<details ${errors.length?'open':''}><summary>${trHtml("Associer les colonnes")}</summary>${inputs}<button type="button" id="remap">${trHtml("Recalculer l’aperçu")}</button></details>`:'')+diff+(ready?`<label><input required type="checkbox">${trHtml("J’ai relu toutes les différences et alertes.")}</label>`:''),ready?async()=>{
@@ -282,7 +279,7 @@ export function initRecords(){
  Object.assign(S.handlers,{form:formRecord,export:exportMenu,print:()=>{$('#dialog').close();window.print()},import:importMenu,reload:async()=>{$('#dialog').close();await S.load()},yearPage:()=>location.hash='year',historyPage:()=>location.hash='history',
  technical:async()=>{
   const t=await api('technical')
-  modal(l10n("État technique"),`<p>${esc(document.documentElement.dataset.appName)} ${esc(t.release)} · PHP ${esc(t.php)} · ${esc(t.driver)} ${esc(t.databaseVersion)} · E-mails ${t.mail?l10n("activés"):l10n("désactivés")}</p><p>${trHtml("Schéma")} ${esc(t.schema.map(s=>s.version).join(', '))}</p><p>${esc(t.backup||l10n("Aucune sauvegarde vérifiée"))}</p><h3>${trHtml("Imports actifs")}</h3>${t.imports.map(x=>`<p>${esc(x.batch)} ${button('undo:'+x.batch,l10n("Annuler cet import"),'','button-danger')}</p>`).join('')||empty(l10n("Aucun import.")) }`)
+  modal(l10n("État technique"),`<p>${esc(document.documentElement.dataset.appName)} ${esc(t.release)} · PHP ${esc(t.php)} · ${esc(t.driver)} ${esc(t.databaseVersion)} · ${trHtml("E-mails")} ${t.mail?l10n("activés"):l10n("désactivés")}</p><p>${trHtml("Schéma")} ${esc(t.schema.map(s=>s.version).join(', '))}</p><p>${t.backup?date(t.backup):trHtml("Aucune sauvegarde vérifiée")}</p><h3>${trHtml("Imports actifs")}</h3>${t.imports.map(x=>`<p>${esc(x.batch)} ${button('undo:'+x.batch,l10n("Annuler cet import"),'','button-danger')}</p>`).join('')||empty(l10n("Aucun import.")) }`)
  },
  undo:batch=>modal(l10n("Annuler le lot"),`<p>${trHtml("Les modifications seront inversées si les révisions concordent encore.")}</p>`,async()=>{await api('undo',{batch});await S.load()},l10n("Confirmer"))})
  document.addEventListener('input',e=>{

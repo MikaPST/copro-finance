@@ -1,9 +1,17 @@
-.cfc { max-width: 760px; }
+.cfc {
+    max-width: 760px;
+    --cfc-pine: #103e35;
+    --cfc-accent: #146754;
+    --cfc-mint: #eaf3ef;
+    --cfc-edge: #658d7c;
+}
+.cfc.wrap h1, .cfc-panel h2, .cfc-panel a, .cfc-panel summary { color: var(--cfc-pine); }
+.cfc-panel a:hover, .cfc-panel summary:hover { color: var(--cfc-accent); }
 .cfc-panel {
     margin: 18px 0;
     padding: 22px 26px;
-    border: 1px solid #c3c4c7;
-    border-radius: 6px;
+    border: 1px solid #d5e2dc;
+    border-radius: 14px;
     background: #fff;
     color: #24292f;
 }
@@ -12,15 +20,14 @@
 .cfc-panel p:last-child { margin-bottom: 0; }
 .cfc-panel p.description { color: #50575e; }
 .cfc-panel p, .cfc-panel output { overflow-wrap: anywhere; }
-.cfc-panel summary { cursor: pointer; font-weight: 600; color: #135e96; }
-.cfc-panel summary:focus-visible { outline: 2px solid #2271b1; outline-offset: 3px; }
+.cfc-panel summary { cursor: pointer; font-weight: 600; }
 .cfc-panel details { border-top: 1px solid #dcdcde; padding-top: 14px; margin-top: 14px; }
 .cfc-title { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
 .cfc-state { padding: 4px 10px; background: #f0f0f1; color: #3c434a; font-weight: 600; border-radius: 14px; }
 .cfc-state.cfc-on { background: #e0f3ea; color: #10583e; }
 .cfc-field { margin: 16px 0; }
 .cfc-field label { display: block; font-weight: 600; margin-bottom: 6px; }
-.cfc-field input { width: 100%; min-width: 0; margin: 0; }
+.cfc .cfc-field input { width: 100%; min-width: 0; min-height: 42px; margin: 0; border-radius: 8px; }
 .cfc-field input[readonly] { font-family: Consolas, Monaco, monospace; font-size: 13px; }
 .cfc-field output:not(:empty) { display: block; margin-top: 8px; }
 .cfc-row { display: flex; gap: 8px; }
@@ -30,7 +37,40 @@
 .cfc-roles { display: grid; grid-template-columns: auto 1fr; gap: 10px 18px; margin: 16px 0; }
 .cfc-roles dt { font-weight: 600; }
 .cfc-roles dd { margin: 0; }
-.cfc .button.cfc-danger { color: #b32d2e; border-color: #b32d2e; }
+/* Laisser les autres écrans et les notifications de WordPress inchangés. */
+.cfc .cfc-panel .button {
+    display: inline-flex;
+    flex-shrink: 0;
+    max-width: 100%;
+    align-items: center;
+    justify-content: center;
+    min-height: 42px;
+    padding: 9px 16px;
+    margin: 0;
+    border: 1px solid var(--cfc-edge);
+    border-radius: 8px;
+    background: var(--cfc-mint);
+    color: var(--cfc-pine);
+    font-family: inherit;
+    font-size: 14px;
+    font-weight: 600;
+    line-height: 1.4;
+    white-space: normal;
+    text-align: center;
+    box-shadow: none;
+    text-shadow: none;
+}
+.cfc .cfc-panel .button:hover { background: #dcece5; border-color: var(--cfc-accent); }
+.cfc .cfc-panel .button-primary { background: var(--cfc-pine); border-color: var(--cfc-pine); color: #fff; }
+.cfc .cfc-panel .button-primary:hover { background: var(--cfc-accent); border-color: var(--cfc-accent); }
+.cfc .cfc-panel .cfc-danger { color: #a02a3b; border-color: #ba5262; background: #faeef0; }
+.cfc .cfc-panel .cfc-danger:hover { color: #fff; background: #a02a3b; border-color: #a02a3b; }
+.cfc .cfc-panel .button:disabled { opacity: .65; cursor: default; }
+.cfc .cfc-panel :is(.button, input, summary, a):focus-visible {
+    outline: 2px solid var(--cfc-accent);
+    outline-offset: 3px;
+    box-shadow: none;
+}
 #cfc-feedback:empty { display: none; }
 @media (max-width: 600px) {
     .cfc-panel { padding: 18px 16px; }

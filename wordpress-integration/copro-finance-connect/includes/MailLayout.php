@@ -52,7 +52,9 @@ final class MailLayout {
     }
 
     public static function render(string $name,string $theme,string $topic,string $section,string $title,string $copy,string $note,
-        string $context='',array $versions=[],string $hint='',string $link='',string $action='',string $illustration='smtp'): array {
+        string $context='',array $versions=[],string $hint='',string $link='',string $action='',string $illustration='smtp',
+        string $locale='fr'): array {
+        if (!in_array($locale,['fr','en','it','es','de','pt'],true)) $locale='fr';
         ['primary'=>$primary,'secondary'=>$secondary,'accent'=>$accent]=Palette::colors($theme);
         $subject=$name.' · '.$topic;
         $text="$name\n$section\n\n$title\n\n$copy";
@@ -104,7 +106,7 @@ HTML;
         [$heading,$section,$note]=array_map(self::escape(...),[$subject,$section,$note]);
         $html=<<<HTML
 <!doctype html>
-<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>$heading</title>
+<html lang="$locale"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>$heading</title>
 <style>table,td{mso-table-lspace:0pt;mso-table-rspace:0pt}td{font-family:Arial,Helvetica,sans-serif}
 @media screen and (max-width:480px){.drawing{width:62px!important}.drawing img{width:62px!important;height:auto!important}.body-cell{padding-left:16px!important;padding-right:16px!important}.brand{font-size:18px!important;line-height:22px!important}.shell{padding:10px 5px!important}}</style></head>
 <body bgcolor="$outer" style="margin:0;padding:0;background-color:$outer;color:$primary;font-family:Arial,Helvetica,sans-serif">

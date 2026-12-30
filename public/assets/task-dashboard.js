@@ -1,4 +1,4 @@
-import {t as l10n, trHtml, locale} from './i18n.js'
+import {t as l10n, trHtml, locale, unitLabel} from './i18n.js'
 import {date,esc,icon} from './ui.js'
 
 const counts=()=>({total:0,todo:0,doing:0,done:0,open:0,late:0,dueToday:0,week:0,high:0,steps:{done:0,total:0}})
@@ -60,7 +60,7 @@ export function taskSummary({actions,exercise,today,labels=()=>[],progress=()=>(
   labels:[...tags.values()].sort(byOpen),outside,undated,priorities}
 }
 
-const amount=n=>n+' action'+(n>1?'s':'')
+const amount=n=>n+' '+esc(unitLabel(n,'action'))
 function metric(filter,image,label,n,hint){
  return `<button type="button" class="td-metric" data-task-filter="${filter}" ${n?'':'disabled'}
   aria-label="${label} · ${amount(n)}. ${hint}${n?l10n(". Voir sur le tableau"):''}">
@@ -142,12 +142,12 @@ function calendar(s){
 function ownerList(s){
  const named=s.owners.filter(o=>o.name).length
  return `<section class="td-panel td-owners">
-  <div class="td-heading"><h3>${icon('assembly')}${trHtml("Par responsable")}</h3><small>${named} responsable${named>1?'s':''}</small></div>
+  <div class="td-heading"><h3>${icon('assembly')}${trHtml("Par responsable")}</h3><small>${named} ${named>1?trHtml("responsables"):trHtml("responsable")}</small></div>
   <div class="td-owner-line td-owner-head" aria-hidden="true"><span>${trHtml("Responsable")}</span><span>${trHtml("Ouvertes")}</span><span>${trHtml("Dont en retard")}</span><span>${trHtml("Terminées")}</span></div>
   ${s.owners.map(o=>`<button type="button" class="td-owner-line" data-task-owner="${esc(o.name)||l10n("Non attribuée")}"
-    aria-label="${esc(o.name)||l10n("Non attribuées")} · ${o.open} ouvertes dont ${o.late} ${trHtml("en retard ·")} ${o.done} terminées">
+    aria-label="${esc(o.name)||l10n("Non attribuées")} · ${o.open} ${trHtml("ouvertes")} ${trHtml("dont")} ${o.late} ${trHtml("en retard ·")} ${o.done} ${trHtml("terminées")}">
     <span>${esc(o.name)||l10n("Non attribuées")}</span>
-    <b>${o.open}<small>ouvertes</small></b><b ${o.late?'data-tone="late"':''}>${o.late}<small>${trHtml("en retard")}</small></b>
+    <b>${o.open}<small>${trHtml("ouvertes")}</small></b><b ${o.late?'data-tone="late"':''}>${o.late}<small>${trHtml("en retard")}</small></b>
     <b>${o.done}<small>${trHtml("terminées")}</small></b>${icon('arrow')}</button>`).join('')}
  </section>`
 }

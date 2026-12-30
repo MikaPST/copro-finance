@@ -32,9 +32,9 @@ function distribution(p,b,opt){
  const mode=opt.basis||'expenses'
  const {list,total,valid}=slices(p,mode)
  const other=b?slices(b,mode):null
- const subtitle=mode==='expenses'?'Charges courantes':'Budget '+(versions[p.budgetIndex]?.toLowerCase()||l10n("de référence"))
- const controls=tabs('basis',[['expenses',l10n("Dépenses")],['budget','Budget']],mode,l10n("Montants à répartir"))
- const head=`<div class="viz-top">${controls}<small>${subtitle}</small></div>`
+ const subtitle=mode==='expenses'?l10n('Charges courantes'):p.budgetIndex==null?l10n('Budget de référence'):l10n('Budget '+versions[p.budgetIndex].toLowerCase())
+ const controls=tabs('basis',[['expenses',l10n("Dépenses")],['budget',l10n("Budget")]],mode,l10n("Montants à répartir"))
+ const head=`<div class="viz-top">${controls}<small>${esc(subtitle)}</small></div>`
  if(!list.length){
   const help=mode==='expenses'?l10n("Aucune dépense ventilée par poste pour cet exercice."):l10n("Aucun budget détaillé pour cet exercice.")
   const link=mode==='expenses'&&p.budgetIndex!=null&&p.totals.byCategory.some(r=>r.values[p.budgetIndex]!=null)?`<button type="button" class="viz-period" data-mode="basis" data-value="budget">${trHtml("Afficher la répartition du budget →")}</button>`:''
@@ -59,7 +59,7 @@ function distribution(p,b,opt){
   return `<details class="share-row"><summary><i class="hue-${i}"></i><span>${esc(short(name))}</span>${valid?`<small>${portion(n,total)}</small>`:''}<b>${money(n)}</b></summary>${detail}</details>`
  }).join('')
  const comparison=b?`<p class="viz-compare">${esc(b.exercise.id)} · ${money(other.total)}${other.total!=null&&total!=null?(" "+l10n("· Écart")+" ")+euros(total-other.total):(" "+l10n("· montant absent"))}</p>`:''
- return head+`<div class="spread">${valid?ring(groups,total):''}<div class="share-total"><small>${positive.length} ${trHtml("poste")}${positive.length>1?'s':''}${valid?(mode==='expenses'?(" "+l10n("de charges")):(" "+l10n("financés"))):''}</small>
+ return head+`<div class="spread">${valid?ring(groups,total):''}<div class="share-total"><small>${positive.length} ${!valid?(positive.length>1?trHtml("postes"):trHtml("poste")):mode==='expenses'?(positive.length>1?trHtml("postes de charges"):trHtml("poste de charges")):(positive.length>1?trHtml("postes financés"):trHtml("poste financé"))}</small>
  <b>${money(total)}</b><span>${valid?l10n("Ouvrez un poste pour voir le détail."):l10n("Répartition en pourcentage indisponible.")}</span></div></div>${comparison}<div class="share-rows">${rows}</div>`
 }
 const monthName=new Intl.DateTimeFormat(locale,{month:'short',year:'2-digit',timeZone:'UTC'})
@@ -82,7 +82,7 @@ function monthlyRows(p,series,b,base){
   const ref=align?`<b class="month-ref">${money(other?.n)}</b>`:''
   const row=`<span>${label}</span>${bar}<b class="${style}">${money(n)}</b>${ref}`
   if(!lines.length&&!other?.lines.length)return `<div class="month-summary${n==null?' unposted':''}" title="${full} · ${n==null?l10n("aucune écriture"):money(n)}">${row}</div>`
-  return `<details class="month-row"><summary class="month-summary" title="${full} · voir les écritures">${row}</summary>
+  return `<details class="month-row"><summary class="month-summary" title="${full} · ${trHtml("voir les écritures")}">${row}</summary>
   <div class="month-detail">${entryDetail(p,lines)}${other?.lines.length?`<b>${esc(b.exercise.id)}${n!=null?(" "+l10n("· Écart")+" ")+euros(n-other.n):''}</b>${entryDetail(b,other.lines)}`:''}</div></details>`
  }).join('')
 }
@@ -107,7 +107,7 @@ function reconciliation(p,mode,series){
  const target=p.current.filter(d=>d.accountCode==='60203000')
  const counterpart=!whole&&series.transfer&&target.length&&target.reduce((s,d)=>s+d.amount,0)===-series.transfer?
   `<p>${trHtml("Les")} ${money(-series.transfer)} ${trHtml("sont portés au compte des garages individuels. Le total de la résidence reste inchangé.")}${proof(p,target)}</p>`:''
- const credit=groups.has('Crédits estimés')?`<p>${trHtml("Les crédits estimés réduisent les charges comptables. Leur remboursement reste à confirmer.")}</p>`:''
+ const credit=groups.has(l10n('Crédits estimés'))?`<p>${trHtml("Les crédits estimés réduisent les charges comptables. Leur remboursement reste à confirmer.")}</p>`:''
  return `<details class="bridge"><summary>${trHtml("Comment retrouver le total")} ${whole?l10n("de la résidence"):l10n("net du parking")} ?</summary>
  ${[...groups].sort((a,b)=>b[1].n-a[1].n).map(([name,g])=>detail(name,g.n,g.lines)).join('')}
  <div class="bridge-line"><strong>${whole?l10n("Électricité de la résidence"):l10n("Net parking")}</strong><b>${money(total)}</b></div>${credit}${counterpart}</details>`
@@ -125,7 +125,7 @@ function planHistory(p,b,power,history){
  const rows=plans.map(({period,plan})=>{
   const id=period.exercise.id
   return `<details class="plan-row"><summary><span>${esc(id)}</span><progress aria-label="${trHtml("Budget d’électricité")} ${esc(id)}" max="${max}" value="${Math.abs(plan.n)}"></progress><b>${money(plan.n)}</b></summary>
-  <div>${trHtml("Budget")} ${versions[period.budgetIndex]?.toLowerCase()} · ${period.exercise.start?date(period.exercise.start)+' au '+date(period.exercise.end):l10n("Dates à vérifier")}${proof(period,plan.lines)}</div></details>`
+  <div>${trHtml("Budget "+versions[period.budgetIndex].toLowerCase())} · ${period.exercise.start?date(period.exercise.start)+' '+trHtml('au')+' '+date(period.exercise.end):l10n("Dates à vérifier")}${proof(period,plan.lines)}</div></details>`
  }).join('')
  const delta=b?`<p>${trHtml("Écart entre les budgets d’électricité")} <b>${euros(power.n-plans[1].plan.n)}</b></p>`:''
  return `<div class="plan-trend"><h4>${trHtml("Budgets annuels d’électricité")}</h4>${rows}${delta}</div>`

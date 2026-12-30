@@ -16,13 +16,13 @@ function row(entry,index){
  const name=info?.name||(title?title+'.pdf':l10n("Relecture à identifier"))
  const pageLabel=info?`${l10n("Page")} ${info.page} ${l10n("sur")} ${info.count}`:''
  const progress=info?`<div class="review-list-progress">
-   <div><b>${pageLabel}</b><span>${info.checked} ${trHtml("vérifiée")}${info.checked>1?'s':''} · ${info.removed} ${trHtml("écartée")}${info.removed>1?'s':''}</span></div>
-   <progress value="${info.checked+info.removed}" max="${info.count}" aria-label="${trHtml("Pages vérifiées ou écartées")}" aria-valuetext="${info.checked+info.removed} sur ${info.count}"></progress>
+   <div><b>${pageLabel}</b><span>${info.checked} ${info.checked>1?trHtml("vérifiées"):trHtml("vérifiée")} · ${info.removed} ${info.removed>1?trHtml("écartées"):trHtml("écartée")}</span></div>
+   <progress value="${info.checked+info.removed}" max="${info.count}" aria-label="${trHtml("Pages vérifiées ou écartées")}" aria-valuetext="${info.checked+info.removed} ${trHtml("sur")} ${info.count}"></progress>
   </div>`:source?`<small>${trHtml("Reprenez cette version interne pour retrouver votre progression.")}</small>`:
    `<small>${trHtml("Le nom et la progression apparaîtront après la reprise avec le PDF d’origine.")}</small>`
  return `<li data-review-entry>
   <div class="review-name"><span>${icon('contract')}</span>
-   <div><bdi>${esc(name)}</bdi><small>${source?(l10n("Bibliothèque ·")+" "):''}${trHtml("Modifié le")} <time datetime="${date.toISOString()}">${dateFormat.format(date)} à ${timeFormat.format(date)}</time></small></div>
+   <div><bdi>${esc(name)}</bdi><small>${source?(l10n("Bibliothèque ·")+" "):''}${trHtml("Modifié le")} <time datetime="${date.toISOString()}">${dateFormat.format(date)} ${trHtml("à")} ${timeFormat.format(date)}</time></small></div>
   </div>
   ${progress}
   <button type="button" class="button-confirm" data-review-resume="${index}" aria-haspopup="dialog" aria-label="${trHtml("Reprendre")} ${esc(name)} · ${pageLabel||dateFormat.format(date)}">${trHtml("Reprendre")} ${icon('arrow')}</button>
@@ -43,8 +43,8 @@ function panelContent(entries){
 
 function requestOriginal({info,updated,slot},current){
  const date=new Date(updated*1000)
- const details=info?`${l10n("Page")} ${info.page} ${l10n("sur")} ${info.count} · ${info.checked} ${l10n("page")}${info.checked>1?'s':''} ${l10n("vérifiée")}${info.checked>1?'s':''}`:
-  `${l10n("Relecture du")} ${dateFormat.format(date)} à ${timeFormat.format(date)}`
+ const details=info?`${l10n("Page")} ${info.page} ${l10n("sur")} ${info.count} · ${info.checked} ${info.checked>1?l10n('pages vérifiées'):l10n('page vérifiée')}`:
+  `${l10n("Relecture du")} ${dateFormat.format(date)} ${l10n("à")} ${timeFormat.format(date)}`
  const input=document.createElement('input')
  input.type='file'
  input.accept='.pdf,application/pdf'

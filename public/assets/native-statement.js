@@ -1,3 +1,4 @@
+import {t as l10n, formatText} from './i18n.js'
 // Relevés natifs simples. Une colonne explicite par champ, une cellule par valeur.
 // Ne jamais compléter des lignes perdues avec le solde de la dernière page.
 import {normalize,numberOf} from './finance-ui.js'
@@ -65,51 +66,51 @@ export function readNativeStatement(pdf,ex,names=[]){
   const layout=[...cols].sort().join(',')
   if(cols.includes(undefined)||cols.includes('workTitle')||new Set(cols).size!==cols.length||
      !cols.includes('reference')||!cols.includes('amount')||!cols.includes('accountCode')&&!cols.includes('category')||
-     schema&&schema!==layout)return invalid('Les colonnes du relevé sont incomplètes ou ambiguës p. '+page+'.')
+     schema&&schema!==layout)return invalid(formatText('Les colonnes du relevé sont incomplètes ou ambiguës p. {page}.',{page}))
   schema=layout
   const intro=lines.slice(0,start).map(label)
   const periods=printedPeriods(intro)
   if(!index&&!periods.length||periods.some(p=>p.start?p.start!==ex.start||p.end!==ex.end:p.id!==ex.id)||
      intro.some(t=>/^(?:du|exercice|periode)\b/.test(t)&&!printedPeriods([t]).length))
-   return invalid('Vérifiez la période imprimée du relevé et les dates de l’exercice.')
+   return invalid(l10n('Vérifiez la période imprimée du relevé et les dates de l’exercice.'))
   const before=items.length
   let pagination=false
   for(const [i,row] of lines.entries()){
    const text=label(row)
    const marker=text.match(/^(?:page )?(\d+)\s*(?:sur|\/)\s*(\d+)$/)
    if(marker){
-    if(pagination||+marker[1]!==page||+marker[2]!==sheets.length)return invalid('Pagination incohérente. Vérifiez que le PDF est complet.')
+    if(pagination||+marker[1]!==page||+marker[2]!==sheets.length)return invalid(l10n('Pagination incohérente. Vérifiez que le PDF est complet.'))
     pagination=true;numbered++;continue
    }
    if(special.test(text)||i<=start&&unsafeHeading.test(text)||row.some((c,j)=>j&&c.x<row[j-1].end-1))
-    return invalid('Ce relevé contient des mentions ou cellules à vérifier p. '+page+'. Aucune ventilation proposée.')
+    return invalid(formatText('Ce relevé contient des mentions ou cellules à vérifier p. {page}. Aucune ventilation proposée.',{page}))
    if(i<start){
-    if(/(?:^|\s)[+-]?\d+[,.]\d{2}(?:€|$|\s)/.test(text)||/^total\b/.test(text))return invalid('Montant hors tableau p. '+page+'. Vérifiez le relevé complet.')
+    if(/(?:^|\s)[+-]?\d+[,.]\d{2}(?:€|$|\s)/.test(text)||/^total\b/.test(text))return invalid(formatText('Montant hors tableau p. {page}. Vérifiez le relevé complet.',{page}))
     continue
    }
    if(i===start)continue
-   if(control!==null)return invalid('D’autres lignes suivent le total du relevé.')
+   if(control!==null)return invalid(l10n('D’autres lignes suivent le total du relevé.'))
    if(row.length===2&&row.some(c=>total.test(normalize(c.s)))){
     const printed=row.find(c=>money.test(c.s))
     if(!printed||!aligned(printed,head[cols.indexOf('amount')],head)||page!==sheets.length)
-     return invalid('Vérifiez la position du total sur la dernière page.')
+     return invalid(l10n('Vérifiez la position du total sur la dernière page.'))
     control=amountInCents(printed.s.match(money)[1].replace(/[−–]/g,'-'))
-    if(control===null)return invalid('Montant du total invalide.')
+    if(control===null)return invalid(l10n('Montant du total invalide.'))
     continue
    }
    const d=movement(row,head,cols,names,page,ex)
-   if(!d)return invalid('Écriture ou colonne ambiguë p. '+page+'. Vérifiez les dates, pièces, postes et montants.')
+   if(!d)return invalid(formatText('Écriture ou colonne ambiguë p. {page}. Vérifiez les dates, pièces, postes et montants.',{page}))
    const id=key(d.supplier)+'/'+key(d.reference)
-   if(seen.has(id))return invalid('Même fournisseur et même référence sur plusieurs lignes. Vérifiez la ventilation.')
+   if(seen.has(id))return invalid(l10n('Même fournisseur et même référence sur plusieurs lignes. Vérifiez la ventilation.'))
    seen.add(id)
    items.push(d)
-   if(items.length>statementLimit)return invalid('Le relevé dépasse la limite de '+statementLimit+' lignes.')
+   if(items.length>statementLimit)return invalid(formatText('Le relevé dépasse la limite de {count} lignes.',{count:statementLimit}))
   }
-  if(items.length===before)return invalid('Aucune écriture lisible p. '+page+'.')
+  if(items.length===before)return invalid(formatText('Aucune écriture lisible p. {page}.',{page}))
  }
- if(numbered&&numbered!==sheets.length)return invalid('La pagination du relevé est incomplète.')
+ if(numbered&&numbered!==sheets.length)return invalid(l10n('La pagination du relevé est incomplète.'))
  if(control===null||items.reduce((sum,d)=>sum+amountInCents(d.amount),0)!==control)
-  return invalid('Le total imprimé est absent ou diffère de la somme des écritures. Vérifiez le relevé complet.')
+  return invalid(l10n('Le total imprimé est absent ou diffère de la somme des écritures. Vérifiez le relevé complet.'))
  return {type:'statement',items,total:decimal(control),sourcePage:sheets.length,workCount:0,workTotal:0,currentTotal:control,
-  note:`${items.length} écritures. Total vérifié p. ${sheets.length}. Contrôlez les colonnes, les postes et la nature des mouvements.`}
+  note:formatText('{count} écritures. Total vérifié p. {page}. Contrôlez les colonnes, les postes et la nature des mouvements.',{count:items.length,page:sheets.length})}
 }

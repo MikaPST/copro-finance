@@ -18,38 +18,66 @@ final class Exports {
         }
         return $base;
     }
-    public static function rows(array $view): array {
-        $rows=[['Module','Libellé','Poste','Montant EUR','Date','Source','Détail']];
+    /** Filtrer sur les identifiants internes avant de traduire les noms de modules. */
+    public static function rows(array $view,array $excluded=[]): array {
+        $rows=[array_map(I18n::export(...),['Module','Libellé','Poste','Montant EUR','Date','Source','Détail'])];
         $totals=Finance::totals($view);
         foreach ($totals['byCategory'] as $line) {
-            foreach (['Initial','Réalisé','Révisé','Proposé','Voté'] as $i=>$label) {
+            foreach (Finance::VERSIONS as $i=>$label) {
                 $value=$line['values'][$i];
-                if (isset($totals['aliases'][$i])) continue;
+                if ($value===null || isset($totals['aliases'][$i])) continue;
                 if ($i===0 && isset($totals['evidence']['initialVote'])) $label='Initial voté';
                 if ($i===2 && isset($totals['evidence']['revisionVote'])) $label='Révisé voté';
                 if ($i===4 && isset($totals['evidence']['voteInitial'])) $label='Initial voté';
                 if ($i===3 && isset($totals['evidence']['proposalVote'])) $label='Initial voté';
-                if ($value!==null) $rows[]=['Synthèse',$label,$line['category'],number_format($value/100,2,',',''),'','Synthèse du dossier',''];
+                $rows[]=[I18n::export('Synthèse'),I18n::export($label),$line['category'],ExportLocale::cell($value),'',I18n::export('Synthèse du dossier'),''];
             }
         }
+        $modules=['question'=>'Question','action'=>'Action','check'=>'Contrôle','meeting'=>'Réunion','comment'=>'Commentaire interne',
+            'contract'=>'Contrat','price'=>'Tarif','work'=>'Chantier','quote'=>'Devis','saving'=>'Économie','assembly'=>'Point d’AG',
+            'budget'=>'Budget','expense'=>'Dépense','document'=>'Document'];
+        $schema=Records::schema();
         foreach ($view['records'] as $kind=>$records) {
+            if (in_array($kind,$excluded,true)) continue;
             foreach ($records as $r) {
                 $d=$r['data'];
-                unset($d['file'],$d['restrictedFiles'],$d['originalPages'],$d['originalCount']);
                 $details=[];
                 foreach ($d as $k=>$v) {
                     if ($k==='references') {
-                        foreach ($v as $ref) $details[]='Pièce '.$ref['document'].' p. '.$ref['page'];
+                        foreach ($v as $ref) $details[]=ExportLocale::text('Pièce {document} p. {page}',
+                            ['{document}'=>$ref['document'],'{page}'=>$ref['page']]);
                         continue;
                     }
-                    if (in_array($k,['amount','title','category','date','source','share'],true)) continue;
-                    $details[]=(Records::schema()[$kind][$k][0]??$k).' '.(is_bool($v)?($v?'Oui':'Non'):$v);
+                    if (!isset($schema[$kind][$k]) || in_array($k,['amount','title','category','date','source','share'],true)) continue;
+                    [$label,$type]=$schema[$kind][$k];
+                    $value=match (true) {
+                        is_bool($v)=>I18n::export($v?'Oui':'Non'),
+                        is_array($type)=>I18n::export($v),
+                        $type==='date'=>ExportLocale::date($v),
+                        default=>$v
+                    };
+                    $details[]=I18n::export($label).' '.$value;
                 }
-                $rows[]=[$kind,$d['title']??$d['supplier']??$d['version']??'',$d['category']??'',isset($d['amount'])?number_format($d['amount']/100,2,',',''):'',$d['date']??'',$d['source']??'',implode(' · ',$details)];
+                $rows[]=[I18n::export($modules[$kind]),$d['title']??$d['supplier']??I18n::export($d['version']??''),
+                    $d['category']??'',isset($d['amount'])?ExportLocale::cell($d['amount']):'',ExportLocale::date($d['date']??''),
+                    $d['source']??'',implode(' · ',$details)];
             }
         }
-        foreach ($view['fields'] as $key=>$f) $rows[]=['Revue',$key,'','','','',(is_bool($f['value'])?($f['value']?'Oui':'Non'):$f['value'])];
-        foreach ($view['initial']['items'] as $item) $rows[]=['Analyse',$item['title'],$item['category'],'','',$item['source']??'',$item['finding'].' · '.$item['question']];
+        if (!in_array('review',$excluded,true)) {
+            foreach ($view['fields'] as $key=>$f) {
+                $value=$f['value'];
+                if (is_bool($value)) $value=I18n::export($value?'Oui':'Non');
+                elseif (str_ends_with($key,':status')) $value=I18n::export($value);
+                $parts=explode(':',$key,2);
+                $label=match (true) {
+                    $key==='general'=>I18n::export('Notes générales'),
+                    $parts[0]==='doc' && ctype_digit($parts[1])=>I18n::export('Document').' '.((int)$parts[1]+1),
+                    default=>$parts[0].' · '.I18n::export(['status'=>'Statut','answer'=>'Réponse','notes'=>'Notes internes'][$parts[1]])
+                };
+                $rows[]=[I18n::export('Revue'),$label,'','','','',$value];
+            }
+            foreach ($view['initial']['items'] as $item) $rows[]=[I18n::export('Analyse'),$item['title'],$item['category'],'','',$item['source']??'',$item['finding'].' · '.$item['question']];
+        }
         return $rows;
     }
     public static function generate(Portal $portal,string $year,string $format): array {
@@ -81,12 +109,19 @@ final class Exports {
             'Le mode réunion et la revue des comptes sont désactivés.',403);
         $view=Modules::visible($format==='summary'?$portal->published($year):$portal->view($year),$modules);
         $scope=($portal->user->edit && $format!=='summary')?'Conseil · interne':'Copropriétaires';
-        $title=$year.' · '.$view['exercise']['state'].' · '.$scope.' · '.(new \DateTimeImmutable('now',new \DateTimeZone('Europe/Paris')))->format('d/m/Y');
+        $day=(new \DateTimeImmutable('now',new \DateTimeZone('Europe/Paris')))->format('Y-m-d');
         $brand=Branding::current();
-        $exportTitle=$title.' · '.$brand['name'].' · '.$brand['residence'];
-        $rows=self::rows($view);
-        $extra=isset($view['financialSummary'])?['financialSummary'=>$view['financialSummary']]:[];
-        $json=encode(array_replace(self::effective($view),['exercise'=>$view['exercise'],'records'=>$view['records'],'fields'=>$view['fields'],'export'=>$exportTitle],$extra));
+        $title=$year.' · '.I18n::export($view['exercise']['state']).' · '.I18n::export($scope).' · '.ExportLocale::date($day);
+        $exportTitle=$title.' · '.$brand['name'].' · '.ExportLocale::residence($brand);
+        if (in_array($format,['csv','xlsx','zip'],true)) $rows=self::rows($view);
+        if ($format==='json' || $format==='zip') {
+            // Le dossier JSON réimportable garde son contrat, y compris les statuts et métadonnées historiques.
+            $legacyTitle=$year.' · '.$view['exercise']['state'].' · '.$scope.' · '.implode('/',array_reverse(explode('-',$day)))
+                .' · '.$brand['name'].' · '.$brand['residence'];
+            $extra=isset($view['financialSummary'])?['financialSummary'=>$view['financialSummary']]:[];
+            $json=encode(array_replace(self::effective($view),['exercise'=>$view['exercise'],'records'=>$view['records'],
+                'fields'=>$view['fields'],'export'=>$legacyTitle],$extra));
+        }
         $ext=$format;
         switch ($format) {
             case 'csv': $body=Sheets::csv([[$exportTitle],...$rows]);break;
@@ -109,7 +144,7 @@ final class Exports {
                 $ext='pdf';
                 $label=['report'=>'Rapport d’analyse','minutes'=>'Compte rendu de revue','summary'=>'Synthèse copropriétaires'][$format];
                 $totals=Finance::totals($view);
-                $lines=[$view['exercise']['title'],$view['initial']['summary']??'',$totals['origin'],'Nature du réalisé · '.$view['exercise']['actual_status']];
+                $lines=[$view['exercise']['title'],$view['initial']['summary']??'',ExportLocale::origin($totals['origin']),I18n::export('Nature du réalisé').' · '.I18n::export($view['exercise']['actual_status'])];
                 foreach (['Budget initial','Réalisé','Budget révisé','Budget proposé','Budget voté'] as $i=>$k) {
                     $v=$totals['budgets'][$i];
                     $missing=match(true) {
@@ -117,32 +152,34 @@ final class Exports {
                         $i===3 && isset($totals['evidence']['proposalOptions'])=>'Plusieurs estimations',
                         default=>'Non renseigné'
                     };
-                    $lines[]=$k.'   '.($v===null?$missing:number_format($v/100,2,',',' ').' EUR');
+                    $lines[]=I18n::export($k).'   '.($v===null?I18n::export($missing):ExportLocale::money($v,false,'EUR'));
                 }
-                if (isset($totals['evidence']['noWorks'])) $lines[]='Travaux hors budget courant   Sans objet';
-                $lines[]='Budget de référence · '.($totals['referenceVersion']??'Absent');
-                if ($totals['delta']!==null) $lines[]='Écart · '.number_format($totals['delta']/100,2,',',' ').' EUR · '.($totals['percent']===null?'Taux non applicable':$totals['percent'].' %');
+                if (isset($totals['evidence']['noWorks'])) $lines[]=I18n::export('Travaux hors budget courant').'   '.I18n::export('Sans objet');
+                $lines[]=I18n::export('Budget de référence').' · '.I18n::export($totals['referenceVersion']??'Absent');
+                if ($totals['delta']!==null) $lines[]=I18n::export('Écart').' · '.ExportLocale::money($totals['delta'],false,'EUR')
+                    .' · '.($totals['percent']===null?I18n::export('Taux non applicable'):ExportLocale::rate((float)str_replace(',','.',$totals['percent'])));
                 $topics=$view['initial']['items'];
                 $names=[];
                 foreach ($view['records']['document']??[] as $r) $names[$r['id']]=$r['data']['title'];
                 foreach ($view['records']['question']??[] as $r) $topics[]=$r['data']+['id'=>$r['id']];
                 foreach ($topics as $q) {
                     $f=$view['fields'];$id=$q['id'];
-                    array_push($lines,'',$q['title'].' · '.$f[$id.':status']['value'],$q['finding']??'',$q['question']??'','Réponse · '.$f[$id.':answer']['value'],'Source · '.($q['source']??'à préciser'));
+                    array_push($lines,'',$q['title'].' · '.I18n::export($f[$id.':status']['value']),$q['finding']??'',$q['question']??'',
+                        I18n::export('Réponse').' · '.$f[$id.':answer']['value'],I18n::export('Source').' · '.($q['source']??I18n::export('à préciser')));
                     foreach ($q['references']??[] as $ref) {
                         $name=$names[$ref['document']??'']??$ref['label']??$ref['file'];
-                        $lines[]='Pièce · '.$name.(isset($ref['page'])?' · p. '.$ref['page']:'');
+                        $lines[]=I18n::export('Pièce').' · '.$name.(isset($ref['page'])?' · '.I18n::export('p.').' '.$ref['page']:'');
                     }
-                    if ($format==='minutes' && isset($f[$id.':notes'])) $lines[]='Notes internes · '.$f[$id.':notes']['value'];
+                    if ($format==='minutes' && isset($f[$id.':notes'])) $lines[]=I18n::export('Notes internes').' · '.$f[$id.':notes']['value'];
                 }
-                if ($format==='minutes') foreach ($view['initial']['documents']??[] as $i=>$text) $lines[]=($view['fields']['doc:'.$i]['value']?'Reçu':'Attendu').' · '.$text;
-                if ($format==='minutes' && isset($view['fields']['general'])) $lines[]='Notes générales · '.$view['fields']['general']['value'];
-                foreach (array_slice($rows,1) as $row) {
-                    if (in_array($row[0],['Revue','Analyse','question'],true)) continue;
-                    if ($format!=='minutes' && in_array($row[0],['meeting','comment'],true)) continue;
+                if ($format==='minutes') foreach ($view['initial']['documents']??[] as $i=>$text) $lines[]=I18n::export($view['fields']['doc:'.$i]['value']?'Reçu':'Attendu').' · '.$text;
+                if ($format==='minutes' && isset($view['fields']['general'])) $lines[]=I18n::export('Notes générales').' · '.$view['fields']['general']['value'];
+                $excluded=['review','question'];
+                if ($format!=='minutes') array_push($excluded,'meeting','comment');
+                foreach (array_slice(self::rows($view,$excluded),1) as $row) {
                     $lines[]=implode(' · ',array_filter($row,fn($v)=>$v!==''));
                 }
-                $body=self::pdf($label,$title,$lines);
+                $body=self::pdf(I18n::export($label),$title,$lines);
                 break;
             default: throw new Problem(422,'Format inconnu');
         }
@@ -210,7 +247,7 @@ final class Exports {
             ['\\'=>'\\\\','('=>'\(',')'=>'\)',"\r"=>' ',"\n"=>' ']);
         $heading=$brand['name'].'   /   '.$label;
         $scale=sprintf('%.2F',min(100,100*450/max(1,ExerciseReport::width($heading,15,true))));
-        $footer=mb_strimwidth($brand['residence'],0,72,'…','UTF-8');
+        $footer=mb_strimwidth(ExportLocale::residence($brand),0,72,'…','UTF-8');
         $ink=self::pdfColor($brand['primary']);
         $rule=self::pdfColor($brand['accent']);
         $wrap=[];
@@ -219,7 +256,7 @@ final class Exports {
             foreach (explode("\n",wordwrap($text,80,"\n",true)) as $part) $wrap[]=$part;
         }
         $pages=array_chunk($wrap,46);
-        $objs=[1=>'<< /Type /Catalog /Pages 2 0 R >>',2=>'',3=>'<< /Type /Font /Subtype /Type1 /BaseFont /Courier /Encoding /WinAnsiEncoding >>'];
+        $objs=[1=>'<< /Type /Catalog /Lang ('.ExportLocale::language().') /Pages 2 0 R >>',2=>'',3=>'<< /Type /Font /Subtype /Type1 /BaseFont /Courier /Encoding /WinAnsiEncoding >>'];
         $objs[4]=self::logo();
         $objs[5]='<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>';
         $kids=[];

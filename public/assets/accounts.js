@@ -171,7 +171,7 @@ async function localUsers(){
      <span class="accounts-profile">${icon(roleIcon(u.role))}${esc(profile(u.role)?.[1]||l10n("Profil inconnu"))}</span>
      <div class="accounts-access">
       <span class="accounts-state ${tone}">${esc(status)}</span>
-      ${mayInvite(u)?`<button type="button" data-invite="${index}" aria-label="${inviteLabel(u)} à ${esc(u.name)}">${inviteLabel(u)}</button>`:''}
+      ${mayInvite(u)?`<button type="button" data-invite="${index}" aria-label="${esc(inviteLabel(u))} · ${esc(u.name)}">${esc(inviteLabel(u))}</button>`:''}
      </div>
      ${u.id===actor?button('localProfile',l10n("Mon profil"),'person'):`<button type="button" data-edit="${index}" aria-label="${trHtml("Modifier le compte de")} ${esc(u.name)}">${icon('pencil')} ${trHtml("Modifier")}</button>`}
     </li>`
@@ -450,7 +450,7 @@ function connectorPanel(info,failed=false){
   ${status==='newer'?'':`<details class="wp-help"><summary>${status==='current'?l10n("Comment réinstaller cette version ?"):l10n("Comment mettre à jour l’extension ?")}</summary>
    <ol>
     <li>${trHtml("Téléchargez le ZIP")} ${esc(available)} ${trHtml("ci-dessus et conservez-le tel quel.")}</li>
-    <li>${upload} via <b>${trHtml("Extensions → Ajouter une extension → Téléverser une extension")}</b>.</li>
+    <li>${upload} ${trHtml("via")} <b>${trHtml("Extensions → Ajouter une extension → Téléverser une extension")}</b>.</li>
     <li>${trHtml("Cliquez sur")} <b>${trHtml("Installer maintenant")}</b>${trHtml(", puis confirmez le remplacement.")} <b>${trHtml("Gardez l’extension active")}</b> ${trHtml("pour conserver la liaison.")}</li>
     <li>${trHtml("Revenez ici et cliquez sur")} <b>${trHtml("Vérifier")}</b>.</li>
    </ol>
@@ -955,7 +955,7 @@ async function wordpressAccess(initial='roles'){
   const {changes,member,exclude,review}=result
   form.onsubmit=e=>e.preventDefault()
   const unlocking=changes?.some(r=>r.slug==='subscriber'&&r.next==='copro_finance_coproprietaire')
-  const confirmUnlock=changes?.length>1?`${l10n("Confirmer les")} ${changes.length} changements`:l10n("Confirmer le déblocage")
+  const confirmUnlock=changes?.length>1?`${l10n("Confirmer les")} ${changes.length} ${l10n("changements")}`:l10n("Confirmer le déblocage")
   const action=unlocking?confirmUnlock:changes?l10n("Appliquer les règles"):exclude?l10n("Confirmer l’exclusion"):l10n("Lever l’exclusion")
   body.innerHTML=`${changes?`<h3>${trHtml("Vérifiez les correspondances")}</h3>
    <ul class="wp-list">${changes.map(r=>`<li class="wp-grid">${roleLabel(r)}<span>${counts(r.count)}</span>

@@ -98,6 +98,9 @@ jobs:
           php tests/mail-locales.php
           php tests/lotLanguage.php
           php tests/i18n.php
+          php tests/exports-locales.php
+          php tests/system-locales.php
+          php tests/mcp-locales.php
           php tests/docker-start.php
           php tests/task-report.php
           php tests/installation-recovery.php

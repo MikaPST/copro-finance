@@ -6,11 +6,11 @@ import {rate,sourceReferences} from './dashboard-tables.js'
 // Le bilan reprend les calculs des cartes. Les décisions et le travail du Conseil
 // sont séparés des valeurs chiffrées, sans supposer qu'il existe un budget révisé.
 const groups=[
- ['Charges courantes',['reference','actual','variance','execution']],
+ [l10n("Charges courantes"),['reference','actual','variance','execution']],
  [l10n("Répartition par poste"),['funded','concentration','over','excess']],
  [l10n("Versions du budget"),['initial','voted','proposed','revised','revision']],
  [l10n("Électricité"),['before','net','residence']],
- ['Travaux',['workBudget','works']]
+ [l10n("Travaux"),['workBudget','works']]
 ]
 const scopes={before:l10n("Parking avant répartition"),net:l10n("Parking net"),residence:l10n("Résidence, parking inclus")}
 function needed(p,key){
@@ -38,7 +38,7 @@ export function indicatorState(view){
   const value=n!=null?formatted(kind,n):explanation||needed(p,key)
   const sources=series?series.rows:metricSources(p,key)
   const status=n!=null?'number':explanation?'explained':'missing'
-  return [key,{label,n,value,sources,status}]
+  return [key,{label:series?label:l10n(label),n,value,sources,status}]
  }))
  return {p,values:Object.fromEntries(values)}
 }
@@ -55,7 +55,7 @@ const glyphs={
  check:'M5 12l5 5 9-10',all:'M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z'
 }
 const glyph=name=>glyphs[name]?`<svg aria-hidden="true" viewBox="0 0 24 24"><path d="${glyphs[name]}"/></svg>`:icon(name)
-const statusText={number:l10n("Calculé"),explained:'Justifié',missing:'À compléter'}
+const statusText={number:l10n("Calculé"),explained:l10n("Justifié"),missing:l10n("À compléter")}
 const statusIcon={number:'check',explained:'review',missing:'clock'}
 const marker=(status,label=true)=>`<span class="indicator-marker ${status}" title="${statusText[status]}">${glyph(statusIcon[status])}${label?`<span class="indicator-sr">${statusText[status]} · </span>`:''}</span>`
 const many=(n,single,plural)=>n+' '+(n>1?plural:single)
@@ -110,7 +110,7 @@ function proofLinks(refs){
  }
  return [...files.values()].map(list=>{
   const links=list.sort((a,b)=>a.page-b.page).map(({href,text,year,page})=>
-   `<a href="${esc(href)}" target="_blank" rel="noopener" aria-label="${esc(text)} · ${esc(year)} · ouvrir le PDF">${page?'p. '+page:l10n("Ouvrir")} ↗</a>`)
+   `<a href="${esc(href)}" target="_blank" rel="noopener" aria-label="${esc(text)} · ${esc(year)} · ${trHtml("Ouvrir le PDF")}">${page?'p. '+page:l10n("Ouvrir")} ↗</a>`)
   return `<div class="indicator-sources"><b>${esc(list[0].title)}</b><span>${links.join('')}</span></div>`
  }).join('')
 }
@@ -147,7 +147,7 @@ export function indicatorReport(view,before){
  const updates=Object.keys(values).filter(changed).length
  const heading=previous?(updates?many(updates,l10n("indicateur mis à jour"),l10n("indicateurs mis à jour")):l10n("Indicateurs financiers inchangés")):l10n("Détail des indicateurs")
  const done=count+explained,total=all.length,remaining=total-done
- const filters=[['all',l10n("Tous"),total],['missing','À compléter',remaining],['number',l10n("Calculés"),count],['explained',l10n("Justifiés"),explained]]
+ const filters=[['all',l10n("Tous"),total],['missing',l10n("À compléter"),remaining],['number',l10n("Calculés"),count],['explained',l10n("Justifiés"),explained]]
  if(updates)filters.push(['updated',l10n("Mis à jour"),updates])
  const filter=([id,text,n])=>`<button type="button" data-indicator-filter="${id}" aria-pressed="${id==='all'}"${n?'':' disabled'}>
   ${id==='all'?glyph('all'):id==='updated'?icon('history'):marker(id,false)}${text} <b>${n}</b></button>`
@@ -157,8 +157,8 @@ export function indicatorReport(view,before){
   const [symbol,tone]=themes[keys[0]]
   const ready=keys.filter(k=>values[k].status!=='missing').length
   return `<section class="indicator-group" data-tone="${tone}">
-   <h3><span class="indicator-symbol">${glyph(symbol)}</span>${name}
-    <span class="indicator-fraction" aria-label="${ready} sur ${keys.length} renseignés">${ready} / ${keys.length}
+   <h3><span class="indicator-symbol">${glyph(symbol)}</span>${esc(name)}
+    <span class="indicator-fraction" aria-label="${ready} ${trHtml("sur")} ${keys.length} ${trHtml("renseignés")}">${ready} / ${keys.length}
     <span aria-hidden="true">${keys.map(k=>`<i class="${values[k].status}"></i>`).join('')}</span></span>${toggleGroup(name,keys.includes(firstKey))}
    </h3>
    ${keys.map(k=>lineFor(view,p,k,values[k],changed(k),previous?.[k])).join('')}

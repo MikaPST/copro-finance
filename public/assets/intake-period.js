@@ -1,3 +1,4 @@
+import {t as l10n, formatText} from './i18n.js'
 import {date,esc,icon} from './ui.js'
 import {normalize} from './finance-ui.js'
 import {detect,isoDate} from './document-analysis.js'
@@ -37,10 +38,10 @@ function columns(pdf,analysis,ex,years){
   if(read?.type==='budget'&&!read.blocked)choices.push({id:y.id,version:read.version})
  }
  const selected=choices.find(y=>y.id===ex.id)
- if(selected)return {title:'Plusieurs exercices dans le tableau',detail:`Seule la colonne « ${selected.version} » de ${ex.id} est proposée. Les autres périodes restent inchangées.`}
+ if(selected)return {title:l10n('Plusieurs exercices dans le tableau'),detail:formatText('Seule la colonne « {version} » de {year} est proposée. Les autres périodes restent inchangées.',{version:l10n(selected.version),year:ex.id})}
  const targets=choices.map(y=>y.id+' ('+y.version+')').join(' et ')
- return {blocked:true,title:'Plusieurs exercices dans le tableau',target:unique(choices),
-  detail:targets?'Colonnes disponibles pour '+targets+'.':'Aucune colonne vérifiée ne correspond à cet exercice.'}
+ return {blocked:true,title:l10n('Plusieurs exercices dans le tableau'),target:unique(choices),
+  detail:targets?formatText('Colonnes disponibles pour {years}.',{years:targets}):l10n('Aucune colonne vérifiée ne correspond à cet exercice.')}
 }
 
 export function intakePeriod(pdf,a,ex,years){
@@ -54,25 +55,25 @@ export function intakePeriod(pdf,a,ex,years){
  const statement=type==='statement'
  if(!invoice&&!statement&&type!=='budget'&&!lines.some(s=>/^comparatif budgetaire\b/.test(s)))return null
  const periods=invoice?[]:printedPeriods(lines)
- if(periods.length>1)return {blocked:true,title:'Plusieurs périodes à distinguer',
-  detail:'Impossible de choisir une seule période. Vérifiez le tableau ou séparez les exercices.'}
+ if(periods.length>1)return {blocked:true,title:l10n('Plusieurs périodes à distinguer'),
+  detail:l10n('Impossible de choisir une seule période. Vérifiez le tableau ou séparez les exercices.')}
  const period=periods[0]
  if(period){
   const matches=y=>period.start?(y.start===period.start&&y.end===period.end):y.id===period.id
   if(!matches(ex)){
    const target=unique(years.filter(matches))
-   return {blocked:true,target,title:period.start?'Période du PDF · '+span(period.start,period.end):'Exercice du PDF · '+period.id,
-    detail:target?'Ce tableau concerne '+target+'.':'Aucun exercice accessible ne correspond exactement à cette période.'}
+   return {blocked:true,target,title:period.start?l10n('Période du PDF')+' · '+span(period.start,period.end):l10n('Exercice du PDF')+' · '+period.id,
+    detail:target?formatText('Ce tableau concerne {year}.',{year:target}):l10n('Aucun exercice accessible ne correspond exactement à cette période.')}
   }
  }
  const days=(invoice||statement)?(a.drafts[type]||[]).map(d=>d.date).filter(Boolean):[]
  if(days.some(day=>!within(day,ex))){
   const target=unique(years.filter(y=>days.every(day=>within(day,y))))
-  return {blocked:true,target,title:invoice?'Facture ou avoir du '+date(days[0]):'Écritures hors exercice',
-   detail:target?'Les dates correspondent à '+target+'.':'Aucun exercice accessible ne couvre toutes les dates. Vérifiez les pièces et les périodes.'}
+  return {blocked:true,target,title:invoice?formatText('Facture ou avoir du {date}',{date:date(days[0])}):l10n('Écritures hors exercice'),
+   detail:target?formatText('Les dates correspondent à {year}.',{year:target}):l10n('Aucun exercice accessible ne couvre toutes les dates. Vérifiez les pièces et les périodes.')}
  }
- if(invoice&&a.type==='expense'&&days.length)return {title:'Date de la pièce · '+date(days[0]),detail:'Dans l’exercice '+ex.id+'.'}
- if(period)return {title:'Période vérifiée · '+period.id,detail:period.start?span(period.start,period.end):''}
+ if(invoice&&a.type==='expense'&&days.length)return {title:l10n('Date de la pièce')+' · '+date(days[0]),detail:formatText('Dans l’exercice {year}.',{year:ex.id})}
+ if(period)return {title:l10n('Période vérifiée')+' · '+period.id,detail:period.start?span(period.start,period.end):''}
  return null
 }
 
@@ -86,12 +87,12 @@ export function periodPanel(ctx,item,years){
  if(!p||ctx.proofTarget||item.risks?.length)return ''
  const target=years.find(y=>y.id===p.target)
  const redirect=canRedirect(ctx,item,years)
- const advice=redirect?'Le PDF sera relu dans ce brouillon. Rien ne sera enregistré avant validation.':
-  target?.state==='Archivé'?'L’exercice correspondant est archivé.':
-  target?'Écartez ce PDF et relisez-le dans le bon exercice.':'Vérifiez les dates dans Exercices ou écartez ce PDF.'
+ const advice=redirect?l10n('Le PDF sera relu dans ce brouillon. Rien ne sera enregistré avant validation.'):
+  target?.state==='Archivé'?l10n('L’exercice correspondant est archivé.'):
+  target?l10n('Écartez ce PDF et relisez-le dans le bon exercice.'):l10n('Vérifiez les dates dans Exercices ou écartez ce PDF.')
  return `<div class="intake-period${p.blocked?' is-outside':''}" data-period-check>
   <div>${icon('year')}<b>${esc(p.title)}</b>${p.detail?' <span>'+esc(p.detail)+'</span>':''}</div>
-  ${p.blocked?`<span>Aucune écriture possible dans ${esc(ctx.year)}. ${advice}</span>`:''}
-  ${redirect?`<button type="button" data-intake="redirect">Relire dans ${esc(p.target)} ${icon('arrow')}</button>`:''}
+  ${p.blocked?`<span>${esc(formatText('Aucune écriture possible dans {year}.',{year:ctx.year}))} ${esc(advice)}</span>`:''}
+  ${redirect?`<button type="button" data-intake="redirect">${esc(formatText('Relire dans {year}',{year:p.target}))} ${icon('arrow')}</button>`:''}
  </div>`
 }

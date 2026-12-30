@@ -153,6 +153,7 @@ $secret = $matches[1];
 check(!str_contains(screen(), $secret) && !str_contains(serialize($connectOptions), $secret), 'Secret affiché une seule fois');
 check(!str_contains(serialize($connectOptions), 'PRIVATE KEY'), 'Clé privée chiffrée');
 check(!str_contains($html, $settings['key']) && !str_contains($html, $settings['secret_hash']), 'Stockage privé absent de la page');
+require __DIR__.'/connect-plugin-language.php';
 $testPreset = json_encode(['portal' => 'https://change.example.test'] + $preset);
 check(str_contains(screen(), 'liaison existante a été conservée') && Link::settings() === $settings, 'Aucun remplacement silencieux');
 unset($testPreset);

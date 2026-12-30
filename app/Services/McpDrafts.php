@@ -32,8 +32,14 @@ final class McpDrafts {
             WHERE r.state='pending' AND g.expires>? AND e.state<>'Archivé' ORDER BY r.created,r.id", [time()]);
         $items=[];
         foreach ($rows as $row) {
-            $row['member']=$names[$row['admin']]??($row['admin']===$portal->user->id?$portal->user->name:'Administrateur');
+            $row['member']=$names[$row['admin']]??($row['admin']===$portal->user->id?$portal->user->name:I18n::t('Administrateur'));
             $row['data']=decode($row['payload']);
+            // Traduire le titre généré pour l’affichage uniquement. Le lot signé reste inchangé.
+            if (in_array($row['kind'],self::FINANCE,true) && isset($row['data']['lines'])) {
+                $n=count($row['data']['lines']);
+                $row['data']['title']=I18n::t($row['kind']==='budget'?'Budget':'Dépenses').' · '.
+                    str_replace('{count}',(string)$n,I18n::t($n===1?'{count} ligne':'{count} lignes'));
+            }
             unset($row['admin'],$row['payload']);
             $items[]=$row;
         }
@@ -153,8 +159,8 @@ final class McpDrafts {
                 'demandeExistante'=>$previous['state']??$same['state']??null,
                 'recevable'=>$receivable,
                 'limite'=>$import
-                    ? 'Titres comparés dans ce lot et parmi les actions et propositions du compte. Vérifiez les cartes des autres membres dans le portail.'
-                    : 'Les doublons suivent les règles de saisie. Les ressemblances couvrent le lot, les fiches du compte et les charges du même PDF si le détail est autorisé. Vérifier les résultats avant tout ajout.']
+                    ? I18n::t('Titres comparés dans ce lot et parmi les actions et propositions du compte. Vérifiez les cartes des autres membres dans le portail.')
+                    : I18n::t('Les doublons suivent les règles de saisie. Les ressemblances couvrent le lot, les fiches du compte et les charges du même PDF si le détail est autorisé. Vérifier les résultats avant tout ajout.')]
                 +($signed && $receivable?['preuveSimulation'=>$signature]:[])+$check;
         }
         ensure(!$same,'Cette demande identique existe déjà.',409);

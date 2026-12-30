@@ -10,7 +10,7 @@ const groups=[
  [l10n("Finances et patrimoine"),[
   ['compare',l10n("Comparatifs"),l10n("Tableaux entre exercices. Chaque indicateur garde son comparateur.")],
   ['saving',l10n("Économies"),l10n("Suivi des économies estimées et réalisées.")],
-  ['work','Travaux',l10n("Suivi des chantiers et devis. Les montants restent dans le bilan et les dépenses.")],
+  ['work',l10n('Travaux'),l10n("Suivi des chantiers et devis. Les montants restent dans le bilan et les dépenses.")],
   ['contract',l10n("Contrats"),l10n("Mandats, prestataires, tarifs et dates de renouvellement.")]
  ]],
  [l10n("Organisation du Conseil"),[
@@ -303,7 +303,7 @@ async function smtpSettings(){
   <div class="smtp-fields">
    <label>${trHtml("Serveur SMTP")}<input name="host" value="${esc(prefs.host)}" placeholder="smtp.example.org" maxlength="253"></label>
    <label>${trHtml("Port")}<input type="number" name="port" min="1" max="65535" value="${prefs.port}" required></label>
-   <label>${trHtml("Chiffrement")}<select name="security"><option value="starttls" ${prefs.security==='starttls'?'selected':''}>STARTTLS</option><option value="smtps" ${prefs.security==='smtps'?'selected':''}>TLS implicite</option></select></label>
+   <label>${trHtml("Chiffrement")}<select name="security"><option value="starttls" ${prefs.security==='starttls'?'selected':''}>STARTTLS</option><option value="smtps" ${prefs.security==='smtps'?'selected':''}>${trHtml("TLS implicite")}</option></select></label>
    <label>${trHtml("Identifiant SMTP")}<input name="username" value="${esc(prefs.username)}" maxlength="255" autocomplete="off"></label>
    <p class="smtp-hint" role="status" hidden></p>
    <label>${trHtml("Mot de passe SMTP")}<input name="password" type="password" maxlength="512" autocomplete="new-password" placeholder="${prefs.hasPassword?l10n("Mot de passe enregistré"):''}"></label>
@@ -331,9 +331,9 @@ async function smtpSettings(){
  const status=form.querySelector('[data-smtp-status]'), hint=form.querySelector('.smtp-hint')
  const updateHint=()=>{
   const port=Number(form.elements.port.value), security=form.elements.security.value
-  const preferred=port===465&&security==='starttls'?'TLS implicite':port===587&&security==='smtps'?'STARTTLS':''
+  const preferred=port===465&&security==='starttls'?l10n('TLS implicite'):port===587&&security==='smtps'?'STARTTLS':''
   hint.hidden=!preferred
-  hint.textContent=preferred?`${l10n("Le port")} ${port} ${l10n("utilise généralement «")} ${preferred} ${l10n("». Vérifiez les réglages indiqués par votre hébergeur.")}`:''
+  hint.textContent=preferred?l10n("Le port {port} utilise généralement « {mode} ». Vérifiez les réglages indiqués par votre hébergeur.").replace('{port}',port).replace('{mode}',preferred):''
  }
  updateHint()
  form.addEventListener('input',()=>{

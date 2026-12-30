@@ -1,3 +1,4 @@
+import {t as l10n} from './i18n.js'
 import {normalize,shortName,numberOf,workCode} from './finance-ui.js'
 import {amountInCents} from './expense-form.js'
 
@@ -19,11 +20,11 @@ function invoiceCheck(lines,amountTTC,ambiguous){
  const tax=read(/^(?:(?:total|montant)(?: de la)?\s+)?t\.?\s*v\.?\s*a\.?\s*(?:[:\-]|[0-9])/)
  const due=read(/^(?:net|montant|solde|reste) a payer\b/)
  const refs=lines.filter(r=>/^(?:facture|avoir)\s*(?:n[°ºo.]|numero|#)/.test(normalize(r.text)))
- if(new Set(refs.map(r=>key(r.text))).size>1)return {block:true,note:'Plusieurs références de facture détectées. Séparez les pièces avant la saisie.'}
- if(ambiguous||amountTTC==null)return {block:true,note:'Le lecteur ne trouve pas de total TTC unique. Vérifiez le montant sur la pièce.'}
- if(ht.length===1&&tax.length===1&&Math.abs(ht[0]+tax[0])!==Math.abs(amountTTC))return {block:true,note:'Le HT et la TVA ne correspondent pas au TTC. Vérifiez les remises, acomptes et montants avant de saisir le total.'}
- if(due.some(n=>Math.abs(n)!==Math.abs(amountTTC)))return {block:true,note:'Le net à payer diffère du TTC. Vérifiez les acomptes et avoirs avant de saisir le montant à comptabiliser.'}
- return {block:false,note:ht.length===1&&tax.length===1?'HT + TVA concordent avec le montant détecté. Vérifiez le fournisseur et la date.':'Contrôle HT + TVA indisponible. Comparez le montant proposé avec la facture.'}
+ if(new Set(refs.map(r=>key(r.text))).size>1)return {block:true,note:l10n('Plusieurs références de facture détectées. Séparez les pièces avant la saisie.')}
+ if(ambiguous||amountTTC==null)return {block:true,note:l10n('Le lecteur ne trouve pas de total TTC unique. Vérifiez le montant sur la pièce.')}
+ if(ht.length===1&&tax.length===1&&Math.abs(ht[0]+tax[0])!==Math.abs(amountTTC))return {block:true,note:l10n('Le HT et la TVA ne correspondent pas au TTC. Vérifiez les remises, acomptes et montants avant de saisir le total.')}
+ if(due.some(n=>Math.abs(n)!==Math.abs(amountTTC)))return {block:true,note:l10n('Le net à payer diffère du TTC. Vérifiez les acomptes et avoirs avant de saisir le montant à comptabiliser.')}
+ return {block:false,note:ht.length===1&&tax.length===1?l10n('HT + TVA concordent avec le montant détecté. Vérifiez le fournisseur et la date.'):l10n('Contrôle HT + TVA indisponible. Comparez le montant proposé avec la facture.')}
 }
 const months=['janvier','fevrier','mars','avril','mai','juin','juillet','aout','septembre','octobre','novembre','decembre']
 export function isoDate(str){

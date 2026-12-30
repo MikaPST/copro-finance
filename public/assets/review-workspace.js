@@ -4,7 +4,7 @@ import {state as S,rows,canEdit,enabled,icon,esc,button,date,choices} from './ui
 import {normalize,quantity} from './finance-ui.js'
 
 const drafts=[
- ['expense',l10n("Facture manquante"),l10n("Dépenses"),'Pouvez-vous transmettre la facture correspondant à cette dépense ?'],
+ ['expense',l10n("Facture manquante"),l10n("Dépenses"),l10n("Pouvez-vous transmettre la facture correspondant à cette dépense ?")],
  ['budget',l10n("Écart au budget"),'Budget',l10n("Qu’est-ce qui explique l’écart entre le montant prévu et les dépenses de ce poste ?")],
  ['contract',l10n("Tarif d’un contrat"),l10n("Contrats"),l10n("Quelle clause du contrat justifie cette évolution du tarif ?")]
 ]

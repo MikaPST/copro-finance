@@ -26,6 +26,11 @@
 !app/Locales/portal.json
 !app/Locales/shared.json
 !app/Locales/errors.json
+!app/Locales/technical.json
+!app/Locales/documents.json
+!app/Locales/system.json
+!app/Locales/exports.json
+!app/Locales/mcp.json
 !app/ThirdParty/PHPMailer/Exception.php
 !app/ThirdParty/PHPMailer/PHPMailer.php
 !app/ThirdParty/PHPMailer/SMTP.php

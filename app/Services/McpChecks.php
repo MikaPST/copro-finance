@@ -36,14 +36,14 @@ final class McpChecks {
         $out=['mois'=>array_values($months),'detailAutorise'=>(bool)$granted];
         if (!$granted) {
             ensure($page===1,'Le détail par ligne n’est pas autorisé.',403);
-            return $out+['limite'=>'Rapprochement par mois. Le détail nécessite un accord spécifique et les PDF du poste.'];
+            return $out+['limite'=>I18n::t('Rapprochement par mois. Le détail nécessite un accord spécifique et les PDF du poste.')];
         }
         usort($details,fn($a,$b)=>abs($b['montant'])<=>abs($a['montant']) ?: strcmp($b['date'],$a['date']));
         $pages=max(1,(int)ceil(count($details)/self::SIZE));
         ensure($page<=$pages,'Page de résultats indisponible.');
         return $out+['page'=>$page,'pages'=>$pages,'lignesDetaillees'=>count($details),'lignesNonDetaillees'=>$total-count($details),
             'lignes'=>array_slice($details,($page-1)*self::SIZE,self::SIZE),
-            'limite'=>'Seules les écritures liées à une page des PDF autorisés sont détaillées. Un montant important ne prouve pas une anomalie. Vérifier la pièce.'];
+            'limite'=>I18n::t('Seules les écritures liées à une page des PDF autorisés sont détaillées. Un montant important ne prouve pas une anomalie. Vérifier la pièce.')];
     }
 
     public static function availableTransfers(Store $s,string $year,array $lines): void {

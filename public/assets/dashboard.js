@@ -37,7 +37,7 @@ function frame(key){
  const launcher=S.data.years.length>1?`<button type="button" class="dash-compare" data-compare aria-haspopup="dialog" aria-label="${trHtml("Comparer ·")} ${esc(title)}" title="${trHtml("Changer d’exercice ou comparer cette carte")}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8h17l-5-5m6 13H4l5 5"/></svg></button>`:''
  return `<article class="dash-card dash-${type}" data-card="${esc(key)}" aria-label="${esc(title)}">
  <div class="dash-head">${glyphs[key]?`<span class="dash-icon">${icon(glyphs[key])}</span>`:''}<h3>${esc(title)}</h3>
- <button type="button" class="dash-reset" title="${trHtml("Revenir à l’exercice global et retirer la comparaison")}" aria-label="${trHtml("Réinitialiser")} ${esc(title)} sur l’exercice global" data-reset>${icon('history')}</button>${launcher}</div>
+ <button type="button" class="dash-reset" title="${trHtml("Revenir à l’exercice global et retirer la comparaison")}" aria-label="${trHtml("Réinitialiser")} ${esc(title)} ${trHtml("sur l’exercice global")}" data-reset>${icon('history')}</button>${launcher}</div>
  <div data-filters></div><div data-content aria-live="polite"></div></article>`
 }
 function editPeriods(root,card){
@@ -82,7 +82,7 @@ function warning(a,b,key){
  return alerts.length?`<p class="dash-warning">${alerts.join(' · ')}</p>`:''
 }
 function hint(p,key){
- const budget=l10n(versions[p.budgetIndex])?.toLocaleLowerCase()
+ const budget=versions[p.budgetIndex]?.toLowerCase()
  if(key==='over')return p.comparable.length?`${l10n("Sur")} ${p.comparable.length} ${l10n("postes comparables")}`:l10n("Comparaison indisponible")
  if(key==='excess')return l10n("Avant compensation par les baisses")
  if(key==='funded')return l10n("Postes avec un budget positif")
@@ -93,7 +93,7 @@ function hint(p,key){
  }
  if(key==='variance'&&p.numbers.variance!=null&&p.numbers.reference>0){
   const n=p.numbers.variance
-  return n?rate(Math.abs(n)/p.numbers.reference*100)+(n<0?(" "+l10n("sous le budget")):' au-dessus du budget'):l10n("Budget respecté")
+  return n?rate(Math.abs(n)/p.numbers.reference*100)+(n<0?(" "+l10n("sous le budget")):(" "+l10n("au-dessus du budget"))):l10n("Budget respecté")
  }
  if(p.totals.evidence?.initialVote){
   if(key==='voted')return l10n("Budget initial adopté en assemblée")
@@ -112,10 +112,14 @@ function hint(p,key){
  if(key==='proposed'&&p.totals.evidence?.voteProposal)return l10n("Proposition adoptée sans modification")
  if(key==='reference')return budget?l10n('Budget '+versions[p.budgetIndex].toLowerCase()):l10n("Aucun budget de référence")
  if(key==='review')return `${p.done} / ${p.topics.length} ${l10n("sujets traités")}`
- if(key==='execution'||key==='variance')return budget?`${l10n("Sur budget")} ${budget}${key==='execution'&&p.budgets[p.budgetIndex]===0?' nul':''}`:l10n("Budget de référence absent")
- if(key==='workBudget'&&p.totals.collective?.workCount)return p.totals.collective.workCount+(p.totals.collective.workCount===1?' chantier':' chantiers')
+ if(key==='execution'||key==='variance'){
+  if(!budget)return l10n("Budget de référence absent")
+  if(key==='execution'&&p.budgets[p.budgetIndex]===0)return l10n("Budget de référence nul")
+  return l10n('Sur budget '+budget)
+ }
+ if(key==='workBudget'&&p.totals.collective?.workCount)return p.totals.collective.workCount+' '+unitLabel(p.totals.collective.workCount,'chantier')
  if(key==='workBudget')return p.projects.length?esc(p.projects.length===1?p.projects[0].title:p.projects.length+' '+l10n('chantiers')):l10n("Aucun budget travaux renseigné")
- if(key==='actual')return p.numbers.actual==null?l10n("Réalisé absent"):esc(({Approuvé:l10n("Approuvées"),Partiel:l10n("Partielles")})[p.exercise.actual_status]||p.exercise.actual_status)+(p.entries?' · '+p.entries+(p.entries===1?(" "+l10n("écriture")):(" "+l10n("écritures"))):'')
+ if(key==='actual')return p.numbers.actual==null?l10n("Réalisé absent"):esc(({Approuvé:l10n("Approuvées"),Partiel:l10n("Partielles")})[p.exercise.actual_status]||l10n(p.exercise.actual_status))+(p.entries?' · '+p.entries+(p.entries===1?(" "+l10n("écriture")):(" "+l10n("écritures"))):'')
  return ({initial:l10n("Prévision de départ"),revised:l10n("Dernière révision"),proposed:l10n("Préparation de l’AG"),voted:l10n("Décision de l’AG"),works:l10n("Hors charges courantes")})[key]||''
 }
 function goTo(p,page){

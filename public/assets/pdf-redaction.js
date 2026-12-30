@@ -1,3 +1,4 @@
+import {t as l10n, trHtml, formatText} from './i18n.js'
 import {icon} from './ui.js'
 import {maskPixels} from './collective-pdf.js'
 import {maskEditor} from './pdf-mask-editor.js'
@@ -9,20 +10,20 @@ export function maskTool(root,{signal,masks,pending,remaining,onChange,onMode,on
  const bar=document.createElement('div')
  bar.className='pdf-masks'
  bar.hidden=true
- bar.innerHTML=`<button type="button" data-mask-start aria-pressed="false">${icon('mask')}<span>Masquer une zone</span></button>
+ bar.innerHTML=`<button type="button" data-mask-start aria-pressed="false">${icon('mask')}<span>${trHtml('Masquer une zone')}</span></button>
   <span data-mask-hint role="status"></span>
-  <button type="button" data-mask-adjust hidden>${icon('pencil')}Ajuster</button>
-  <button type="button" data-mask-undo hidden>${icon('undo')}Annuler le dernier masque</button>
+  <button type="button" data-mask-adjust hidden>${icon('pencil')}${trHtml('Ajuster')}</button>
+  <button type="button" data-mask-undo hidden>${icon('undo')}${trHtml('Annuler le dernier masque')}</button>
   <div class="mask-adjustments" hidden>
    <div class="mask-nav">
-    <button type="button" data-mask-prev aria-label="Zone précédente">${icon('previous')}</button>
+    <button type="button" data-mask-prev aria-label="${trHtml('Zone précédente')}">${icon('previous')}</button>
     <span data-mask-count aria-live="polite"></span>
-    <button type="button" data-mask-next aria-label="Zone suivante">${icon('next')}</button>
-    <button type="button" data-mask-delete title="Retirer la zone sélectionnée" aria-label="Retirer la zone sélectionnée">${icon('trash')}</button>
+    <button type="button" data-mask-next aria-label="${trHtml('Zone suivante')}">${icon('next')}</button>
+    <button type="button" data-mask-delete title="${trHtml('Retirer la zone sélectionnée')}" aria-label="${trHtml('Retirer la zone sélectionnée')}">${icon('trash')}</button>
    </div>
    <button type="button" data-mask-cancel></button>
-   <button type="button" data-mask-manual hidden>Masquer moi-même</button>
-   <button type="button" data-mask-false class="button-warm" hidden title="Vérifier cette page sans appliquer les masques">${icon('flag')}Faux positif</button>
+   <button type="button" data-mask-manual hidden>${trHtml('Masquer moi-même')}</button>
+   <button type="button" data-mask-false class="button-warm" hidden title="${trHtml('Vérifier cette page sans appliquer les masques')}">${icon('flag')}${trHtml('Faux positif')}</button>
    <button type="button" data-mask-apply class="button-confirm"></button>
   </div>`
  viewer.append(bar)
@@ -36,25 +37,25 @@ export function maskTool(root,{signal,masks,pending,remaining,onChange,onMode,on
  function update(){
   const n=zones().length
   start.setAttribute('aria-pressed',String(editing))
-  start.querySelector('span').textContent=editing?'Annuler le tracé':working?'Ajouter':n?'Masquer une autre zone':'Masquer une zone'
-  hint.textContent=editing?(origin?'Indiquez le coin opposé.':'Tracez un rectangle ou touchez deux coins opposés. Laissez une marge autour du texte.'):
-   n?n+' zone'+(n>1?'s masquées':' masquée')+' sur cette page.':'Cachez un nom, une adresse ou une signature.'
+  start.querySelector('span').textContent=editing?l10n('Annuler le tracé'):working?l10n('Ajouter'):n?l10n('Masquer une autre zone'):l10n('Masquer une zone')
+  hint.textContent=editing?(origin?l10n('Indiquez le coin opposé.'):l10n('Tracez un rectangle ou touchez deux coins opposés. Laissez une marge autour du texte.')):
+   n?(n===1?l10n('1 zone masquée sur cette page.'):formatText('{count} zones masquées sur cette page.',{count:n})):l10n('Cachez un nom, une adresse ou une signature.')
   hint.hidden=!!working&&!editing
   undo.hidden=editing||!!working||!n
   adjust.hidden=editing||!!working||(!n&&!hints?.length)
-  adjust.lastChild.textContent=n?'Ajuster':'Revoir les suggestions'
+  adjust.lastChild.textContent=n?l10n('Ajuster'):l10n('Revoir les suggestions')
   controls.hidden=editing||!working
   bar.classList.toggle('has-frames',!!working&&!editing)
   if(working){
    const count=working.length
    get('count').textContent=(selected+1)+' / '+count
    get('prev').disabled=get('next').disabled=count<2
-   get('apply').textContent=count===1?'Appliquer le masque':'Appliquer les '+count+' masques'
-   get('cancel').textContent=n?'Annuler':allowRemove?'Retirer cette page':requiresMask&&!cited?'Laisser écartée':'Ignorer'
+   get('apply').textContent=count===1?l10n('Appliquer le masque'):formatText('Appliquer les {count} masques',{count})
+   get('cancel').textContent=n?l10n('Annuler'):allowRemove?l10n('Retirer cette page'):requiresMask&&!cited?l10n('Laisser écartée'):l10n('Ignorer')
    get('cancel').classList.toggle('remove-page',allowRemove&&!n)
    get('manual').hidden=!requiresMask||!!n
    get('false').hidden=requiresMask||(!!n&&!remaining.has(page))||!hints?.length||!onFalsePositive
-   get('false').title=n?'Garder les masques déjà appliqués et vérifier la nouvelle alerte':'Vérifier cette page sans appliquer les masques'
+   get('false').title=n?l10n('Garder les masques déjà appliqués et vérifier la nouvelle alerte'):l10n('Vérifier cette page sans appliquer les masques')
   }
  }
  function mode(value,focus=false){
@@ -62,7 +63,7 @@ export function maskTool(root,{signal,masks,pending,remaining,onChange,onMode,on
   origin=point=pointer=pressed=null
   stage.classList.toggle('is-masking',editing)
   if(editing){
-   stage.setAttribute('aria-description','Flèches pour déplacer le curseur, Maj pour accélérer, Entrée pour chaque coin et Échap pour annuler.')
+   stage.setAttribute('aria-description',l10n('Flèches pour déplacer le curseur, Maj pour accélérer, Entrée pour chaque coin et Échap pour annuler.'))
   }else stage.removeAttribute('aria-description')
   if(outline)outline.hidden=true
   update()
@@ -194,7 +195,7 @@ export function maskTool(root,{signal,masks,pending,remaining,onChange,onMode,on
  function finish(){
   const zone=bounds(),r=canvas.getBoundingClientRect()
   if((zone[2]-zone[0])*r.width<3||(zone[3]-zone[1])*r.height<3){
-   hint.textContent='Choisissez le coin opposé pour couvrir toute la zone.'
+   hint.textContent=l10n('Choisissez le coin opposé pour couvrir toute la zone.')
    return
   }
   if(working){editor.add(zone);mode(false,true)}

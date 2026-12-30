@@ -12,7 +12,7 @@ export function reviewRows(type,rows){
  const budget=type==='budget'
  return `<section class="statement-list" aria-label="${trHtml("Vérification des lignes")}">
   <div data-line-tools>
-   <input type="search" aria-label="${trHtml("Chercher dans les lignes")}" placeholder="${budget?'Poste, montant…':'Fournisseur, référence, compte…'}">
+   <input type="search" aria-label="${trHtml("Chercher dans les lignes")}" placeholder="${budget?trHtml('Poste, montant…'):trHtml('Fournisseur, référence, compte…')}">
    <select aria-label="${trHtml("Afficher les lignes")}">
     <option value="all">${trHtml("Toutes les lignes")}</option>
     <option value="invalid">${trHtml("À corriger")}</option>
@@ -40,7 +40,7 @@ export function setupRows(root,showPage){
    entry.hidden=!entry.contains(document.activeElement)&&(!d.search.includes(term)||test!=='all'&&!d[test])
    if(!entry.hidden)visible++
   }
-  tools.querySelector('small').textContent=visible+(' '+l10n('sur')+' ')+entries.length+' · Le contrôle porte sur toutes les lignes.'
+  tools.querySelector('small').textContent=visible+(' '+l10n('sur')+' ')+entries.length+' · '+l10n('Le contrôle porte sur toutes les lignes.')
  }
  tools.oninput=e=>{e.stopPropagation();filter()}
  tools.onkeydown=e=>{if(e.key==='Enter')e.preventDefault()}
@@ -65,10 +65,10 @@ export function setupRows(root,showPage){
   data=lines.map((d,i)=>{
    const entry=entries[i],amount=amountInCents(d.amount),work=!!d.work||isWorkAccount(d.accountCode)
    const invalid=!!entry.querySelector(':invalid'),duplicate=similar.has(i)||!!entry.querySelector('.intake-match:not([hidden])')
-   const name=d.supplier||d.category||'À compléter'
+   const name=d.supplier||d.category||l10n('À compléter')
    const ref=d.ledgerReference||(!d.reference?.startsWith('Relevé ')?d.reference:'')
    const hint=['L. '+(i+1),'p. '+(d.page||'—'),d.date&&date(d.date),ref,d.supplier&&d.category,
-    work&&!/travaux/i.test(d.category)&&'Travaux',duplicate&&'Similaire',invalid&&'À corriger'].filter(Boolean).join(' · ')
+    work&&!/travaux/i.test(d.category)&&l10n('Travaux'),duplicate&&l10n('Similaire'),invalid&&l10n('À corriger')].filter(Boolean).join(' · ')
    const signature=JSON.stringify([name,hint,amount])
    if(entry.dataset.signature!==signature){
     entry.dataset.signature=signature

@@ -1,3 +1,4 @@
+import {t as l10n} from './i18n.js'
 // Les photos suivent le même parcours que les scans PDF, y compris les
 // contrôles de confidentialité, de période et les doublons avant validation.
 export const documentFormats='.pdf,application/pdf,.jpg,.jpeg,.png,image/jpeg,image/png'
@@ -25,14 +26,14 @@ function pixels(bytes,png){
 }
 export async function photoPdf(input,signal){
  signal.throwIfAborted()
- if(!input.size||input.size>20*1024*1024)throw Error('Photo vide ou supérieure à 20 Mio.')
+ if(!input.size||input.size>20*1024*1024)throw Error(l10n('Photo vide ou supérieure à 20 Mio.'))
  const png=/\.png$/i.test(input.name)
  const [w,h]=pixels(new Uint8Array(await input.arrayBuffer()),png)
- if(!w||!h)throw Error('Image illisible. Choisissez une photo JPG ou PNG.')
- if(w*h>24000000||Math.max(w,h)>16000)throw Error('Photo trop grande. Réduisez-la à 24 mégapixels maximum.')
+ if(!w||!h)throw Error(l10n('Image illisible. Choisissez une photo JPG ou PNG.'))
+ if(w*h>24000000||Math.max(w,h)>16000)throw Error(l10n('Photo trop grande. Réduisez-la à 24 mégapixels maximum.'))
  signal.throwIfAborted()
  const bitmap=await createImageBitmap(input,{imageOrientation:'from-image'}).catch(()=>null)
- if(!bitmap)throw Error('Photo illisible. Vérifiez le fichier JPG ou PNG.')
+ if(!bitmap)throw Error(l10n('Photo illisible. Vérifiez le fichier JPG ou PNG.'))
  const canvas=document.createElement('canvas')
  try{
   signal.throwIfAborted()
@@ -40,12 +41,12 @@ export async function photoPdf(input,signal){
   canvas.width=Math.max(1,Math.round(bitmap.width*scale))
   canvas.height=Math.max(1,Math.round(bitmap.height*scale))
   const ctx=canvas.getContext('2d',{alpha:false})
-  if(!ctx)throw Error('La photo ne peut pas être traitée sur cet appareil.')
+  if(!ctx)throw Error(l10n('La photo ne peut pas être traitée sur cet appareil.'))
   ctx.fillStyle='#fff'
   ctx.fillRect(0,0,canvas.width,canvas.height)
   ctx.drawImage(bitmap,0,0,canvas.width,canvas.height)
   const jpeg=await new Promise(resolve=>canvas.toBlob(resolve,'image/jpeg',.92))
-  if(!jpeg?.size||jpeg.type!=='image/jpeg'||ctx.isContextLost?.())throw Error('Impossible de préparer cette photo.')
+  if(!jpeg?.size||jpeg.type!=='image/jpeg'||ctx.isContextLost?.())throw Error(l10n('Impossible de préparer cette photo.'))
   const {imagePdf}=await import('./collective-pdf.js')
   signal.throwIfAborted()
   // Seuls les pixels de la page entrent dans le fichier, sans les données EXIF.

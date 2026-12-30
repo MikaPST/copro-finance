@@ -24,7 +24,7 @@ final class Grants {
             KEY expires (expires)
         ) $charset;");
         if ($wpdb->get_var("SELECT COUNT(*) FROM $table") === null) {
-            wp_die('La table temporaire de Copro Finance Connect n’a pas pu être créée.');
+            wp_die(I18n::html('La table temporaire de Copro Finance Connect n’a pas pu être créée.'));
         }
     }
 

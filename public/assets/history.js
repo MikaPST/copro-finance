@@ -15,7 +15,7 @@ const modes={
 }
 const views={readable:l10n("Journal détaillé"),json:l10n("Technique · JSON")}
 const kinds={budget:l10n('Budget'),expense:l10n('Dépense'),document:l10n('Document'),question:l10n("Analyse"),work:l10n('Travaux'),meeting:l10n("Réunion"),comment:l10n("Commentaire"),action:l10n('Action'),assembly:l10n("Assemblée générale"),contract:l10n('Contrat'),price:l10n("Tarif"),quote:l10n('Devis'),saving:l10n("Économie"),check:l10n("Justificatif"),field:l10n("Champ de revue")}
-const fields={general:l10n("Notes générales"),answer:l10n("Réponse du syndic"),notes:l10n("Notes du conseil"),status:'Statut',doc:l10n("Réception du justificatif")}
+const fields={general:l10n("Notes générales"),answer:l10n("Réponse du syndic"),notes:l10n("Notes du conseil"),status:l10n("Statut"),doc:l10n("Réception du justificatif")}
 const actions={'syndic mise à disposition':l10n("Question ouverte au syndic"),'syndic retrait':l10n("Question retirée de l’espace syndic"),'syndic demande de complément':l10n("Complément demandé au syndic"),'syndic clôture':l10n("Échange avec le syndic clôturé"),'syndic réponse':l10n("Réponse du syndic reçue"),suppression:l10n("Suppression du brouillon"),attestation:l10n("Vérification des justificatifs des indicateurs"),modification:l10n("Enregistrement"),restauration:l10n("Restauration"),création:l10n("Création de l’exercice"),métadonnées:l10n("Mise à jour de l’exercice"),préférences:l10n("Préférences de notification"),import:l10n("Import de données"),annulation:l10n("Annulation d’import"),export:l10n("Export du dossier"),migration:l10n("Migration des données"),Publié:l10n("Publication de l’exercice"),Archivé:l10n("Archivage de l’exercice"),Brouillon:l10n("Retour en brouillon"),'En validation':l10n("Envoi en validation")}
 const extras={references:l10n("Pages justificatives"),file:l10n("Fichier PDF"),version:l10n("Version"),filename:l10n("Nom du fichier")}
 const day=new Intl.DateTimeFormat(locale,{timeZone:'Europe/Paris',dateStyle:'full'})
@@ -26,7 +26,7 @@ const linked=(kind,id)=>rows(kind).find(r=>r.id===id)?.data
 const topic=id=>linked('question',id)||S.data.view.initial.items.find(q=>q.id===id)
 const nameOf=(kind,id)=>label(kind==='question'?topic(id):linked(kind,id))
 const equal=(a,b)=>JSON.stringify(a)===JSON.stringify(b)
-const human=v=>v==null?'—':v===''?l10n("Vide"):v===true?'Oui':v===false?'Non':String(v)
+const human=v=>v==null?'—':v===''?l10n("Vide"):v===true?l10n("Oui"):v===false?l10n("Non"):String(v)
 const fieldTitle=id=>{
  if(id==='general')return fields.general
  const [ref,key]=id.split(':')
@@ -127,7 +127,7 @@ function entry(r,i,state,when){
  return `<details class="log-entry ${type}" data-index="${i}" ${state.expanded.has(i)?'open':''}>
  <summary><time datetime="${esc(r.changed)}">${when}</time>
  <span class="log-icon">${icon(Object.hasOwn(kinds,kind)?kind:'history')}</span>
- <span class="log-main"><span class="log-kicker"><b>${esc(audit?l10n("Audit"):verb)}</b>${esc(category)}${r.batch?' · Import':''}</span>
+ <span class="log-main"><span class="log-kicker"><b>${esc(audit?l10n("Audit"):verb)}</b>${esc(category)}${r.batch?' · '+trHtml('Import'):''}</span>
  <strong>${esc(headline)}</strong>${summary?`<span class="log-summary">${esc(summary)}</span>`:''}</span>
  <span class="log-author"><span class="log-author-name"${r.author?` title="${trHtml("Compte n°")} ${esc(r.author)}"`:''}>${esc(author)}</span>
  ${role?`<small class="log-author-role">${esc(role)}</small>`:unidentified?`<small>${trHtml("Identité d’époque indisponible")}</small>`:''}

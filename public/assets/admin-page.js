@@ -105,7 +105,7 @@ function setupUpdates(root){
   if(badge.dataset.releaseStatus===state)return
   const [symbol,label]=labels[state]
   badge.dataset.releaseStatus=state
-  badge.innerHTML=icon(symbol)+label
+  badge.innerHTML=icon(symbol)+esc(label)
  }
  function versionStatus(d){
   if(active)return 'installing'
@@ -221,7 +221,7 @@ function setupUpdates(root){
      ${track?`<div class="release-detail">
       <details class="release-phases" ${open?'open':''}>
        <summary>${trHtml("Détail des étapes")}</summary>
-       <ol>${phases.map(label=>`<li>${label}</li>`).join('')}</ol>
+       <ol>${phases.map(label=>`<li>${esc(label)}</li>`).join('')}</ol>
       </details>
       <span aria-live="off" data-release-elapsed></span>
      </div><small hidden role="status" data-release-wait>${trHtml("Aucun nouveau signal depuis au moins 30 secondes. Le serveur peut encore travailler. Gardez cet onglet ouvert sans relancer l’installation.")}</small>`:''}
@@ -262,7 +262,7 @@ function setupUpdates(root){
   const ready=versionStatus(d)==='available'
   return `<p class="release-frequency">${trHtml("Vérification automatique à la première visite toutes les 24 h. Vous pouvez vérifier à tout moment.")}</p>
    <div class="release-guide docker-release">
-    ${ready?`<h3>${trHtml("Image Docker")} ${esc(d.latest)} disponible</h3>
+    ${ready?`<h3>${trHtml("Image Docker {version} disponible").replace("{version}",esc(d.latest))}</h3>
      <p>${trHtml("Sauvegardez vos données. Après le téléchargement, recréez le conteneur avec les mêmes volumes et réglages.")}</p>
      <code data-release-command>docker pull ghcr.io/mikapst/copro-finance:latest</code>
      <button type="button" data-release-copy>${icon('document')} ${trHtml("Copier la commande")}</button>`:
@@ -283,7 +283,7 @@ function setupUpdates(root){
   install.className='button-confirm'
   install.dataset.releaseInstall=''
   install.setAttribute('aria-describedby','release-install-note')
-  install.innerHTML=`${icon('refresh')} ${l10n("Mettre à jour vers")} ${esc(d.latest)}`
+  install.innerHTML=`${icon('refresh')} ${trHtml("Mettre à jour vers")} ${esc(d.latest)}`
   install.onclick=()=>series(d)?confirmSeries(d,install):request('updatesInstall',{version:d.latest,offer:d.offer})
   check.before(install)
  }
@@ -605,17 +605,17 @@ export function adminPage(){
  if(!S.data.user?.admin)return ''
  const entries=[
   ['home',l10n("utilisateurs comptes connexion accès droits rôles profils membres identifiants mot de passe wordpress locaux local administrateur conseil copropriétaire syndic installation déconnexion session expiration délai inactivité durée minutes heures")+(S.data.authMode==='wordpress_oidc'?(" "+l10n("version extension connecteur mise à jour manuelle plugin zip")):''),accountsAdmin()],
-  ['home',"fonctionnalités modules options activer désactiver outils masquer kanban réunion assemblée générale syndic budget documents comparatifs économies patrimoine analyses questions suggestions revue des comptes actions contrats mandats travaux devis chantiers notifications rappels",moduleSettings()],
-  ['home',"marque blanche identité apparence charte graphique thème couleurs logo personnalisation résidence nom portail",brandingCard()],
+  ['home',l10n("fonctionnalités modules options activer désactiver outils masquer kanban réunion assemblée générale syndic budget documents comparatifs économies patrimoine analyses questions suggestions revue des comptes actions contrats mandats travaux devis chantiers notifications rappels"),moduleSettings()],
+  ['home',l10n("marque blanche identité apparence charte graphique thème couleurs logo personnalisation résidence nom portail"),brandingCard()],
   ['home',l10n("langue par défaut traduction language français english italiano español deutsch português"),languageCard()],
   ['years',l10n("exercice publier publication archiver brouillon repasser droits du conseil autorisation dates export exporter créer"),exerciseCard()],
   ['years',l10n("sauvegardes exercices télécharger chiffrée importer archive restaurer récupération pdf mot de passe backup"),backupSettings()],
   ['services',l10n("messagerie envoi courriels e-mails emails smtp serveur rappels notifications"),mailCard()],
   ['services',l10n("intelligence artificielle ia mcp codex claude assistant accès lecture seule jeton révoquer connecter autoriser conseil délégation pdf kpi alertes diagnostic propositions écriture brouillon dépenses budgets actions questions contrats travaux économies"),mcpReadAdmin()],
   ['services',l10n("intelligence artificielle ia mcp connecteur analyses suggestions reclassement destination service paramètres"),mcpAdmin()],
-  ['system',"mise à jour mises à jour automatique versions série migration prérequis github docker wordpress correctifs tâche cron notifications e-mails",updatesCard()],
-  ['system',"technique état serveur sqlite mariadb base données php versions diagnostic imports",diagnosticsCard()],
-  ['system',"historique journal audit restaurations annuler corrections json",correctionsCard()]
+  ['system',l10n("mise à jour mises à jour automatique versions série migration prérequis github docker wordpress correctifs tâche cron notifications e-mails"),updatesCard()],
+  ['system',l10n("technique état serveur sqlite mariadb base données php versions diagnostic imports"),diagnosticsCard()],
+  ['system',l10n("historique journal audit restaurations annuler corrections json"),correctionsCard()]
  ]
  queueMicrotask(setup)
  return `<div class="admin-space" data-admin-page>

@@ -3,6 +3,7 @@ declare(strict_types=1);
 namespace CoproFinance\Connect;
 
 defined('ABSPATH') || exit;
+require_once __DIR__.'/I18n.php';
 
 /** Seule l’alerte de Connect emprunte la présentation du portail. WordPress garde son transport. */
 final class AdminNotice {
@@ -39,21 +40,23 @@ final class AdminNotice {
         return self::identity(get_transient($key))??['name'=>'Copro Finance','theme'=>'foret','logo'=>''];
     }
 
-    public static function message(string $name,string $theme,int $id,string $portal): array {
+    public static function message(string $name,string $theme,int $id,string $portal,string $locale='fr'): array {
+        $locale=I18n::code($locale);
+        $t=static fn(string $key): string=>I18n::t($key,$locale);
         return MailLayout::render(
-            name:$name,theme:$theme,topic:'Nouvel administrateur WordPress',section:'Accès WordPress',
-            title:'Nouveaux droits d’administration',
-            copy:'Le compte n° '.$id.' dispose désormais des droits d’administration sur WordPress.',
-            hint:'Vérifiez son profil dans Administration → Utilisateurs et connexion → Accès WordPress.',
-            note:'Vous recevez cette alerte de Copro Finance Connect en tant qu’administrateur principal du portail.',
-            link:Link::address($portal).'/#admin',action:'Ouvrir l’administration',illustration:'access'
+            name:$name,theme:$theme,topic:$t('Nouvel administrateur WordPress'),section:$t('Accès WordPress'),
+            title:$t('Nouveaux droits d’administration'),
+            copy:strtr($t('Le compte n° {id} dispose désormais des droits d’administration sur WordPress.'),['{id}'=>(string)$id]),
+            hint:$t('Vérifiez son profil dans Administration → Utilisateurs et connexion → Accès WordPress.'),
+            note:$t('Vous recevez cette alerte de Copro Finance Connect en tant qu’administrateur principal du portail.'),
+            link:Link::address($portal).'/#admin',action:$t('Ouvrir l’administration'),illustration:'access',locale:$locale
         );
     }
 
-    public static function send(string $recipient,int $id,array $settings): bool {
+    public static function send(string $recipient,int $id,array $settings,int $recipientId=0): bool {
         $portal=Link::address($settings['portal']);
         $brand=self::appearance($portal,$settings['client_id']);
-        $parts=self::message($brand['name'],$brand['theme'],$id,$portal);
+        $parts=self::message($brand['name'],$brand['theme'],$id,$portal,I18n::language($recipientId));
         $configure=static function(object $mailer) use ($parts,$brand): void {
             if (($mailer->Body??null)!==$parts['html']) return;
             $dir=__DIR__.'/../images/';

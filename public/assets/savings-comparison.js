@@ -17,13 +17,13 @@ export function spendingChange(p,base){
  const rows=compareRows(categories(p,1),categories(base,1),{sort:'delta'})
  const alerts=[]
  const days=duration(a),otherDays=duration(b)
- if(days==null||otherDays==null)alerts.push('Dates à compléter.')
+ if(days==null||otherDays==null)alerts.push(l10n('Dates à compléter.'))
  else if(days!==otherDays)alerts.push(`${l10n("Durées différentes (")}${otherDays} ${l10n("et")} ${days} ${l10n('jours')}).`)
- else if(a.start.slice(5)!==b.start.slice(5)||a.end.slice(5)!==b.end.slice(5))alerts.push('Les périodes couvrent des dates différentes dans l’année.')
- if(!a.scope||!b.scope)alerts.push('Périmètre à préciser.')
- else if(a.scope!==b.scope)alerts.push('Les périmètres déclarés diffèrent.')
+ else if(a.start.slice(5)!==b.start.slice(5)||a.end.slice(5)!==b.end.slice(5))alerts.push(l10n('Les périodes couvrent des dates différentes dans l’année.'))
+ if(!a.scope||!b.scope)alerts.push(l10n('Périmètre à préciser.'))
+ else if(a.scope!==b.scope)alerts.push(l10n('Les périmètres déclarés diffèrent.'))
  if(a.actual_status==='Partiel'||b.actual_status==='Partiel')alerts.push(l10n('Les dépenses sont encore partielles.'))
- if(a.start&&b.end&&b.end>=a.start)alerts.push('La période de comparaison ne précède pas l’exercice ouvert.')
+ if(a.start&&b.end&&b.end>=a.start)alerts.push(l10n('La période de comparaison ne précède pas l’exercice ouvert.'))
  // Les noms anonymisés peuvent correspondre à des postes différents d’une publication à l’autre.
  if(p.totals.collective||base.totals.collective){
   for(const row of rows)if(/^(?:Autre poste|Poste \d+)(?: \(\d+\))?$| \(\d+\)$/.test(row.label)){
@@ -42,7 +42,7 @@ export function savingsComparison(p,years){
  const others=years.filter(y=>y.id!==p.exercise.id)
  const prior=others.filter(y=>y.end&&p.exercise.start&&y.end<p.exercise.start).sort((a,b)=>b.end.localeCompare(a.end))[0]
  const options=others.map(y=>y.id)
- if(!prior)options.unshift(['','Choisir un exercice'])
+ if(!prior)options.unshift(['',l10n("Choisir un exercice")])
  return `<section class="pat-comparison" aria-labelledby="saving-comparison">
   <div class="pat-compare-head"><h2 id="saving-comparison">${icon('compare')}${trHtml("Dépenses d’un exercice à l’autre")}</h2>
    ${others.length?`<label>${trHtml("Comparer à")}<select data-savings-year>${choices(options,prior?.id||'')}</select></label>`:''}
@@ -55,8 +55,8 @@ function period(p){
  const {start,end,scope}=p.exercise
  const days=duration(p.exercise)
  return `<div><b>${label(p)}</b><strong>${money(p.numbers.actual)}</strong>
- <small>${days==null?'Dates à confirmer':date(start)+' '+l10n('au')+' '+date(end)+' · '+days+' '+unitLabel(days,'jour')}</small>
- <small>${esc(scope)||'Périmètre à préciser'} · ${periodStatus(p.exercise,p.totals,false)}</small></div>`
+ <small>${days==null?trHtml("Dates à confirmer"):date(start)+' '+l10n('au')+' '+date(end)+' · '+days+' '+unitLabel(days,'jour')}</small>
+ <small>${esc(scope)||trHtml("Périmètre à préciser")} · ${periodStatus(p.exercise,p.totals,false)}</small></div>`
 }
 
 function overview(p,base,{rows,alerts,change}){
@@ -67,7 +67,7 @@ function overview(p,base,{rows,alerts,change}){
    <div class="${color(change.delta)}"><b>${trHtml(text)}</b><div data-savings-delta>${variation(change)}</div>
    <small>${label(p)} ${trHtml("moins")} ${label(base)} ${trHtml("· Hors travaux et provisions")}</small></div>
   </div>
-  ${alerts.length?`<p data-savings-warning>${alerts.join(' ')} ${trHtml("Les montants ne sont pas annualisés.")}</p>`:''}`
+  ${alerts.length?`<p data-savings-warning>${esc(alerts.join(' '))} ${trHtml("Les montants ne sont pas annualisés.")}</p>`:''}`
  if(!rows.length)return summary+`<p>${trHtml("Aucune dépense ventilée par poste pour ces exercices.")}</p>`
  const filters=[['','Tous les postes',rows.length],['down','En baisse',down],['up','En hausse',up],['missing','Sans écart calculable',missing]]
  const options=filters.filter(([,,count])=>count).map(([id,title,count])=>[id,l10n(title)+' ('+count+')'])

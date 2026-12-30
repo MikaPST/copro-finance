@@ -217,7 +217,7 @@ function periodBanner(view){
  const change=choicesByYear.length>1?`<label class="doc-period-choice">${trHtml("Changer d’exercice")} <span aria-hidden="true">⌄</span>
   <select data-doc-period aria-label="${trHtml("Changer d’exercice")}">${choices(choicesByYear,e.id)}</select></label>`:''
  const content=!canEdit()?l10n("Consultation uniquement"):!alreadyStarted(view)?l10n("Exercice vide"):
-  n?`${n} ${l10n("PDF déjà enregistré")}${n>1?'s':''}`:l10n("Exercice déjà renseigné")
+  n?`${n} ${n>1?l10n("PDF déjà enregistrés"):l10n("PDF déjà enregistré")}`:l10n("Exercice déjà renseigné")
  return `<section class="doc-period illustrated-band" aria-label="${trHtml("Exercice actif")}">
   <div class="doc-period-main">${icon('year')}<div><small>${canEdit()?l10n("Exercice de destination"):l10n("Exercice consulté")}</small>
    <div><strong>${esc(e.id)}</strong><span>${trHtml(e.state)}</span></div></div></div>
@@ -291,7 +291,7 @@ function mountLibrary(root, docs) {
 function linkedIndicators(docs){
  if(!docs.length)return ''
  const ids=new Set(docs.map(d=>d.id))
- const groups=[['expense',l10n("Tickets"),'expense'],['budget',l10n("Lignes de budget"),'budget'],['quote','Devis','work'],['meeting',l10n("Réunions"),'meeting'],['contract',l10n("Contrats"),'contract']]
+ const groups=[['expense',l10n("Tickets"),'expense'],['budget',l10n("Lignes de budget"),'budget'],['quote',l10n("Devis"),'work'],['meeting',l10n("Réunions"),'meeting'],['contract',l10n("Contrats"),'contract']]
  return `<details class="intake-indicators"><summary>${trHtml("Fiches liées aux documents de cet exercice")}</summary>
  <div>${groups.filter(([, ,screen])=>enabled(screen)).map(([kind,label,screen])=>{
   const n=rows(kind).filter(({data})=>ids.has(data.document)||data.references?.some(ref=>ids.has(ref.document))).length

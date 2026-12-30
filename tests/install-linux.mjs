@@ -21,7 +21,7 @@ try{
  execFileSync('php',['-r',`
   $zip=new ZipArchive();
   if ($zip->open($argv[1],ZipArchive::CREATE)!==true) exit(1);
-  foreach (['app/Services/Environment.php','app/bootstrap.php','app/Http/Installer.php',
+  foreach (['app/Services/Environment.php','app/Services/I18n.php','app/bootstrap.php','app/Http/Installer.php',
       'bin/install.php','config/example.php','public/index.php','public/.htaccess',
       'public/robots.txt','public/assets/style.css'] as $name) $zip->addFile($name,$name);
   if (!$zip->close()) exit(1);

@@ -1,3 +1,4 @@
+import {t as l10n, trHtml} from './i18n.js'
 import {openCollectivePdf,reviewEdge} from './collective-pdf.js'
 import {digestHex as digest} from './document-crypto.js'
 
@@ -105,6 +106,6 @@ export function copyRules(pages,decisions,exceptions,masks){
 export function redactionSummary(rules=[]){
  const learned=rules.filter(r=>!r.rev).map(r=>r.page)
  const used=rules.filter(r=>r.rev).map(r=>r.page)
- return (learned.length?'<p>Faux positifs à retenir après enregistrement · copie p. '+learned.join(', ')+'</p>':'')+
-  (used.length?'<p>Pages reconnues et revérifiées · copie p. '+used.join(', ')+'</p>':'')
+ return (learned.length?'<p>'+trHtml('Faux positifs à retenir après enregistrement · copie p.')+' '+learned.join(', ')+'</p>':'')+
+  (used.length?'<p>'+trHtml('Pages reconnues et revérifiées · copie p.')+' '+used.join(', ')+'</p>':'')
 }

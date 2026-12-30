@@ -81,6 +81,9 @@ function get_blog_option(int $site, string $key, mixed $fallback = false): mixed
 }
 function plugin_basename(string $file): string {return basename(dirname($file)).'/'.basename($file);}
 function get_current_user_id(): int {return $GLOBALS['connectUser'];}
+function get_user_locale(int $id = 0): string {
+    return $GLOBALS['connectLocales'][$id ?: get_current_user_id()] ?? $GLOBALS['connectSiteLocale'] ?? 'fr_FR';
+}
 function get_userdata(int $id): object|false {return $GLOBALS['connectUsers'][$id] ?? false;}
 function wp_roles(): object {
     return new class {

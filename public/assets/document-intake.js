@@ -889,11 +889,11 @@ function formContent(item){
  if(!draft.length&&t!=='document')draft.push({page:1,type:'Facture'})
  const warnings=[]
  if(a.note&&(!a.discrepancy||t!=='document'))warnings.push(a.note)
- if(t==='meeting'&&a.related?.length)warnings.push(...a.related.map(d=>d.label),l10n("Ces décisions sont à confirmer dans l’exercice concerné."))
+ if(t==='meeting'&&a.related?.length)warnings.push(...a.related.map(d=>l10n(d.label)),l10n("Ces décisions sont à confirmer dans l’exercice concerné."))
  if(['budget','meeting'].includes(t)&&item.voteWarning)warnings.push(item.voteWarning)
  if(item.partial)warnings.push(l10n("Lecture partielle du PDF. Contrôlez les pages utiles avant tout ajout de données."))
  if(a.ambiguous&&['expense','quote','statement','budget'].includes(t))warnings.push(l10n("Plusieurs totaux repérés. Saisissez le montant après vérification."))
- if(t==='expense'&&a.reason)warnings.push(a.reason+'.')
+ if(t==='expense'&&a.reason)warnings.push(l10n(a.reason)+'.')
  if(t==='quote')warnings.push(l10n("Le devis reste à étudier. Il ne sera ni retenu ni comptabilisé en dépense."))
  if(t==='budget')warnings.push(l10n("Vérifiez la version et le total de toutes les lignes. Une version déjà saisie reste protégée."))
  if(t==='budget'&&a.comparative&&!vote)warnings.push(l10n("Ce comparatif ne précise pas si le budget a été révisé. Vérifiez le PV de cet exercice avant de choisir la version."))

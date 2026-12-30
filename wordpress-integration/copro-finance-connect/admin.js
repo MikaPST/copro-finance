@@ -9,11 +9,11 @@
             if (!field.value) return;
             try {
                 await navigator.clipboard.writeText(field.value);
-                feedback.textContent = 'Copie effectuée.';
+                feedback.textContent = root.dataset.cfcCopied;
             } catch {
                 field.focus();
                 field.select();
-                feedback.textContent = 'Valeur sélectionnée. Utilisez la commande Copier du navigateur.';
+                feedback.textContent = root.dataset.cfcSelected;
             }
         });
     }
@@ -22,7 +22,7 @@
         window.addEventListener('pagehide', () => {
             secret.value = '';
             secret.removeAttribute('value');
-            secret.closest('.cfc-secret').replaceChildren('Secret masqué. Renouvelez-le si nécessaire.');
+            secret.closest('.cfc-secret').replaceChildren(root.dataset.cfcHidden);
         }, {once: true});
     }
     const portal = root.querySelector('#cfc-portal');
@@ -31,7 +31,7 @@
         const showReturn = () => {
             const origin = portal.value.trim().replace(/\/$/, '');
             preview.textContent = /^https:\/\/[a-z0-9.-]+\.[a-z][a-z0-9-]+$/i.test(origin)
-                ? 'Adresse de retour autorisée · ' + origin + '/?action=oidcCallback' : '';
+                ? root.dataset.cfcCallback + ' · ' + origin + '/?action=oidcCallback' : '';
         };
         portal.addEventListener('input', showReturn);
         showReturn();

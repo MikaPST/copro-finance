@@ -1,3 +1,4 @@
+import {t as l10n} from './i18n.js'
 // Détection visuelle locale. Le dessin est examiné à résolution constante,
 // dans le même sens que l'aperçu. Aucune image ni donnée biométrique conservée.
 const edge=1600
@@ -134,7 +135,7 @@ export function signatureHints(source){
   }
   const {width,height}=canvas
   const ctx=canvas.getContext('2d')
-  if(ctx.isContextLost?.())throw Error('Image de la page indisponible.')
+  if(ctx.isContextLost?.())throw Error(l10n('Image de la page indisponible.'))
   return signatureZones(ctx.getImageData(0,0,width,height).data,width,height)
  }finally{if(canvas!==source)canvas.width=canvas.height=0}
 }

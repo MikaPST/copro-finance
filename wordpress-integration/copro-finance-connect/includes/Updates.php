@@ -52,7 +52,7 @@ final class Updates {
             return $tmp;
         } catch (\Throwable) {
             if ($tmp) wp_delete_file($tmp);
-            return new \WP_Error('copro_finance_release','Mise à jour de Copro Finance Connect interrompue. Vérifiez la version et l’intégrité du ZIP sur GitHub puis relancez la recherche de mises à jour.');
+            return new \WP_Error('copro_finance_release',I18n::t('Mise à jour de Copro Finance Connect interrompue. Vérifiez la version et l’intégrité du ZIP sur GitHub puis relancez la recherche de mises à jour.'));
         }
     }
 }

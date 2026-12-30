@@ -65,7 +65,7 @@ export async function matchModels(pdf,a,rules=models()){
   const r=found.rule
   if(r?.enabled&&r.type==='expense'&&r.category){
    invoice.category=r.category
-   a.reason='Poste proposé par le Conseil pour ce fournisseur et ce format · modèle '+reference(r)+' · '+r.year
+   a.reason=l10n('Poste proposé par le Conseil pour ce fournisseur et ce format · modèle')+' '+reference(r)+' · '+r.year
   }
  }
  if(ledger){

@@ -118,7 +118,7 @@ final class DocumentModels {
         }
         if (!$pending) return;
         ensure(count($models)+count($pending)<=self::LIMIT,
-            'Limite de '.self::LIMIT.' corrections atteinte. Oubliez des corrections ou continuez sans mémoriser.',409,['staleRedaction'=>true]);
+            strtr(I18n::t('Limite de {limit} corrections atteinte. Oubliez des corrections ou continuez sans mémoriser.'),['{limit}'=>self::LIMIT]),409,['staleRedaction'=>true]);
         ensure(!$s->one('SELECT 1 FROM files WHERE sha256 IN (SELECT value FROM json_each(?)) LIMIT 1',[encode(array_keys($pending))]),
             'Une empreinte de fichier ne peut pas identifier une correction.');
         // Une correction oubliée puis confirmée de nouveau invalide les anciennes relectures.
@@ -192,7 +192,7 @@ final class DocumentModels {
             } else $count++;
             $pending[$key]=compact('scope','type','category','account','rev');
         }
-        ensure($count<=self::LIMIT,'Limite de '.self::LIMIT.' modèles atteinte. Supprimez les modèles inutilisés.',409);
+        ensure($count<=self::LIMIT,strtr(I18n::t('Limite de {limit} modèles atteinte. Supprimez les modèles inutilisés.'),['{limit}'=>self::LIMIT]),409);
         ensure(!$s->one('SELECT 1 FROM files WHERE sha256 IN (SELECT value FROM json_each(?)) LIMIT 1',[encode(array_keys($pending))]),
             'Une empreinte de fichier ne peut pas identifier un modèle.');
         // Après suppression, une ancienne révision ne doit pas viser une règle recréée avec la même clé.

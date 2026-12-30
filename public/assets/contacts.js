@@ -3,18 +3,18 @@ import {$,state as S,api,esc,icon,modal,notify} from './ui.js'
 import {guideBand} from './section-art.js'
 
 const categories={
- council:['Conseil syndical','person'],owner:['Copropriétaire','home'],
- syndic:['Syndic','work'],professional:[l10n("Artisan / Professionnel"),'briefcase'],admin:['Administrateur','admin'],
+ council:[l10n("Conseil syndical"),'person'],owner:[l10n("Copropriétaire"),'home'],
+ syndic:[l10n("Syndic"),'work'],professional:[l10n("Artisan / Professionnel"),'briefcase'],admin:[l10n("Administrateur"),'admin'],
  inactive:[l10n("Profil à confirmer"),'lock']
 }
-const destinations={council:'Conseil syndical',owners:l10n("Copropriétaires"),syndic:'Syndic'}
+const destinations={council:l10n("Conseil syndical"),owners:l10n("Copropriétaires"),syndic:l10n("Syndic")}
 const businessReaders={syndic:l10n("Tous les profils"),professional:l10n("Conseil, syndic et administrateurs")}
 const methods={mobile:[l10n("Portable"),'mobile'],phone:[l10n("Fixe"),'phone'],email:['E-mail','mail']}
 const nameOf=d=>[d.firstName,d.lastName].filter(Boolean).join(' ')
 const titleOf=d=>d.company||nameOf(d)
 const initials=d=>(d.company?d.company.split(/\s+/):[d.firstName,d.lastName]).slice(0,2).map(x=>x[0]||'').join('').toLocaleUpperCase('fr')
 const normalize=s=>s.toLocaleLowerCase('fr').normalize('NFD').replace(/[\p{M}\s]/gu,'')
-const tag=kind=>`<span class="ct-tag">${icon(categories[kind][1])}${categories[kind][0]}</span>`
+const tag=kind=>`<span class="ct-tag">${icon(categories[kind][1])}${esc(categories[kind][0])}</span>`
 const action=(key,title,symbol,cls='')=>`<button type="button" class="${cls}" data-ct="${key}">${icon(symbol)}${title}</button>`
 
 export function contactsPage(syndic=false){

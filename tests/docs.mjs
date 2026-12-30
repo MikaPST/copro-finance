@@ -125,13 +125,28 @@ assert.deepEqual(commands(en),commands(fr),'Commandes différentes entre les deu
 const settings=text=>[...text.matchAll(/^\| `(?:COPRO_FINANCE_|MARIADB_|COMPOSE_).*$/gm)].map(m=>m[0].split('|').slice(1,3).join('|').match(/`[^`]+`/g))
 assert.deepEqual(settings(en),settings(fr),'Variables ou valeurs Docker différentes entre les deux README')
 const shots=['installation','vue-ensemble','depenses','mobile','documents','actions','budgets','comparatifs','revue','travaux','mcp','contacts']
-for(const shot of shots){
- const path='docs/captures/portail/'+shot+'.png'
- assert(en.includes(path) && fr.includes(path.slice('docs/'.length)),path)
+const paths=new Set()
+for(const [locale,body,prefix] of [['fr',fr,''],['en',en,'docs/']]){
+ const gallery=prefix+'captures/portail/'
+ const header=body.split('\n## ')[0]
+ assert(header.includes(prefix+'captures/copro-finance.png'),'Bandeau manquant')
+ for(const shot of [...shots,'connect-'+locale]){
+  const localized=locale==='en'&&!['revue','travaux','mcp','contacts','connect-en'].includes(shot)
+  const name=shot+(localized?'-en':'')+'.png'
+  const path=gallery+name
+  assert(body.includes(path),path)
+  if(shot==='vue-ensemble'||shot==='mobile'){
+   assert(header.includes('href="'+path+'"')&&header.includes('src="'+path+'"'),'Aperçu cliquable absent · '+path)
+  }
+  paths.add('docs/captures/portail/'+name)
+ }
+}
+for(const path of [...paths,'docs/captures/copro-finance.png']){
  const data=readFileSync(path)
  assert.equal(data.readUInt32BE(0),0x89504e47)
- assert(data.readUInt32BE(16)>=400 && data.readUInt32BE(20)>=750)
+ const width=data.readUInt32BE(16),height=data.readUInt32BE(20)
+ assert(path.endsWith('/copro-finance.png')?width>=1440&&width>=height*2:width>=400&&height>=750,path)
 }
 assert(read('LICENSE').includes('GNU AFFERO GENERAL PUBLIC LICENSE'))
 assert(read('wordpress-integration/copro-finance-connect/LICENSE.txt').includes('Version 2, June 1991'))
-console.log('README anglais et français, '+total+' liens internes, '+shots.length+' captures et deux licences vérifiés.')
+console.log('README anglais et français, '+total+' liens internes, '+paths.size+' captures, un bandeau et deux licences vérifiés.')

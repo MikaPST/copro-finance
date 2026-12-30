@@ -228,8 +228,18 @@ final class Api {
         if ($action==='export') {
             [$ext,$body]=$s->tx(fn()=>Exports::generate($portal,$year,plain($p['format']??null)));
             header('Content-Type: '.(['pdf'=>'application/pdf','csv'=>'text/csv; charset=utf-8','xlsx'=>'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet','zip'=>'application/zip','json'=>'application/json'][$ext]));
-            $prefix=in_array($p['format'],['annual','annualPublic'],true)
-                ? ($u->edit && $p['format']==='annual'?'bilan-interne-':'bilan-publie-') : Branding::filename().'-';
+            $prefix=Branding::filename().'-';
+            if (in_array($p['format'],['annual','annualPublic'],true)) {
+                $names=match(I18n::code()) {
+                    'en'=>['internal-report','published-report'],
+                    'it'=>['rendiconto-interno','rendiconto-pubblicato'],
+                    'es'=>['informe-interno','informe-publicado'],
+                    'de'=>['interner-bericht','veroeffentlichter-bericht'],
+                    'pt'=>['relatorio-interno','relatorio-publicado'],
+                    default=>['bilan-interne','bilan-publie']
+                };
+                $prefix=$names[$u->edit && $p['format']==='annual'?0:1].'-';
+            }
             header('Content-Disposition: attachment; filename="'.$prefix.$year.'.'.$ext.'"');
             ob_end_clean();
             echo $body;

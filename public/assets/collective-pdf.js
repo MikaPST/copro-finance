@@ -1,3 +1,4 @@
+import {t as l10n, formatText} from './i18n.js'
 // Une copie de consultation ne réutilise aucun objet du PDF d’origine. Seuls
 // les pixels visibles des pages retenues sont incorporés à un nouveau fichier.
 const limit=20*1024*1024
@@ -8,14 +9,14 @@ export class CopyTooLarge extends Error {}
 const copyPages=new WeakMap()
 export const copyPageKey=(file,n)=>copyPages.get(file)?.[n-1]
 const compactProfiles=[[1400,.73],[1400,.64],[1400,.54],[1250,.52],[1100,.46],[1000,.33]]
-const cancelled=()=>new DOMException('Création de la copie annulée.','AbortError')
+const cancelled=()=>new DOMException(l10n('Création de la copie annulée.'),'AbortError')
 export const reviewEdge=2400
 
 // Repère de la page telle que le lecteur l'affiche, rotation et recadrage compris.
 // Les arrondis vers l'extérieur évitent les bords semi-transparents.
 export function maskPixels(canvas,zones){
  const {width:w,height:h}=canvas,ctx=canvas.getContext('2d')
- if(!w||!h||!ctx||ctx.isContextLost?.())throw Error('Impossible de masquer cette page. Réessayez.')
+ if(!w||!h||!ctx||ctx.isContextLost?.())throw Error(l10n('Impossible de masquer cette page. Réessayez.'))
  ctx.save()
  try{
   ctx.resetTransform()
@@ -24,7 +25,7 @@ export function maskPixels(canvas,zones){
   ctx.fillStyle='#000'
   for(const zone of zones){
    if(!Array.isArray(zone)||zone.length!==4||!zone.every(n=>Number.isFinite(n)&&n>=0&&n<=1)||
-      zone[2]<=zone[0]||zone[3]<=zone[1])throw Error('Zone de masquage invalide. Vérifiez la page.')
+      zone[2]<=zone[0]||zone[3]<=zone[1])throw Error(l10n('Zone de masquage invalide. Vérifiez la page.'))
    const x=Math.floor(zone[0]*w)-1,y=Math.floor(zone[1]*h)-1
    ctx.fillRect(x,y,Math.ceil(zone[2]*w)+1-x,Math.ceil(zone[3]*h)+1-y)
   }
@@ -39,7 +40,7 @@ export function imagePdf(count){
  function append(chunk){
   if(typeof chunk==='string')chunk=encoded.encode(chunk)
   size+=chunk.size??chunk.byteLength
-  if(size>limit)throw new CopyTooLarge('La copie dépasse 20 Mio. Gardez moins de pages ou préparez plusieurs copies.')
+  if(size>limit)throw new CopyTooLarge(l10n('La copie dépasse 20 Mio. Gardez moins de pages ou préparez plusieurs copies.'))
   chunks.push(chunk)
  }
  function object(body,image){
@@ -71,7 +72,7 @@ export function imagePdf(count){
    append(`xref\n0 ${offsets.length}\n0000000000 65535 f \n`)
    append(offsets.slice(1).map(pos=>String(pos).padStart(10,'0')+' 00000 n \n').join(''))
    append(`trailer\n<< /Size ${offsets.length} /Root 1 0 R >>\nstartxref\n${start}\n%%EOF\n`)
-   return new File(chunks,'Copie collective.pdf',{type:'application/pdf',lastModified:0})
+   return new File(chunks,l10n('Copie collective.pdf'),{type:'application/pdf',lastModified:0})
   }
  }
 }
@@ -81,7 +82,7 @@ export async function openCollectivePdf(file,signal){
 }
 async function session(file,signal,retry){
  signal?.throwIfAborted()
- if(!file?.size||file.size>limit)throw Error('Choisissez un PDF de 20 Mio maximum.')
+ if(!file?.size||file.size>limit)throw Error(l10n('Choisissez un PDF de 20 Mio maximum.'))
  const pdfjs=await import('./recognition/pdf.js')
  pdfjs.GlobalWorkerOptions.workerSrc=new URL('./recognition/pdf.worker.js',import.meta.url).href+new URL(import.meta.url).search
  const data=new Uint8Array(await file.arrayBuffer())
@@ -114,14 +115,14 @@ async function session(file,signal,retry){
   doc=await job.promise
   const {info}=await doc.getMetadata()
   check()
-  if(!doc.numPages||doc.isPureXfa||info.IsXFAPresent)throw Error('Le rendu de ce PDF ne peut pas être vérifié. Écartez-le et demandez une version collective.')
+  if(!doc.numPages||doc.isPureXfa||info.IsXFAPresent)throw Error(l10n('Le rendu de ce PDF ne peut pas être vérifié. Écartez-le et demandez une version collective.'))
   signed=!!info.IsSignaturesPresent
  }catch(error){close();throw signal?.aborted?cancelled():error}
  const count=doc.numPages
  const valid=n=>Number.isInteger(n)&&n>=1&&n<=count
  async function paint(n,edge){
   check()
-  if(!valid(n)||!Number.isFinite(edge)||edge<1||edge>3000)throw Error('Page ou taille de rendu invalide.')
+  if(!valid(n)||!Number.isFinite(edge)||edge<1||edge>3000)throw Error(l10n('Page ou taille de rendu invalide.'))
   const canvas=document.createElement('canvas')
   let page,task,size,rendering=false
   try{
@@ -166,7 +167,7 @@ async function session(file,signal,retry){
      return {canvas:fresh,size}
     }finally{isolated.close()}
    }
-   throw Error(`Impossible de restituer la page ${n}. Vérifiez le PDF avant de continuer.`)
+   throw Error(formatText('Impossible de restituer la page {page}. Vérifiez le PDF avant de continuer.',{page:n}))
   }finally{tasks.delete(task);page?.cleanup()}
  }
  const render=async(n,edge=1500)=>{
@@ -176,13 +177,13 @@ async function session(file,signal,retry){
  }
  async function build(keptPages,progress=()=>{},redactions=new Map()){
   check()
-  if(!Array.isArray(keptPages)||!keptPages.length||keptPages.length>count)throw Error('Conservez au moins une page du PDF.')
+  if(!Array.isArray(keptPages)||!keptPages.length||keptPages.length>count)throw Error(l10n('Conservez au moins une page du PDF.'))
   const pages=[...keptPages]
-  if(pages.some((n,i)=>!valid(n)||i&&n<=pages[i-1]))throw Error('Sélection de pages invalide.')
+  if(pages.some((n,i)=>!valid(n)||i&&n<=pages[i-1]))throw Error(l10n('Sélection de pages invalide.'))
   // Figer la sélection et les masques dans les numéros de l'original.
   const masks=structuredClone(redactions)
   if(!(masks instanceof Map)||[...masks].some(([n,zones])=>!valid(n)||!Array.isArray(zones)||!zones.length))
-   throw Error('Vérifiez les zones à masquer.')
+   throw Error(l10n('Vérifiez les zones à masquer.'))
   const keys=pages.map(n=>JSON.stringify(masks.get(n)||[]))
   // Seule la dernière copie réussie détermine le réglage de départ.
   // Une sélection trop lourde ne doit pas dégrader la tentative suivante.
@@ -285,7 +286,7 @@ async function session(file,signal,retry){
     catch(error){if(!(error instanceof CopyTooLarge))throw error}
    }
   }
-  throw new CopyTooLarge('La copie dépasse encore 20 Mio au seuil de lisibilité. Réduisez la sélection pour préparer plusieurs copies. Les pages vérifiées et les masques sont conservés.')
+  throw new CopyTooLarge(l10n('La copie dépasse encore 20 Mio au seuil de lisibilité. Réduisez la sélection pour préparer plusieurs copies. Les pages vérifiées et les masques sont conservés.'))
  }
  // Toujours repartir de la source, jamais d'un JPEG déjà compressé.
  async function encodePage(n,zones,mask,count,compact,level){
@@ -301,12 +302,12 @@ async function session(file,signal,retry){
     canvas.width=Math.max(1,Math.round(source.width*edge/reviewEdge))
     canvas.height=Math.max(1,Math.round(source.height*edge/reviewEdge))
     canvas.getContext('2d').drawImage(source,0,0,canvas.width,canvas.height)
-    if(source.getContext('2d').isContextLost?.())throw Error('La page masquée doit être relue.')
+    if(source.getContext('2d').isContextLost?.())throw Error(l10n('La page masquée doit être relue.'))
     maskPixels(canvas,zones)
    }
    const jpeg=await new Promise(resolve=>canvas.toBlob(resolve,'image/jpeg',quality))
    check()
-   if(!jpeg?.size||jpeg.type!=='image/jpeg'||canvas.getContext('2d').isContextLost?.())throw Error(`Encodage impossible pour la page ${n}.`)
+   if(!jpeg?.size||jpeg.type!=='image/jpeg'||canvas.getContext('2d').isContextLost?.())throw Error(formatText('Encodage impossible pour la page {page}.',{page:n}))
    return {size,width:canvas.width,height:canvas.height,jpeg,bytes:jpeg.size,key:{},mask,compact,level}
   }finally{source.width=source.height=0;if(canvas!==source)canvas.width=canvas.height=0}
  }

@@ -127,7 +127,7 @@ function reviewCollection(pdf,a,ex,names){
  const kind=pdf.bundle
  const date=meetingDate(pdf.cover||pdf.pages[0])
  const item={type:'document',date,collection:true,privateReview:true,uncertain:false,
-  note:'Pièce collective à relire. Écartez les pages individuelles avant toute intégration.'}
+  note:l10n('Pièce collective à relire. Écartez les pages individuelles avant toute intégration.')}
  if(kind==='report'){
   const heading=councilHeading(pdf.cover||pdf.pages[0])
   const preparation=/prepar/.test(heading)&&!/^rapport\b/.test(heading)
@@ -147,7 +147,7 @@ function reviewCollection(pdf,a,ex,names){
     }
    }
   }
-  item.note=notes.length?'Rapport du Conseil. Les propositions restent à confirmer par un vote. '+notes.join(' · '):''
+  item.note=notes.length?l10n('Rapport du Conseil. Les propositions restent à confirmer par un vote.')+' '+notes.join(' · '):''
   item.title=(preparation?'Préparation du conseil syndical':'Rapport du conseil syndical')+(meeting?' du '+meeting.split('-').reverse().join('/'):'')
   if(meeting)a.drafts.meeting=[{title:item.title,date:meeting,page:1,agenda:'',minutes:'',next:''}]
  }else if(kind==='minutes'){
@@ -161,7 +161,7 @@ function reviewCollection(pdf,a,ex,names){
   item.decisions=resolution(ordered,ex,pdf.originalPages)
   item.approval=accountsDecision(ordered,ex,pdf.originalPages)
   item.mandate=mandateFromMinutes(ordered,ex,date,pdf.originalPages)
-  item.note='Procès-verbal collectif. Les mentions d’appels de fonds nécessitent une vérification de confidentialité.'
+  item.note=l10n('Procès-verbal collectif. Les mentions d’appels de fonds nécessitent une vérification de confidentialité.')
   // Le vote peut précéder l’exercice où l’intervention est prévue.
   const work=workVote(ordered,date,pdf.originalPages)
   if(work&&work.plannedDate>=ex.start&&work.plannedDate<=ex.end)item.work=work
@@ -172,9 +172,9 @@ function reviewCollection(pdf,a,ex,names){
   const approval=item.approval
   if(approval){
    notes.push(`${l10n("Approbation")} ${ex.id} · ${pretty(approval.amount)} ${l10n("de charges courantes · budget")} ${pretty(approval.budget)} · p. ${approval.page} ${l10n("· résultat p.")} ${approval.decisionPage}`)
-   item.note+=' Approbation repérée. Les montants seront comparés aux comptes. Seul un administrateur peut confirmer leur approbation.'
+   item.note+=' '+l10n('Approbation repérée. Les montants seront comparés aux comptes. Seul un administrateur peut confirmer leur approbation.')
   }
-  if(item.work)notes.push(`${work.title} ${l10n("· travaux prévus le")} ${work.plannedDate.split('-').reverse().join('/')} · ${pretty(work.cost)} p. ${work.page} · honoraires ${pretty(work.fee)} p. ${work.feePage}`)
+  if(item.work)notes.push(`${work.title} ${l10n("· travaux prévus le")} ${work.plannedDate.split('-').reverse().join('/')} · ${pretty(work.cost)} p. ${work.page} · ${l10n('honoraires')} ${pretty(work.fee)} p. ${work.feePage}`)
   item.title=l10n("Procès-verbal de l’assemblée générale")+(date?' du '+date.split('-').reverse().join('/'):'')
   a.drafts.meeting=[{title:item.title,date,page:item.decisions[0]?.page||approval?.page||1,agenda:'Assemblée générale des copropriétaires',minutes:notes.join('\n'),next:''}]
  }else if(kind==='invitation'){
@@ -182,8 +182,8 @@ function reviewCollection(pdf,a,ex,names){
   item.addressed=/^(?:m\.?|monsieur)\s+(?:ou|et)\s+(?:mme\.?|madame)\s+\p{L}/mu.test(normalize(pdf.cover||pdf.pages[0]))
   item.title=l10n("Convocation et annexes de l’assemblée générale")+(date?' du '+date.split('-').reverse().join('/'):'')
   if(proposal)Object.assign(item,proposal)
-  else item.note='Convocation et annexes. Aucun tableau complet vérifié pour cet exercice. Sélectionnez les pages à relire ou conservez seulement le document.'
- }else item.note='Annexes de l’assemblée générale. Les estimations restent séparées du budget voté.'
+  else item.note=l10n('Convocation et annexes. Aucun tableau complet vérifié pour cet exercice. Sélectionnez les pages à relire ou conservez seulement le document.')
+ }else item.note=l10n('Annexes de l’assemblée générale. Les estimations restent séparées du budget voté.')
  return item
 }
 export function analyzePdf(pdf,filename,ex,names,history){
@@ -209,13 +209,13 @@ export function analyzePdf(pdf,filename,ex,names,history){
   // Ne jamais recycler un total ou une ligne de ce tableau comme brouillon de facture.
   const title=workComparisonTitle(a.title)?a.title:('Comparatif de travaux · '+a.title).slice(0,150)
   return {...a,...ledger,type:'document',title,workComparison:true,blocked:true,uncertain:true,total:'',
-   note:'Comparatif de travaux hors budget courant. Conservez ce PDF comme justificatif. Utilisez le PV pour le vote et le relevé détaillé pour les dépenses.',
+   note:l10n('Comparatif de travaux hors budget courant. Conservez ce PDF comme justificatif. Utilisez le PV pour le vote et le relevé détaillé pour les dépenses.'),
    drafts:{document:[],budget:[],statement:[],expense:[],quote:[],meeting:[],contract:[]}}
  }
  // Les modèles existants et les tableaux délimités reconnus gardent la priorité.
  const native=!ledger&&!pdf.bundle&&a.type==='statement'&&a.uncertain&&!a.ambiguous?readNativeStatement(pdf,ex,names):null
  if(native?.items&&a.total&&native.total!==a.total)return {...a,blocked:true,type:'document',total:'',
-  drafts:{...a.drafts,budget:[],statement:[]},note:'Plusieurs totaux de dépenses différents. Vérifiez le relevé.'}
+  drafts:{...a.drafts,budget:[],statement:[]},note:l10n('Plusieurs totaux de dépenses différents. Vérifiez le relevé.')}
  const proposal=ledger||native||(collection?reviewCollection(pdf,a,ex,names):null)
  // Un tableau simple ne comporte pas les colonnes datées du modèle du syndic.
  // En cas d'en-tête contradictoire, ne pas proposer ses lignes dans cet exercice.
@@ -227,7 +227,7 @@ export function analyzePdf(pdf,filename,ex,names,history){
    return years.some(([,s,e])=>s+'-'+e!==ex.id)||dates.start&&(dates.start!==ex.start||dates.end!==ex.end)
   })
   if(different)return {...a,blocked:true,type:'document',total:'',drafts:{...a.drafts,budget:[],statement:[]},
-   note:'Les dates du tableau ne correspondent pas à cet exercice. Vérifiez le dossier de destination.'}
+   note:l10n('Les dates du tableau ne correspondent pas à cet exercice. Vérifiez le dossier de destination.')}
  }
  if(proposal){
   Object.assign(a,proposal,{confidential:false,ambiguous:false,uncertain:false})
@@ -241,10 +241,10 @@ export function analyzePdf(pdf,filename,ex,names,history){
   if(proposal.blocked){a.uncertain=true;a.total=''}
  }else if(pdf.partial||a.uncertain){
   a.type='document'
-  a.note='Tableau non reconnu ou lecture incomplète. Classement seul par défaut. Vérifiez le format et les montants avant toute saisie.'
+  a.note=l10n('Tableau non reconnu ou lecture incomplète. Classement seul par défaut. Vérifiez le format et les montants avant toute saisie.')
   if(a.uncertain){a.drafts.budget=[];a.drafts.statement=[];a.total=''}
  }else if(a.type==='document'){
-  a.note='Type de pièce incertain. Vous pouvez conserver ce PDF et le compléter plus tard.'
+  a.note=l10n('Type de pièce incertain. Vous pouvez conserver ce PDF et le compléter plus tard.')
  }
  if(a.type==='statement'&&!a.uncertain&&!a.controlled){
   const list=a.drafts.statement

@@ -42,9 +42,9 @@ final class ExerciseReport {
         foreach ($records['work']??[] as $r) {
             $d=$r['data'];
             $amount=in_array($d['status'],['Voté','En cours','Terminé'],true)?($d['amount']??null):null;
-            $this->works[$r['id']]=[$d['title']??'Chantier',$d['status'],$amount,$t['projects'][$r['id']]??null];
+            $this->works[$r['id']]=[$d['title']??I18n::export('Chantier'),I18n::export($d['status']),$amount,$t['projects'][$r['id']]??null];
         }
-        foreach ($t['projects'] as $id=>$spent) $this->works[$id]??=['Chantier sans fiche','-',null,$spent];
+        foreach ($t['projects'] as $id=>$spent) $this->works[$id]??=[I18n::export('Chantier sans fiche'),'-',null,$spent];
         [$initial,$actual,$revised,$proposed,$voted]=$t['budgets'];
         $reference=$t['referenceAmount'];
         $this->values=compact('initial','actual','revised','proposed','voted','reference','workBudget')+[
@@ -67,12 +67,10 @@ final class ExerciseReport {
     }
 
     private static function euros(?int $cents,bool $signed=false): string {
-        if ($cents===null) return '-';
-        return ($signed && $cents>0?'+':'').number_format($cents/100,2,',',' ').' €';
+        return ExportLocale::money($cents,$signed);
     }
     private static function rate(?float $n,bool $signed=false): string {
-        if ($n===null) return '-';
-        return ($signed && $n>0?'+':'').number_format($n,2,',',' ').' %';
+        return ExportLocale::rate($n,$signed);
     }
     private function overview(): void {
         $e=$this->exercise;
@@ -87,32 +85,33 @@ final class ExerciseReport {
         $justified=count($explanations);
         $missing=count($v)-$calculated-$justified;
         $this->page('Bilan d’exercice');
-        $dates=!empty($e['start']) && !empty($e['end'])?'Du '.self::date($e['start']).' au '.self::date($e['end']):'Dates à préciser';
-        $title=self::label($e['title']??'')?:'Exercice '.$e['id'];
+        $dates=!empty($e['start']) && !empty($e['end'])?self::range($e['start'],$e['end']):I18n::export('Dates à préciser');
+        $title=self::label($e['title']??'')?:I18n::export('Exercice').' '.$e['id'];
         $this->text(38,109,$this->wrap($title,300,14,1)[0],14,$this->primary,true,342);
         $this->text(557,109,$dates,10,self::MUTED,true,163,true);
-        $scope=self::label($e['scope']??'')?:'à préciser';
-        foreach ($this->wrap('Périmètre · '.$scope,519,9.5,2) as $i=>$line) $this->text(38,127+12*$i,$line,9.5,self::MUTED,false,519);
+        $scope=self::label($e['scope']??'')?:I18n::export('à préciser');
+        foreach ($this->wrap(I18n::export('Périmètre').' · '.$scope,519,9.5,2) as $i=>$line) $this->text(38,127+12*$i,$line,9.5,self::MUTED,false,519);
 
         $this->rect(38,153,519,126,$this->tint);
-        $this->text(52,174,'CHARGES COURANTES',9,$this->secondary,true);
+        $this->text(52,174,mb_strtoupper(I18n::export('Charges courantes')),9,$this->secondary,true);
         $status=$v['actual']===null?'Réalisé absent':match($e['actual_status']??''){
             'Approuvé'=>'Réalisé approuvé','Partiel'=>'Réalisé partiel',default=>'Réalisé à vérifier'
         };
-        $this->text(543,174,$status,10,$this->primary,true,210,true);
-        $reference=strtolower($t['referenceVersion']??'');
-        $amounts=['reference'=>'Budget de référence'.($reference?' · '.$reference:''),'actual'=>'Dépenses','variance'=>'Écart au budget'];
+        $this->text(543,174,I18n::export($status),10,$this->primary,true,210,true);
+        $reference=I18n::export($t['referenceVersion']??'');
+        $amounts=['reference'=>I18n::export('Budget de référence').($reference?' · '.mb_strtolower($reference):''),
+            'actual'=>I18n::export('Dépenses'),'variance'=>I18n::export('Écart au budget')];
         $x=52;
         foreach ($amounts as $key=>$label) {
             $n=$v[$key];
             $this->text($x,196,$label,9.5,self::MUTED,false,155);
             $ink=$key==='variance' && $n>0?self::WARM:$this->primary;
-            $this->text($x,217,$n===null?'À compléter':self::euros($n,$key==='variance'),$n===null?14:18,$ink,true,155);
+            $this->text($x,217,$n===null?I18n::export('À compléter'):self::euros($n,$key==='variance'),$n===null?14:18,$ink,true,155);
             $x+=169;
         }
         $rate=$v['execution'];
-        $this->text(52,241,'Budget consommé',10,$this->primary,true);
-        $this->text(155,241,$rate===null?($v['reference']===0?'Budget nul, taux non défini':'À compléter'):self::rate($rate),10,$this->primary,true,$rate===null?202:98);
+        $this->text(52,241,I18n::export('Budget consommé'),10,$this->primary,true,99);
+        $this->text(155,241,$rate===null?I18n::export($v['reference']===0?'Budget nul, taux non défini':'À compléter'):self::rate($rate),10,$this->primary,true,$rate===null?202:98);
         if ($rate!==null && $rate>=0) {
             $width=284*100/max(100,$rate);
             $this->rect(259,234,284,6,self::WHITE);
@@ -124,14 +123,16 @@ final class ExerciseReport {
             $v['actual']===null=>'Les dépenses de cet exercice restent à renseigner. Aucun écart ne peut être calculé.',
             !$this->internal&&($e['actual_status']??'')!=='Approuvé'=>'L’écart porte uniquement sur les montants publiés. Il peut évoluer à la prochaine publication.',
             ($e['actual_status']??'')==='Partiel'=>'Les dépenses sont partielles. L’écart évoluera à mesure que le Conseil intégrera les écritures.',
-            $v['variance']>0=>'Les dépenses dépassent le budget de '.self::euros($v['variance']).'.',
-            $v['variance']<0=>'Les dépenses sont inférieures au budget de '.self::euros(-$v['variance']).'.',
+            $v['variance']>0=>'Les dépenses dépassent le budget de {amount}.',
+            $v['variance']<0=>'Les dépenses sont inférieures au budget de {amount}.',
             default=>'Les dépenses correspondent au budget de référence.'
         };
-        $this->text(52,263,$line,10,self::INK,false,491);
-        $this->text(38,308,'18 indicateurs financiers',15,$this->primary,true);
-        $counts=$calculated.' calculé'.($calculated>1?'s':'').'   ·   '.$justified.' justifié'.($justified>1?'s':'');
-        $this->text(557,308,$counts."   ·   $missing à compléter",9.5,self::MUTED,true,285,true);
+        $this->text(52,263,ExportLocale::text($line,['{amount}'=>self::euros(abs($v['variance']??0))]),10,self::INK,false,491);
+        $this->text(38,308,I18n::export('18 indicateurs financiers'),15,$this->primary,true,223);
+        $counts=ExportLocale::text($calculated>1?'{n} calculés':'{n} calculé',['{n}'=>$calculated]).'   ·   '
+            .ExportLocale::text($justified>1?'{n} justifiés':'{n} justifié',['{n}'=>$justified]).'   ·   '
+            .ExportLocale::text('{n} à compléter',['{n}'=>$missing]);
+        $this->text(557,308,$counts,9.5,self::MUTED,true,285,true);
         $groups=[
             'Répartition par poste'=>[
                 'funded'=>['Postes budgétés','Postes dont le budget est strictement positif.'],
@@ -171,31 +172,32 @@ final class ExerciseReport {
         $y=323;
         foreach ($groups as $title=>$items) {
             $this->rect(38,$y,519,21,$this->tint);
-            $this->text(46,$y+14,$title,10.5,$this->primary,true);
+            $this->text(46,$y+14,I18n::export($title),10.5,$this->primary,true);
             $y+=21;
             foreach ($items as $key=>[$name,$hint]) {
                 $n=$v[$key];
                 $value=match(true) {
-                    $n===null=>$explanations[$key]??'À compléter',
+                    $n===null=>I18n::export($explanations[$key]??'À compléter'),
                     $key==='concentration'=>self::rate($n),
                     $key==='funded',$key==='over'=>(string)$n,
                     default=>self::euros($n,$key==='revision')
                 };
                 $waiting=$n===null && !isset($explanations[$key]);
-                $this->text(46,$y+14,$name,9.7,self::INK,false,131);
+                $this->text(46,$y+14,I18n::export($name),9.7,self::INK,false,131);
                 $this->text(290,$y+14,$value,9.7,$waiting?self::WARM:$this->primary,true,109,true);
-                $this->text(305,$y+14,$waiting?$needs[$key]:$hint,9,self::MUTED,false,245);
+                $this->text(305,$y+14,I18n::export($waiting?$needs[$key]:$hint),9,self::MUTED,false,245);
                 $y+=21;
                 $this->rect(38,$y,519,0.5,$this->rule);
             }
             $y+=6;
         }
         $count=count($this->sources);
-        $activity='Écritures courantes · '.$this->currentRows.'       Écritures de travaux · '.$this->workRows.'       PDF cités · '.$count;
+        $activity=I18n::export('Écritures courantes').' · '.$this->currentRows.'       '.I18n::export('Écritures de travaux')
+            .' · '.$this->workRows.'       '.I18n::export('PDF cités').' · '.$count;
         $this->text(38,734,$activity,9.5,$this->primary,true,519);
         $origin=$t['categories']?'Dépenses courantes hors provisions et travaux.':($v['actual']===null?'Dépenses courantes à renseigner.':'Dépenses issues de la synthèse initiale.');
-        $this->text(38,751,$origin.' Les versions du budget ne s’additionnent pas.',9.5,self::INK,false,519);
-        $this->text(38,768,'Un zéro est une valeur renseignée. Une donnée absente ne participe pas aux calculs.',9.5,self::MUTED);
+        $this->text(38,751,I18n::export($origin).' '.I18n::export('Les versions du budget ne s’additionnent pas.'),9.5,self::INK,false,519);
+        $this->text(38,768,I18n::export('Un zéro est une valeur renseignée. Une donnée absente ne participe pas aux calculs.'),9.5,self::MUTED,false,519);
     }
 
     private function breakdown(): ?int {
@@ -209,7 +211,7 @@ final class ExerciseReport {
             $actual=$r['values'][1];
             if ($budget===null && $actual===null) continue;
             if ($r['delta']>($highest['delta']??0)) $highest=$r;
-            $rows[]=[self::label($r['category'])?:'Poste',self::euros($budget),self::euros($actual),self::euros($r['delta'],true),
+            $rows[]=[self::label($r['category'])?:I18n::export('Poste'),self::euros($budget),self::euros($actual),self::euros($r['delta'],true),
                 $r['delta']!==null && $budget===0?'N/A':self::rate($r['percent']===null?null:$r['delta']/$budget*100,true)];
         }
         $hasWorks=$this->works || $v['workBudget']!==null || $v['works']!==null;
@@ -217,17 +219,17 @@ final class ExerciseReport {
         $y=108;
         if ($rows) {
             $this->page('Écarts par poste');
-            $ref=$t['referenceVersion']??'absent';
-            $this->text(38,111,'Budget de référence · '.$ref,14,$this->primary,true);
-            $this->text(38,131,'L’écart mesure les dépenses moins le budget. Un montant positif indique un dépassement.',10);
-            $this->text(38,147,'Un tiret indique une donnée absente. Avec un budget nul, le taux ne s’applique pas (N/A).',10,self::MUTED);
-            $total=['Charges courantes',self::euros($v['reference']),self::euros($v['actual']),self::euros($v['variance'],true),
+            $ref=I18n::export($t['referenceVersion']??'absent');
+            $this->text(38,111,I18n::export('Budget de référence').' · '.$ref,14,$this->primary,true);
+            $this->text(38,131,I18n::export('L’écart mesure les dépenses moins le budget. Un montant positif indique un dépassement.'),10,self::INK,false,519);
+            $this->text(38,147,I18n::export('Un tiret indique une donnée absente. Avec un budget nul, le taux ne s’applique pas (N/A).'),10,self::MUTED,false,519);
+            $total=[I18n::export('Charges courantes'),self::euros($v['reference']),self::euros($v['actual']),self::euros($v['variance'],true),
                 $v['variance']!==null && $v['reference']===0?'N/A':self::rate($t['percent']===null?null:$v['variance']/$v['reference']*100,true)];
             $y=$this->table(164,'Écarts par poste',['Poste','Budget','Dépenses','Écart','Écart (%)'],[185,89,89,89,67],$rows,$total,3);
-            $this->text(38,$y+17,'Le total reprend les montants disponibles. Les écarts par poste nécessitent les deux montants sur un même poste.',9,self::MUTED,false,519);
+            $this->text(38,$y+17,I18n::export('Le total reprend les montants disponibles. Les écarts par poste nécessitent les deux montants sur un même poste.'),9,self::MUTED,false,519);
             if ($highest && $y<=724) {
-                $label=self::label($highest['category'])?:'Poste';
-                $this->text(38,$y+31,'Plus fort dépassement · '.$this->wrap($label,235,9.5,1)[0].' · '.self::euros($highest['delta'],true),9.5,self::WARM,true,519);
+                $label=self::label($highest['category'])?:I18n::export('Poste');
+                $this->text(38,$y+31,I18n::export('Plus fort dépassement').' · '.$this->wrap($label,235,9.5,1)[0].' · '.self::euros($highest['delta'],true),9.5,self::WARM,true,519);
                 $y+=12;
             }
             $y+=45;
@@ -237,8 +239,8 @@ final class ExerciseReport {
             $this->page('Travaux hors charges courantes');
             $y=111;
         }
-        $this->text(38,$y,'Budget et dépenses de travaux',14,$this->primary,true);
-        $this->text(38,$y+18,'Ces montants sont isolés des charges courantes. Un vote seul ne confirme aucune dépense.',10);
+        $this->text(38,$y,I18n::export('Budget et dépenses de travaux'),14,$this->primary,true);
+        $this->text(38,$y+18,I18n::export('Ces montants sont isolés des charges courantes. Un vote seul ne confirme aucune dépense.'),10,self::INK,false,519);
         $workRows=[];
         if ($this->internal) {
             foreach ($this->works as [$name,$state,$budget,$actual]) {
@@ -246,9 +248,9 @@ final class ExerciseReport {
             }
         }
         if (!$workRows) return 32+$this->table($y+34,'Travaux hors charges courantes',['Périmètre','Budget voté','Dépenses'],[259,130,130],
-            [],['Total des travaux',self::euros($v['workBudget']),self::euros($v['works'])]);
+            [],[I18n::export('Total des travaux'),self::euros($v['workBudget']),self::euros($v['works'])]);
         return 32+$this->table($y+34,'Travaux hors charges courantes',['Chantier','État','Budget voté','Dépenses'],[219,80,110,110],
-            $workRows,['Total des travaux','',self::euros($v['workBudget']),self::euros($v['works'])]);
+            $workRows,[I18n::export('Total des travaux'),'',self::euros($v['workBudget']),self::euros($v['works'])]);
     }
 
     private function electricity(): void {
@@ -265,24 +267,24 @@ final class ExerciseReport {
         ksort($this->months);
         $v=$this->values;
         $shares=array_column($this->months,'garages');
-        $total=['Total de l’exercice',self::euros($v['before']),self::euros($shares?array_sum($shares):null,true),
+        $total=[I18n::export('Total de l’exercice'),self::euros($v['before']),self::euros($shares?array_sum($shares):null,true),
             self::euros($v['net']),self::euros($v['residence'])];
         $chunks=array_chunk($this->months,12,true);
         foreach ($chunks as $i=>$months) {
-            $this->page('Électricité par mois'.($i?' · suite':''));
-            $this->text(38,112,'Parking et résidence',15,$this->primary,true);
-            $this->text(38,132,'Les montants suivent la date de l’écriture comptable. La consommation peut concerner un autre mois.',10);
+            $this->page('Électricité par mois',$i>0);
+            $this->text(38,112,I18n::export('Parking et résidence'),15,$this->primary,true);
+            $this->text(38,132,I18n::export('Les montants suivent la date de l’écriture comptable. La consommation peut concerner un autre mois.'),10,self::INK,false,519);
             $this->chart($months);
             $rows=[];
             foreach ($months as $key=>$m) {
-                $name=$key==='sans date'?'Sans date':ucfirst(self::MONTHS[(int)substr($key,5,2)-1]).' '.substr($key,0,4);
+                $name=$key==='sans date'?I18n::export('Sans date'):ucfirst(ExportLocale::month($key)).' '.substr($key,0,4);
                 $rows[]=[$name,self::euros($m['before']??null),self::euros($m['garages']??null,true),
                     self::euros($m['net']??null),self::euros($m['residence']??null)];
             }
             $y=$this->table(365,'Électricité par mois',['Mois','Parking avant','Part des garages','Parking net','Résidence'],
                 [106,101,108,100,104],$rows,$i===array_key_last($chunks)?$total:null);
-            $this->text(38,$y+23,'Le parking net inclut les réaffectations aux garages, avec leur signe. La résidence inclut déjà le parking net.',9.5,self::INK,false,519);
-            $this->text(38,$y+41,'Un tiret signale un mois sans écriture sur ce périmètre. Un avoir peut rendre le montant mensuel négatif.',9.5,self::MUTED,false,519);
+            $this->text(38,$y+23,I18n::export('Le parking net inclut les réaffectations aux garages, avec leur signe. La résidence inclut déjà le parking net.'),9.5,self::INK,false,519);
+            $this->text(38,$y+41,I18n::export('Un tiret signale un mois sans écriture sur ce périmètre. Un avoir peut rendre le montant mensuel négatif.'),9.5,self::MUTED,false,519);
         }
     }
 
@@ -293,7 +295,7 @@ final class ExerciseReport {
         $x=52;
         foreach ($series as $key=>[$label,$color]) {
             $this->rect($x,157,9,9,$color);
-            $this->text($x+15,165,$label,9.5,self::INK);
+            $this->text($x+15,165,I18n::export($label),9.5,self::INK,false,147);
             $x+=169;
             foreach (array_column($months,$key) as $amount) {
                 $min=min($min,$amount);
@@ -313,7 +315,7 @@ final class ExerciseReport {
         $step=446/count($months);
         $x=111+$step/2;
         foreach ($months as $key=>$m) {
-            $label=$key==='sans date'?'S. d.':substr($key,5,2).'/'.substr($key,2,2);
+            $label=$key==='sans date'?I18n::export('S. d.'):substr($key,5,2).(I18n::code()==='de'?'.':'/').substr($key,2,2);
             $this->text($x-11,337,$label,8.5,self::MUTED);
             $left=$x-12;
             foreach ($series as $name=>[, $color]) {
@@ -344,12 +346,12 @@ final class ExerciseReport {
                 $page=$ref['page']??null;
                 $page=is_int($page) && $page>0?$page:0;
                 $title=$this->internal?self::label($d['title']??''):'';
-                if (!$title) $title='Pièce collective'.(!empty($d['date'])?' du '.self::date($d['date']):'');
+                if (!$title) $title=!empty($d['date'])?ExportLocale::text('Pièce collective du {date}',['{date}'=>self::date($d['date'])]):I18n::export('Pièce collective');
                 $this->sources[$id]['title']=$title;
                 $this->sources[$id]['topics'][$topic][$page]=true;
             }
         };
-        foreach ($records['budget']??[] as $r) $add($r['data'],'Budget '.strtolower($r['data']['version']));
+        foreach ($records['budget']??[] as $r) $add($r['data'],'Budget '.mb_strtolower($r['data']['version']));
         foreach ($records['expense']??[] as $r) {
             $d=$r['data'];
             if ($d['type']==='Provision') continue;
@@ -381,10 +383,10 @@ final class ExerciseReport {
                 for ($i=0;$i<count($pages);$i++) {
                     $first=$pages[$i];
                     while (($pages[$i+1]??null)===$pages[$i]+1) $i++;
-                    $ranges[]=$pages[$i]===$first?(string)$first:$first.' à '.$pages[$i];
+                    $ranges[]=$pages[$i]===$first?(string)$first:ExportLocale::text('{first} à {last}',['{first}'=>$first,'{last}'=>$pages[$i]]);
                 }
-                $lines=$this->wrap($ranges?'p. '.implode(', ',$ranges):'Page non précisée',112,9.5);
-                foreach ($lines as $k=>$line) $rows[]=[$k===0?$source['title']:'Suite',$label,$line];
+                $lines=$this->wrap($ranges?I18n::export('p.').' '.implode(', ',$ranges):I18n::export('Page non précisée'),112,9.5);
+                foreach ($lines as $k=>$line) $rows[]=[$k===0?$source['title']:I18n::export('Suite'),I18n::export($label),$line];
             }
         }
         $height=0;
@@ -393,9 +395,9 @@ final class ExerciseReport {
             $this->page('Sources et repères');
             $top=111;
         }
-        $this->text(38,$top,'Pièces justificatives',15,$this->primary,true);
-        $this->text(38,$top+21,'Les pages sont numérotées à partir de la première page de la version accessible dans le dossier.',10);
-        $this->text(38,$top+38,'Une même écriture peut justifier plusieurs indicateurs. Elle ne compte qu’une fois dans les dépenses.',9.5,self::MUTED,false,519);
+        $this->text(38,$top,I18n::export('Pièces justificatives'),15,$this->primary,true);
+        $this->text(38,$top+21,I18n::export('Les pages sont numérotées à partir de la première page de la version accessible dans le dossier.'),10,self::INK,false,519);
+        $this->text(38,$top+38,I18n::export('Une même écriture peut justifier plusieurs indicateurs. Elle ne compte qu’une fois dans les dépenses.'),9.5,self::MUTED,false,519);
         $y=$this->table($top+60,'Sources et repères',['Document','Rubrique','Pages du PDF'],[245,148,126],$rows);
         $this->calculations($y+34);
     }
@@ -414,12 +416,12 @@ final class ExerciseReport {
         if ($transfers && $v['before']!==null) $rows['Parking net']=[
             'Parking avant répartition et part des garages',$operand($v['before']).' + '.$operand(array_sum($transfers)).' = '.self::euros($v['net'])];
         if (!$rows || $y+20+count($rows)*47>770) return;
-        $this->text(38,$y,'Détail des calculs',14,$this->primary,true);
+        $this->text(38,$y,I18n::export('Détail des calculs'),14,$this->primary,true);
         $y+=14;
         foreach ($rows as $label=>[$hint,$formula]) {
             $this->rect(38,$y,519,43,$this->paper);
-            $this->text(49,$y+17,$label,10,$this->primary,true);
-            $this->text(49,$y+32,$hint,9,self::MUTED);
+            $this->text(49,$y+17,I18n::export($label),10,$this->primary,true,222);
+            $this->text(49,$y+32,I18n::export($hint),9,self::MUTED,false,222);
             $this->text(546,$y+25,$formula,11,$this->primary,true,268,true);
             $y+=47;
         }
@@ -434,7 +436,6 @@ trait ReportDrawing {
     private string $paper='0.969 0.98 0.973', $highlight='1 0.843 0.635', $rule='0.826 0.878 0.855', $seriesColor='0.188 0.612 0.537';
     private array $brand;
     private const WARM='0.643 0.267 0.122', WHITE='1 1 1';
-    private const MONTHS=['janv.','févr.','mars','avr.','mai','juin','juil.','août','sept.','oct.','nov.','déc.'];
     private array $pages=[], $exercise;
     private string $stream='', $scope, $edition;
 
@@ -450,12 +451,16 @@ trait ReportDrawing {
             $this->seriesColor=Exports::pdfColor($brand['secondary'],0.28);
         }
         $this->exercise=$exercise;
-        $this->edition=$asOf?self::date($asOf):(new \DateTimeImmutable('now',new \DateTimeZone('Europe/Paris')))->format('d/m/Y');
-        $this->scope=$internal?'Conseil syndical · Interne':'Copropriétaires · Chiffres publiés';
+        $this->edition=self::date($asOf??(new \DateTimeImmutable('now',new \DateTimeZone('Europe/Paris')))->format('Y-m-d'));
+        $this->scope=I18n::export($internal?'Conseil syndical · Interne':'Copropriétaires · Chiffres publiés');
     }
 
     private static function date(string $iso): string {
-        return implode('/',array_reverse(explode('-',$iso)));
+        return ExportLocale::date($iso);
+    }
+
+    private static function range(string $start,string $end): string {
+        return ExportLocale::text('Du {start} au {end}',['{start}'=>self::date($start),'{end}'=>self::date($end)]);
     }
 
     /** Les lignes longues restent entières, les colonnes et le titre sont répétés sur chaque page. */
@@ -464,7 +469,7 @@ trait ReportDrawing {
             $this->rect(38,$top,519,24,$this->primary);
             $x=38;
             foreach ($headers as $i=>$text) {
-                $this->text($i?$x+$widths[$i]-7:$x+7,$top+16,$text,9.5,self::WHITE,true,$widths[$i]-14,$i>0);
+                $this->text($i?$x+$widths[$i]-7:$x+7,$top+16,I18n::export($text),9.5,self::WHITE,true,$widths[$i]-14,$i>0);
                 $x+=$widths[$i];
             }
             return $top+24;
@@ -477,7 +482,7 @@ trait ReportDrawing {
             $height=$last?27:22+12*(count($lines)-1);
             $reserve=$total!==null && !$last && $j===count($rows)-2?27:0;
             if ($y+$height+$reserve>755) {
-                $this->page($title.' · suite');
+                $this->page($title,true);
                 $y=$heading(106);
             }
             $this->rect(38,$y,519,$height,$last?$this->tint:($j%2?$this->paper:self::WHITE));
@@ -497,7 +502,8 @@ trait ReportDrawing {
     }
 
     // Rendu PDF en points, coordonnées depuis le haut de la feuille.
-    private function page(string $title): void {
+    private function page(string $title,bool $continued=false): void {
+        $title=I18n::export($title).($continued?' · '.I18n::export('suite'):'');
         if ($this->stream!=='') $this->pages[]=$this->stream;
         $this->stream='';
         $this->rect(0,0,595,80,$this->primary);
@@ -506,11 +512,11 @@ trait ReportDrawing {
         $this->text(98,29,mb_strtoupper($this->brand['name'],'UTF-8'),10,$this->highlight,true,320);
         $this->text(97,58,$title,22,self::WHITE,true,320);
         $this->text(557,35,$this->exercise['id'],15,self::WHITE,true,130,true);
-        $this->text(557,56,$this->exercise['state'],10.5,$this->highlight,true,130,true);
+        $this->text(557,56,I18n::export($this->exercise['state']),10.5,$this->highlight,true,130,true);
         $this->rect(38,790,519,0.7,$this->rule);
-        $this->text(38,810,$this->brand['residence'],9.5,$this->primary,true,164);
+        $this->text(38,810,ExportLocale::residence($this->brand),9.5,$this->primary,true,164);
         $this->text(213,810,$this->scope,9,self::MUTED,false,156);
-        $this->text(377,810,'Édité le '.$this->edition,9,self::MUTED);
+        $this->text(377,810,ExportLocale::text('Édité le {date}',['{date}'=>$this->edition]),9,self::MUTED,false,110);
     }
     private function rect(float $x,float $y,float $w,float $h,string $color): void {
         if ($w>0 && $h>0) $this->stream.=sprintf("%s rg %.2F %.2F %.2F %.2F re f\n",$color,$x,842-$y-$h,$w,$h);
@@ -582,7 +588,7 @@ trait ReportDrawing {
     private function pdf(string $logo): string {
         $this->pages[]=$this->stream;
         $objects=[
-            1=>'<< /Type /Catalog /Lang (fr-FR) /Pages 2 0 R >>',2=>'',
+            1=>'<< /Type /Catalog /Lang ('.ExportLocale::language().') /Pages 2 0 R >>',2=>'',
             3=>'<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>',
             4=>$logo,5=>'<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>'
         ];

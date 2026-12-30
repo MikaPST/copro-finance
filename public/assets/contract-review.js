@@ -76,7 +76,7 @@ export async function reviewLegacy(view,id){
   const meeting=a.type==='meeting'
   const pages=pdf.count
   const link=n=>`<a href="${esc(url('pdf',{exercise:year,file:id,version:doc.data.file}))}#page=${n}" target="_blank" rel="noopener">p. ${n} ↗</a>`
-  const preview=meeting?`<p>${trHtml("Mandat de syndic ·")} ${esc(items[0].supplier||l10n("Prestataire à préciser"))} · du ${date(items[0].start)} ${trHtml("au")} ${date(items[0].end)} · ${items[0].pages.map(link).join(' ')}</p>`:
+  const preview=meeting?`<p>${trHtml("Mandat de syndic ·")} ${esc(items[0].supplier||l10n("Prestataire à préciser"))} · ${trHtml("du")} ${date(items[0].start)} ${trHtml("au")} ${date(items[0].end)} · ${items[0].pages.map(link).join(' ')}</p>`:
    `<details><summary>${trHtml("Vérifier les")} ${items.length} ${trHtml("lignes du relevé")}</summary>
    <div class="scroll"><table><thead><tr><th>${trHtml("Page")}</th><th>${trHtml("Fournisseur")}</th><th>${trHtml("Référence")}</th><th>${trHtml("Montant")}</th></tr></thead>
    <tbody>${items.map(i=>`<tr><td>${link(i.page)}</td><td>${esc(i.supplier)}</td><td>${esc(i.ledgerReference)}</td><td>${money(i.amount)}</td></tr>`).join('')}</tbody></table></div></details>`

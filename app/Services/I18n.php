@@ -14,6 +14,11 @@ final class I18n {
     public static function code(): string {return self::$active;}
     public static function use(string $code): void {self::$active=self::valid($code)?$code:'fr';}
 
+    public static function cli(?string $storage=null): void {
+        $choice=getenv('COPRO_FINANCE_LANG');
+        self::use(self::valid($choice)?$choice:($storage!==null?Language::site($storage):'fr'));
+    }
+
     /** Seul le premier passage dans l'assistant consulte les préférences du navigateur. */
     public static function detect(string $header): string {
         $best=0.0;
@@ -41,11 +46,19 @@ final class I18n {
     public static function t(string $text,?string $code=null): string {
         $index=self::INDEX[$code??self::$active]??null;
         if ($index===null || $text==='') return $text;
-        foreach (['mail','installation','settings','shared','portal','errors'] as $group) {
+        foreach (['mail','installation','settings','shared','portal','technical','documents','errors','system','mcp'] as $group) {
             $value=self::catalogue($group)[$text][$index]??null;
             if (is_string($value) && $value!=='') return $value;
         }
         return $text;
+    }
+
+    /** L’intitulé d’une colonne ou d’une rubrique peut différer du libellé de navigation. */
+    public static function export(string $text): string {
+        $index=self::INDEX[self::$active]??null;
+        if ($index===null || $text==='') return $text;
+        $value=self::catalogue('exports')[$text][$index]??null;
+        return is_string($value) && $value!==''?$value:self::t($text);
     }
 
     public static function html(string $text): string {
@@ -55,7 +68,7 @@ final class I18n {
     /** Seul l'assistant change de langue sans rechargement. La vue publique a son propre lexique. */
     public static function scripts(bool $wizard=false,string $scope='login'): string {
         $groups=match ($scope) {
-            'portal'=>['settings','shared','portal','installation'],
+            'portal'=>['settings','shared','portal','installation','technical','documents'],
             'shared'=>['shared'],
             default=>['installation'],
         };
