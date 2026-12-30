@@ -73,16 +73,16 @@ Avec les fichiers du dépôt, SQLite est le choix par défaut. Pour MariaDB, cho
 
 ## Utiliser une image déjà construite
 
-L’[image publique Linux amd64](https://github.com/MikaPST/copro-finance/pkgs/container/copro-finance) est téléchargée automatiquement. La livraison fixe `1.5.18`. Le tag `1.5` suit les correctifs de cette série et `latest` suit les versions stables lors du téléchargement. Pour un serveur en exploitation, préférez une version précise.
+L’[image publique Linux amd64](https://github.com/MikaPST/copro-finance/pkgs/container/copro-finance) est téléchargée automatiquement. La livraison fixe `1.5.19`. Le tag `1.5` suit les correctifs de cette série et `latest` suit les versions stables lors du téléchargement. Pour un serveur en exploitation, préférez une version précise.
 
-Sur une machine isolée, récupérez l’image `Copro-Finance-Image-Linux-amd64-1.5.18.tar.gz`, le modèle choisi et leurs fichiers `.sha256` depuis la [livraison](https://github.com/MikaPST/copro-finance/releases/tag/v1.5.18). Vérifiez leurs empreintes avant de renommer le modèle. MariaDB nécessite également la présence de l’image `mariadb:11.4`.
+Sur une machine isolée, récupérez l’image `Copro-Finance-Image-Linux-amd64-1.5.19.tar.gz`, le modèle choisi et leurs fichiers `.sha256` depuis la [livraison](https://github.com/MikaPST/copro-finance/releases/tag/v1.5.19). Vérifiez leurs empreintes avant de renommer le modèle. MariaDB nécessite également la présence de l’image `mariadb:11.4`.
 
 ```sh
-sha256sum --check Copro-Finance-Image-Linux-amd64-1.5.18.tar.gz.sha256 &&
-docker image load -i Copro-Finance-Image-Linux-amd64-1.5.18.tar.gz
+sha256sum --check Copro-Finance-Image-Linux-amd64-1.5.19.tar.gz.sha256 &&
+docker image load -i Copro-Finance-Image-Linux-amd64-1.5.19.tar.gz
 ```
 
-Enregistrez le modèle sous `compose.yaml` et indiquez `COPRO_FINANCE_IMAGE=copro-finance:1.5.18` dans `.env`. Reprenez [le démarrage](#terminer-linstallation) en ajoutant `--pull never` à la commande `up`.
+Enregistrez le modèle sous `compose.yaml` et indiquez `COPRO_FINANCE_IMAGE=copro-finance:1.5.19` dans `.env`. Reprenez [le démarrage](#terminer-linstallation) en ajoutant `--pull never` à la commande `up`.
 
 ## Mise à jour de l’image
 

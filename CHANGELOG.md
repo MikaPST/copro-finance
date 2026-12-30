@@ -1,5 +1,11 @@
 # Historique des livraisons
 
+## Copro Finance 1.5.19
+
+- L’import des dépenses vérifie les références déjà enregistrées en une seule lecture par exercice et par lot de créations. Les lignes du même lot restent contrôlées entre elles.
+- Les relevés PDF repèrent plus rapidement les factures identiques et les ressemblances à confirmer. Confirmer une ressemblance ne permet pas de saisir deux fois la même référence chez le même fournisseur.
+- Les tests couvrent les conflits en fin de lot, la reprise après annulation et les parcours actuels du profil et du thème.
+
 ## Copro Finance 1.5.18
 
 - Dans Administration → Maintenance, les installations Docker affichent le numéro de la version disponible et une seule commande à copier, `docker pull ghcr.io/mikapst/copro-finance:latest`.

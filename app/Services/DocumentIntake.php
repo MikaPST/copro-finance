@@ -44,10 +44,32 @@ final class DocumentIntake {
         return preg_replace('/[^\p{L}\d]+/u','',$plain);
     }
 
-    private static function checkBusiness(string $kind,array $d,array $records,bool $distinct): void {
+    private static function expenseKeys(array $d): array {
+        $supplier=self::normalized($d['supplier']);
+        return [encode([$supplier,self::normalized($d['reference'])]),encode([$supplier,$d['date'],$d['amount']])];
+    }
+
+    private static function checkExpense(array $d,array $records,bool $distinct,array &$index): void {
+        // Conserver la première position de chaque clé dans l'ordre de la vue, puis du relevé.
+        if (!$index) {
+            foreach ($records as $i=>$row) {
+                foreach (self::expenseKeys($row['data']) as $key) $index[$key]??=$i;
+            }
+        }
+        [$exact,$similar]=self::expenseKeys($d);
+        // À position égale le doublon certain prime. Seule une ressemblance peut être confirmée.
+        if (!$distinct && ($index[$similar]??PHP_INT_MAX)<($index[$exact]??PHP_INT_MAX)) {
+            throw new Problem(409,'Même fournisseur, même date et même montant. Vérifiez le ticket existant avant de créer une autre écriture.',['similar'=>true]);
+        }
+        ensure(!isset($index[$exact]),'Fournisseur et référence déjà enregistrés. Rattachez le PDF au ticket existant.',409);
+        $index[$exact]=count($records);
+        $index[$similar]??=count($records);
+    }
+
+    private static function checkBusiness(string $kind,array $d,array $records): void {
         if ($kind==='budget') return; // Records contrôle la paire poste / version.
         $fields=match($kind){
-            'expense'=>['supplier','reference'],'meeting'=>['date','title'],
+            'meeting'=>['date','title'],
             'quote'=>['work','supplier','date'],'contract'=>['supplier','title','start']
         };
         foreach ($records as $r) {
@@ -57,11 +79,7 @@ final class DocumentIntake {
                 if (self::normalized($d[$key])!==self::normalized($other[$key])) {$same=false;break;}
             }
             if ($same && ($kind!=='quote'||$other['amount']===$d['amount'])) {
-                throw new Problem(409,$kind==='expense'?'Fournisseur et référence déjà enregistrés. Rattachez le PDF au ticket existant.':'Cette fiche existe déjà. Aucun doublon créé.');
-            }
-            if ($kind==='expense' && $other['date']===$d['date'] && $other['amount']===$d['amount']
-                && self::normalized($other['supplier'])===self::normalized($d['supplier'])) {
-                ensure($distinct,'Même fournisseur, même date et même montant. Vérifiez le ticket existant avant de créer une autre écriture.',409,['similar'=>true]);
+                throw new Problem(409,'Cette fiche existe déjà. Aucun doublon créé.');
             }
         }
     }
@@ -296,6 +314,7 @@ final class DocumentIntake {
             Records::save($portal,$year,['kind'=>'document','id'=>$doc['id'],'rev'=>$stored['rev'],'data'=>$meta],null,$batch);
         }
         $budgetTotals=$kind==='budget'?Finance::totals($view)['budgets']:[];
+        $expenseIndex=[];
         $ids=[];
         $transfers=[];
         $sum=0;
@@ -394,7 +413,8 @@ final class DocumentIntake {
             }
             try {
                 $clean=Records::validate($s,$year,$kind,$data);
-                self::checkBusiness($kind,$clean,$old,($item['distinct']??null)===true);
+                if ($kind==='expense') self::checkExpense($clean,$old,($item['distinct']??null)===true,$expenseIndex);
+                else self::checkBusiness($kind,$clean,$old);
                 if ($kind==='expense' && (($clean['nature']??null)==='Ventilation interne'||!empty($clean['transferGroup'])||$clean['garageShare'])) {
                     $group=$clean['transferGroup']??'';
                     ensure($type==='statement' && $group!=='' && !empty($clean['accountCode']) && empty($clean['work']) &&

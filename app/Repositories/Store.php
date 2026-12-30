@@ -7,6 +7,8 @@ final class Store {
     public PDO $db;
     private array $newFiles=[];
     private bool $maria=false;
+    /** Clés des dépenses actives par exercice, seulement pendant la transaction d’écriture. */
+    private ?array $expenseKeys=null;
     public function created(string $path): void {$this->newFiles[]=$path;}
     public function __construct(public readonly string $root, bool $create = false, bool $readOnly = false,
         #[\SensitiveParameter] ?array $database=null) {
@@ -53,6 +55,17 @@ final class Store {
     }
     public function all(string $sql, array $args=[]): array {return $this->run($sql,$args)->fetchAll();}
     public function one(string $sql, array $args=[]): ?array {return $this->run($sql,$args)->fetch() ?: null;}
+    public function hasExpenseKey(string $year,string $key): bool {
+        if (isset($this->expenseKeys[$year])) return isset($this->expenseKeys[$year][$key]);
+        // Même normalisation que la saisie manuelle, indépendamment de la collation du moteur.
+        $rows=$this->run("SELECT data FROM records WHERE exercise=? AND kind='expense' AND deleted=0",[$year]);
+        $keys=[];
+        while (($data=$rows->fetchColumn())!==false) {
+            $keys[Records::uniqueKey('expense',decode($data))]=true;
+        }
+        if ($this->expenseKeys!==null) $this->expenseKeys[$year]=$keys;
+        return isset($keys[$key]);
+    }
     public function tx(callable $fn, bool $write=true): mixed {
         if ($this->maria) $this->db->beginTransaction();
         else $this->db->exec($write?'BEGIN IMMEDIATE':'BEGIN');
@@ -63,6 +76,7 @@ final class Store {
                 ensure((bool)$this->one("SELECT version FROM schema_migrations WHERE version='001.sql' FOR UPDATE"),
                     'Schéma MariaDB incomplet',503);
             }
+            if ($write) $this->expenseKeys=[];
             $result=$fn();
             if ($this->maria) $this->db->commit();
             else $this->db->exec('COMMIT');
@@ -78,6 +92,8 @@ final class Store {
                 throw new Problem(409,'Une autre opération est en cours. Rechargez les données et réessayez.');
             }
             throw $e;
+        } finally {
+            $this->expenseKeys=null;
         }
     }
     public function schema(): void {
@@ -120,5 +136,10 @@ final class Store {
         $this->audit($year,$actor,'modification',$target,$rev);
         $this->run($keepPublished?'UPDATE exercises SET rev=rev+1 WHERE id=?':
             "UPDATE exercises SET rev=rev+1,state='Brouillon' WHERE id=?",[$year]);
+        if (isset($this->expenseKeys[$year]) && str_starts_with($target,'expense:')) {
+            // Une édition ou une annulation peut libérer une clé. Relire au prochain ajout.
+            if ($before===null && $after!==null) $this->expenseKeys[$year][Records::uniqueKey('expense',$after)]=true;
+            else unset($this->expenseKeys[$year]);
+        }
     }
 }

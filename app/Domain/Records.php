@@ -283,7 +283,9 @@ final class Records {
             if ($origin!==null) $data['carryOrigin']=$origin;
         }
         $key=self::uniqueKey($kind,$data);
-        if ($key!==null) {
+        if ($kind==='expense' && $row===null) {
+            ensure(!$s->hasExpenseKey($year,$key),'Doublon, vérifier la référence ou le poste',409);
+        } elseif ($key!==null) {
             foreach ($s->all('SELECT data FROM records WHERE exercise=? AND kind=? AND id<>? AND deleted=0',[$year,$kind,$id]) as $other) {
                 ensure(self::uniqueKey($kind,decode($other['data']))!==$key,'Doublon, vérifier la référence ou le poste',409);
             }
