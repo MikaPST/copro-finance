@@ -1,0 +1,290 @@
+{
+  "Test SMTP": ["SMTP test", "Test SMTP", "Prueba SMTP", "SMTP-Test", "Teste SMTP"],
+  "Messagerie": ["Email", "Posta elettronica", "Correo electrónico", "E-Mail", "Correio eletrónico"],
+  "Test SMTP réussi": ["SMTP test successful", "Test SMTP riuscito", "Prueba SMTP correcta", "SMTP-Test erfolgreich", "Teste SMTP bem-sucedido"],
+  "Un administrateur a testé l’envoi d’e-mails depuis {name}. Ce message confirme que l’envoi fonctionne pour cette adresse.": [
+    "An administrator tested email delivery from {name}. This message confirms that emails can reach this address.",
+    "Un amministratore ha provato a inviare un’e-mail da {name}. Questo messaggio conferma che l’invio a questo indirizzo funziona.",
+    "Un administrador ha probado el envío de correos desde {name}. Este mensaje confirma que los correos llegan a esta dirección.",
+    "Ein Administrator hat den E-Mail-Versand über {name} getestet. Diese Nachricht bestätigt, dass die Zustellung an diese Adresse funktioniert.",
+    "Um administrador testou o envio de e-mails a partir de {name}. Esta mensagem confirma que o envio para este endereço funciona."
+  ],
+  "Cet essai ne modifie ni les réglages enregistrés ni vos abonnements aux notifications.": [
+    "This test does not change your saved settings or notification subscriptions.",
+    "Il test non modifica le impostazioni salvate né le notifiche a cui hai scelto di iscriverti.",
+    "Esta prueba no modifica la configuración guardada ni tus suscripciones a las notificaciones.",
+    "Dieser Test ändert weder die gespeicherten Einstellungen noch Ihre Benachrichtigungsabonnements.",
+    "Este teste não altera as definições guardadas nem as suas subscrições de notificações."
+  ],
+  "Test effectué le {date} à {time} (heure de Paris)": [
+    "Test performed on {date} at {time} (Paris time)",
+    "Test eseguito il {date} alle {time} (ora di Parigi)",
+    "Prueba realizada el {date} a las {time} (hora de París)",
+    "Test am {date} um {time} Uhr (Pariser Zeit)",
+    "Teste efetuado em {date} às {time} (hora de Paris)"
+  ],
+  "Si vous avez modifié les réglages SMTP, cliquez sur « Enregistrer » dans le portail pour les conserver.": [
+    "If you changed the SMTP settings, click “Save” in the portal to keep your changes.",
+    "Se hai modificato le impostazioni SMTP, fai clic su «Salva» nel portale per confermarle.",
+    "Si has modificado la configuración SMTP, haz clic en «Guardar» en el portal para conservar los cambios.",
+    "Wenn Sie die SMTP-Einstellungen geändert haben, klicken Sie im Portal auf „Speichern“, um die Änderungen zu übernehmen.",
+    "Se alterou as definições SMTP, clique em «Guardar» no portal para manter as alterações."
+  ],
+  "Ma copropriété": ["My condominium", "Il mio condominio", "Mi comunidad de propietarios", "Meine Eigentümergemeinschaft", "O meu condomínio"],
+  "Rappel": ["Reminder", "Promemoria", "Recordatorio", "Erinnerung", "Lembrete"],
+  "Un rappel vous attend": ["You have a reminder", "Hai un promemoria", "Tienes un recordatorio", "Sie haben eine Erinnerung", "Tem um lembrete"],
+  "Connectez-vous au portail pour consulter vos notifications et les échéances à venir.": [
+    "Sign in to the portal to view your notifications and upcoming deadlines.",
+    "Accedi al portale per consultare le notifiche e le prossime scadenze.",
+    "Inicia sesión en el portal para consultar tus notificaciones y los próximos vencimientos.",
+    "Melden Sie sich im Portal an, um Ihre Benachrichtigungen und anstehenden Fristen einzusehen.",
+    "Inicie sessão no portal para consultar as suas notificações e os próximos prazos."
+  ],
+  "Pour choisir les rappels que vous recevez, ouvrez vos préférences de notification dans le portail.": [
+    "To choose which reminders you receive, open your notification preferences in the portal.",
+    "Per scegliere quali promemoria ricevere, apri le preferenze di notifica nel portale.",
+    "Para elegir los recordatorios que recibes, abre las preferencias de notificaciones del portal.",
+    "Unter den Benachrichtigungseinstellungen im Portal können Sie auswählen, welche Erinnerungen Sie erhalten.",
+    "Para escolher os lembretes que recebe, abra as preferências de notificações no portal."
+  ],
+  "Ouvrir le portail": ["Open the portal", "Apri il portale", "Abrir el portal", "Portal öffnen", "Abrir o portal"],
+  "Invitation à rejoindre le portail": [
+    "Invitation to join the portal",
+    "Invito ad accedere al portale",
+    "Invitación para unirte al portal",
+    "Einladung zum Portal",
+    "Convite para aceder ao portal"
+  ],
+  "Bienvenue sur {name}": [
+    "Welcome to {name}",
+    "Ti diamo il benvenuto su {name}",
+    "Te damos la bienvenida a {name}",
+    "Willkommen bei {name}",
+    "Boas-vindas a {name}"
+  ],
+  "Un administrateur a créé votre compte. Choisissez votre mot de passe pour accéder au portail de votre résidence.": [
+    "An administrator has created your account. Choose a password to access your residence’s portal.",
+    "Un amministratore ha creato il tuo account. Scegli una password per accedere al portale del tuo condominio.",
+    "Un administrador ha creado tu cuenta. Elige una contraseña para acceder al portal de tu comunidad.",
+    "Ein Administrator hat Ihr Konto erstellt. Wählen Sie ein Passwort für den Zugang zum Portal Ihrer Wohnanlage.",
+    "Um administrador criou a sua conta. Escolha uma palavra-passe para aceder ao portal do seu condomínio."
+  ],
+  "Si vous n’attendiez pas cette invitation, contactez l’administrateur de votre résidence.": [
+    "If you were not expecting this invitation, contact your residence’s administrator.",
+    "Se non aspettavi questo invito, contatta l’amministratore del tuo condominio.",
+    "Si no esperabas esta invitación, ponte en contacto con el administrador de tu comunidad.",
+    "Falls Sie diese Einladung nicht erwartet haben, wenden Sie sich an die Verwaltung Ihrer Wohnanlage.",
+    "Se não esperava este convite, contacte o administrador do seu condomínio."
+  ],
+  "Ce lien personnel est à usage unique et reste valable 24 heures. Ne le transférez pas.": [
+    "This personal link can only be used once and is valid for 24 hours. Do not forward it.",
+    "Questo link personale può essere usato una sola volta ed è valido per 24 ore. Non inoltrarlo.",
+    "Este enlace personal es de un solo uso y tiene una validez de 24 horas. No lo reenvíes.",
+    "Dieser persönliche Link kann nur einmal verwendet werden und ist 24 Stunden gültig. Geben Sie ihn nicht weiter.",
+    "Esta ligação pessoal só pode ser utilizada uma vez e é válida durante 24 horas. Não a reencaminhe."
+  ],
+  "Activer mon compte": ["Activate my account", "Attiva il mio account", "Activar mi cuenta", "Mein Konto aktivieren", "Ativar a minha conta"],
+  "Réinitialisation du mot de passe": [
+    "Password reset",
+    "Reimpostazione della password",
+    "Restablecimiento de contraseña",
+    "Passwort zurücksetzen",
+    "Reposição da palavra-passe"
+  ],
+  "Choisissez un nouveau mot de passe": [
+    "Choose a new password",
+    "Scegli una nuova password",
+    "Elige una nueva contraseña",
+    "Wählen Sie ein neues Passwort",
+    "Escolha uma nova palavra-passe"
+  ],
+  "Nous avons reçu une demande de réinitialisation du mot de passe de votre compte.": [
+    "We received a request to reset the password for your account.",
+    "Abbiamo ricevuto una richiesta di reimpostazione della password del tuo account.",
+    "Hemos recibido una solicitud para restablecer la contraseña de tu cuenta.",
+    "Wir haben eine Anfrage zum Zurücksetzen Ihres Kontopassworts erhalten.",
+    "Recebemos um pedido para repor a palavra-passe da sua conta."
+  ],
+  "Si vous n’êtes pas à l’origine de cette demande, ignorez ce message. Votre mot de passe reste inchangé.": [
+    "If you did not make this request, ignore this message. Your password will stay the same.",
+    "Se non hai effettuato questa richiesta, ignora il messaggio. La tua password rimarrà invariata.",
+    "Si no has realizado esta solicitud, ignora este mensaje. Tu contraseña no cambiará.",
+    "Falls Sie dies nicht angefordert haben, ignorieren Sie diese Nachricht. Ihr Passwort bleibt unverändert.",
+    "Se não fez este pedido, ignore esta mensagem. A sua palavra-passe não será alterada."
+  ],
+  "Ce lien personnel est à usage unique et reste valable 30 minutes. Ne le transférez pas.": [
+    "This personal link can only be used once and is valid for 30 minutes. Do not forward it.",
+    "Questo link personale può essere usato una sola volta ed è valido per 30 minuti. Non inoltrarlo.",
+    "Este enlace personal es de un solo uso y tiene una validez de 30 minutos. No lo reenvíes.",
+    "Dieser persönliche Link kann nur einmal verwendet werden und ist 30 Minuten gültig. Geben Sie ihn nicht weiter.",
+    "Esta ligação pessoal só pode ser utilizada uma vez e é válida durante 30 minutos. Não a reencaminhe."
+  ],
+  "Réinitialiser mon mot de passe": [
+    "Reset my password",
+    "Reimposta la mia password",
+    "Restablecer mi contraseña",
+    "Mein Passwort zurücksetzen",
+    "Repor a minha palavra-passe"
+  ],
+  "Changement d’adresse de connexion": [
+    "Sign-in email change",
+    "Modifica dell’indirizzo e-mail di accesso",
+    "Cambio de correo de acceso",
+    "Änderung der Anmeldeadresse",
+    "Alteração do endereço de e-mail de acesso"
+  ],
+  "Confirmez votre nouvelle adresse": [
+    "Confirm your new email address",
+    "Conferma il nuovo indirizzo e-mail",
+    "Confirma tu nueva dirección de correo",
+    "Bestätigen Sie Ihre neue E-Mail-Adresse",
+    "Confirme o seu novo endereço de e-mail"
+  ],
+  "Confirmez votre adresse actuelle": [
+    "Confirm your current email address",
+    "Conferma l’indirizzo e-mail attuale",
+    "Confirma tu dirección de correo actual",
+    "Bestätigen Sie Ihre aktuelle E-Mail-Adresse",
+    "Confirme o seu endereço de e-mail atual"
+  ],
+  "Dans Mon profil, saisissez ce code dans le champ de votre nouvelle adresse.": [
+    "In My profile, enter this code in the field for your new email address.",
+    "Nella sezione «Il mio profilo», inserisci questo codice nel campo del nuovo indirizzo e-mail.",
+    "En Mi perfil, introduce este código en el campo de tu nueva dirección de correo.",
+    "Geben Sie diesen Code unter „Mein Profil“ in das Feld für Ihre neue E-Mail-Adresse ein.",
+    "Em «O meu perfil», introduza este código no campo do seu novo endereço de e-mail."
+  ],
+  "Dans Mon profil, saisissez ce code dans le champ de votre adresse actuelle.": [
+    "In My profile, enter this code in the field for your current email address.",
+    "Nella sezione «Il mio profilo», inserisci questo codice nel campo dell’indirizzo e-mail attuale.",
+    "En Mi perfil, introduce este código en el campo de tu dirección de correo actual.",
+    "Geben Sie diesen Code unter „Mein Profil“ in das Feld für Ihre aktuelle E-Mail-Adresse ein.",
+    "Em «O meu perfil», introduza este código no campo do seu endereço de e-mail atual."
+  ],
+  "Ce code personnel est valable 10 minutes. Ne le communiquez à personne.": [
+    "This personal code is valid for 10 minutes. Do not share it with anyone.",
+    "Questo codice personale è valido per 10 minuti. Non comunicarlo a nessuno.",
+    "Este código personal es válido durante 10 minutos. No lo compartas con nadie.",
+    "Dieser persönliche Code ist 10 Minuten gültig. Geben Sie ihn an niemanden weiter.",
+    "Este código pessoal é válido durante 10 minutos. Não o partilhe com ninguém."
+  ],
+  "Si vous n’avez pas demandé ce changement, ignorez ce message et prévenez votre administrateur.": [
+    "If you did not request this change, ignore this message and notify your administrator.",
+    "Se non hai richiesto questa modifica, ignora il messaggio e avvisa il tuo amministratore.",
+    "Si no has solicitado este cambio, ignora este mensaje y avisa al administrador.",
+    "Falls Sie diese Änderung nicht angefordert haben, ignorieren Sie die Nachricht und informieren Sie Ihren Administrator.",
+    "Se não solicitou esta alteração, ignore a mensagem e avise o seu administrador."
+  ],
+  "Maintenance du portail": ["Portal maintenance", "Manutenzione del portale", "Mantenimiento del portal", "Portalwartung", "Manutenção do portal"],
+  "Version {version} installée": [
+    "Version {version} installed",
+    "Versione {version} installata",
+    "Versión {version} instalada",
+    "Version {version} installiert",
+    "Versão {version} instalada"
+  ],
+  "Version {version} disponible": [
+    "Version {version} available",
+    "Versione {version} disponibile",
+    "Versión {version} disponible",
+    "Version {version} verfügbar",
+    "Versão {version} disponível"
+  ],
+  "Mise à jour réussie": ["Update successful", "Aggiornamento riuscito", "Actualización completada", "Aktualisierung erfolgreich", "Atualização concluída"],
+  "Une mise à jour est disponible": [
+    "An update is available",
+    "È disponibile un aggiornamento",
+    "Hay una actualización disponible",
+    "Eine Aktualisierung ist verfügbar",
+    "Está disponível uma atualização"
+  ],
+  "Version précédente": ["Previous version", "Versione precedente", "Versión anterior", "Vorherige Version", "Versão anterior"],
+  "Version actuelle": ["Current version", "Versione attuale", "Versión actual", "Aktuelle Version", "Versão atual"],
+  "Version installée": ["Installed version", "Versione installata", "Versión instalada", "Installierte Version", "Versão instalada"],
+  "Version disponible": ["Available version", "Versione disponibile", "Versión disponible", "Verfügbare Version", "Versão disponível"],
+  "Le portail utilise désormais la version {version}. Une sauvegarde des exercices a été créée avant l’installation.": [
+    "The portal is now running version {version}. Your financial years were backed up before installation.",
+    "Il portale ora utilizza la versione {version}. Prima dell’installazione è stata creata una copia di sicurezza degli esercizi.",
+    "El portal ya utiliza la versión {version}. Se creó una copia de seguridad de los ejercicios antes de la instalación.",
+    "Das Portal verwendet jetzt Version {version}. Vor der Installation wurde eine Sicherung der Abrechnungsjahre erstellt.",
+    "O portal já utiliza a versão {version}. Foi criada uma cópia de segurança dos exercícios antes da instalação."
+  ],
+  "Consultez les nouveautés et lancez la mise à jour depuis le portail. Une sauvegarde des exercices sera créée avant l’installation.": [
+    "See what’s new and start the update from the portal. Your financial years will be backed up before installation.",
+    "Consulta le novità e avvia l’aggiornamento dal portale. Prima dell’installazione verrà creata una copia di sicurezza degli esercizi.",
+    "Consulta las novedades e inicia la actualización desde el portal. Se creará una copia de seguridad de los ejercicios antes de la instalación.",
+    "Sehen Sie sich die Neuerungen an und starten Sie die Aktualisierung im Portal. Vor der Installation wird eine Sicherung der Abrechnungsjahre erstellt.",
+    "Consulte as novidades e inicie a atualização no portal. Será criada uma cópia de segurança dos exercícios antes da instalação."
+  ],
+  "Cette nouvelle série demande votre confirmation dans Administration → Maintenance. Le portail vérifiera la compatibilité puis sauvegardera les exercices et les pièces avant le remplacement des fichiers.": [
+    "Confirm this new release series under Administration → Maintenance. The portal will check compatibility and back up your financial years and documents before replacing any files.",
+    "Conferma il passaggio a questa nuova serie in Amministrazione → Manutenzione. Il portale verificherà la compatibilità ed eseguirà il backup degli esercizi e dei documenti prima di sostituire i file.",
+    "Confirma el cambio a esta nueva serie en Administración → Mantenimiento. El portal comprobará la compatibilidad y creará una copia de seguridad de los ejercicios y los documentos antes de sustituir los archivos.",
+    "Bestätigen Sie den Wechsel zur neuen Versionsreihe unter Verwaltung → Wartung. Das Portal prüft die Kompatibilität und sichert die Abrechnungsjahre und Belege, bevor es die Dateien ersetzt.",
+    "Confirme a passagem para esta nova série em Administração → Manutenção. O portal verificará a compatibilidade e criará uma cópia de segurança dos exercícios e dos documentos antes de substituir os ficheiros."
+  ],
+  "Cette version majeure demande une intervention manuelle. Consultez le guide de mise à jour.": [
+    "This major version requires a manual update. See the update guide.",
+    "Questa versione principale richiede un aggiornamento manuale. Consulta la guida all’aggiornamento.",
+    "Esta versión principal requiere una actualización manual. Consulta la guía de actualización.",
+    "Diese Hauptversion erfordert eine manuelle Aktualisierung. Lesen Sie die Anleitung zur Aktualisierung.",
+    "Esta versão principal requer uma atualização manual. Consulte o guia de atualização."
+  ],
+  "Voir le suivi de la mise à jour": [
+    "View update details",
+    "Vedi i dettagli dell’aggiornamento",
+    "Ver detalles de la actualización",
+    "Aktualisierungsdetails ansehen",
+    "Ver detalhes da atualização"
+  ],
+  "Consulter la mise à jour": ["View update", "Vedi l’aggiornamento", "Ver actualización", "Aktualisierung ansehen", "Ver atualização"],
+  "Image Docker {version} disponible": [
+    "Docker image {version} available",
+    "Immagine Docker {version} disponibile",
+    "Imagen de Docker {version} disponible",
+    "Docker-Image {version} verfügbar",
+    "Imagem Docker {version} disponível"
+  ],
+  "Une nouvelle image Docker est disponible": [
+    "A new Docker image is available",
+    "È disponibile una nuova immagine Docker",
+    "Hay una nueva imagen de Docker disponible",
+    "Ein neues Docker-Image ist verfügbar",
+    "Está disponível uma nova imagem Docker"
+  ],
+  "Sauvegardez vos données, puis récupérez {image} sur l’hôte Docker. Recréez le conteneur avec les mêmes volumes et réglages.": [
+    "Back up your data, then pull {image} on the Docker host. Recreate the container with the same volumes and settings.",
+    "Esegui il backup dei dati, poi scarica {image} sull’host Docker. Ricrea il container con gli stessi volumi e le stesse impostazioni.",
+    "Haz una copia de seguridad de los datos y descarga {image} en el host de Docker. Vuelve a crear el contenedor con los mismos volúmenes y ajustes.",
+    "Sichern Sie Ihre Daten und laden Sie dann {image} auf dem Docker-Host herunter. Erstellen Sie den Container mit denselben Volumes und Einstellungen neu.",
+    "Faça uma cópia de segurança dos dados e transfira {image} para o servidor Docker. Volte a criar o contentor com os mesmos volumes e definições."
+  ],
+  "Voir les instructions Docker": [
+    "View Docker instructions",
+    "Vedi le istruzioni Docker",
+    "Ver instrucciones de Docker",
+    "Docker-Anleitung ansehen",
+    "Ver instruções do Docker"
+  ],
+  "Installation terminée le {date} à {time} (heure de Paris) · {site}": [
+    "Installation completed on {date} at {time} (Paris time) · {site}",
+    "Installazione completata il {date} alle {time} (ora di Parigi) · {site}",
+    "Instalación completada el {date} a las {time} (hora de París) · {site}",
+    "Installation abgeschlossen am {date} um {time} Uhr (Pariser Zeit) · {site}",
+    "Instalação concluída em {date} às {time} (hora de Paris) · {site}"
+  ],
+  "Version détectée le {date} à {time} (heure de Paris) · {site}": [
+    "Version detected on {date} at {time} (Paris time) · {site}",
+    "Versione rilevata il {date} alle {time} (ora di Parigi) · {site}",
+    "Versión detectada el {date} a las {time} (hora de París) · {site}",
+    "Version erkannt am {date} um {time} Uhr (Pariser Zeit) · {site}",
+    "Versão detetada em {date} às {time} (hora de Paris) · {site}"
+  ],
+  "Vous recevez ce message en tant qu’administrateur. Gérez ces e-mails dans Administration → Maintenance → Mises à jour.": [
+    "You received this message as an administrator. Manage these emails under Administration → Maintenance → Updates.",
+    "Ricevi questo messaggio come amministratore. Gestisci queste e-mail in Amministrazione → Manutenzione → Aggiornamenti.",
+    "Recibes este mensaje como administrador. Gestiona estos correos en Administración → Mantenimiento → Actualizaciones.",
+    "Sie erhalten diese Nachricht als Administrator. Unter Verwaltung → Wartung → Aktualisierungen können Sie diese E-Mails verwalten.",
+    "Recebe esta mensagem como administrador. Pode gerir estes e-mails em Administração → Manutenção → Atualizações."
+  ]
+}

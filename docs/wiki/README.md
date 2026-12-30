@@ -1,6 +1,6 @@
 # Wiki de Copro Finance
 
-[Présentation du projet](../../README.md) · [Guide d’utilisation](../utilisation.md) · [Questions fréquentes](questions.md)
+[Présentation du projet](../README.fr.md) · [Guide d’utilisation](../utilisation.md) · [Questions fréquentes](questions.md)
 
 **Quel est votre rôle dans la copropriété ?** Choisissez votre point de départ. Les mêmes guides sont disponibles sur GitHub et dans le dossier `docs/wiki` du ZIP extrait. Toutes les illustrations utilisent des données fictives. Ouvrez une image pour l’agrandir.
 

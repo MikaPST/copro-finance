@@ -1,3 +1,4 @@
+import {t as l10n, trHtml} from './i18n.js'
 import {state as S,api,canEdit,date,enabled,esc,icon,modal,money,notify,url} from './ui.js'
 import {amountInCents,exerciseCategories} from './expense-form.js'
 import {analyzePdf} from './syndic-review.js'
@@ -21,9 +22,9 @@ export function legacyPanel(view){
  const docs=(view.records.document||[]).filter(doc=>canReviewReferences(view,doc)&&
   (doc.data.category==='Réunion'||!associated(view,doc,'expense').some(r=>r.data.ledgerReference)))
  if(!docs.length)return ''
- return `<details class="pat-leads"><summary>${icon('review')}Compléter les anciens imports</summary>
-  <div><p>Relisez les PDF déjà classés pour retrouver les références fournisseur ou les dates d’un mandat. Vous vérifierez les propositions avant de les enregistrer.</p>
-  ${docs.map(doc=>`<div class="pat-lead"><div>${esc(doc.data.title)}</div><button type="button" data-contract-review="${esc(doc.id)}">Relire ce PDF</button></div>`).join('')}</div>
+ return `<details class="pat-leads"><summary>${icon('review')}${trHtml("Compléter les anciens imports")}</summary>
+  <div><p>${trHtml("Relisez les PDF déjà classés pour retrouver les références fournisseur ou les dates d’un mandat. Vous vérifierez les propositions avant de les enregistrer.")}</p>
+  ${docs.map(doc=>`<div class="pat-lead"><div>${esc(doc.data.title)}</div><button type="button" data-contract-review="${esc(doc.id)}">${trHtml("Relire ce PDF")}</button></div>`).join('')}</div>
  </details>`
 }
 
@@ -55,7 +56,7 @@ export async function reviewLegacy(view,id){
  if(!doc||!canReviewReferences(view,doc))return
  const year=view.exercise.id,abort=new AbortController()
  const current=()=>view===S.data.view&&S.id===year&&canEdit()&&!S.locked
- modal('Relire le PDF · '+year,`<p>${esc(doc.data.title)}</p><p data-recheck role="status">Récupération du PDF…</p>`)
+ modal((l10n("Relire le PDF ·")+" ")+year,`<p>${esc(doc.data.title)}</p><p data-recheck role="status">${trHtml("Récupération du PDF…")}</p>`)
  const dialog=document.querySelector('#dialog')
  const status=dialog.querySelector('[data-recheck]')
  const active=()=>current()&&status.isConnected&&dialog.open&&!abort.signal.aborted
@@ -69,23 +70,23 @@ export async function reviewLegacy(view,id){
   pdf=await readWithProgress(file,status,abort.signal)
   if(!active())return
   const a=analyzePdf(pdf,file.name,view.exercise,exerciseCategories(),[])
-  if(a.confidential||a.personal||sensitivePages(pdf).length)throw Error('Cette version peut contenir des informations individuelles. Vérifiez la copie collective dans Documents.')
+  if(a.confidential||a.personal||sensitivePages(pdf).length)throw Error(l10n("Cette version peut contenir des informations individuelles. Vérifiez la copie collective dans Documents."))
   const items=completeDraft(view,doc,a)
-  if(!items.length)throw Error('Aucune référence manquante n’a pu être rattachée avec certitude. Les fiches restent inchangées.')
+  if(!items.length)throw Error(l10n("Aucune référence manquante n’a pu être rattachée avec certitude. Les fiches restent inchangées."))
   const meeting=a.type==='meeting'
   const pages=pdf.count
   const link=n=>`<a href="${esc(url('pdf',{exercise:year,file:id,version:doc.data.file}))}#page=${n}" target="_blank" rel="noopener">p. ${n} ↗</a>`
-  const preview=meeting?`<p>Mandat de syndic · ${esc(items[0].supplier||'Prestataire à préciser')} · du ${date(items[0].start)} au ${date(items[0].end)} · ${items[0].pages.map(link).join(' ')}</p>`:
-   `<details><summary>Vérifier les ${items.length} lignes du relevé</summary>
-   <div class="scroll"><table><thead><tr><th>Page</th><th>Fournisseur</th><th>Référence</th><th>Montant</th></tr></thead>
+  const preview=meeting?`<p>${trHtml("Mandat de syndic ·")} ${esc(items[0].supplier||l10n("Prestataire à préciser"))} · du ${date(items[0].start)} ${trHtml("au")} ${date(items[0].end)} · ${items[0].pages.map(link).join(' ')}</p>`:
+   `<details><summary>${trHtml("Vérifier les")} ${items.length} ${trHtml("lignes du relevé")}</summary>
+   <div class="scroll"><table><thead><tr><th>${trHtml("Page")}</th><th>${trHtml("Fournisseur")}</th><th>${trHtml("Référence")}</th><th>${trHtml("Montant")}</th></tr></thead>
    <tbody>${items.map(i=>`<tr><td>${link(i.page)}</td><td>${esc(i.supplier)}</td><td>${esc(i.ledgerReference)}</td><td>${money(i.amount)}</td></tr>`).join('')}</tbody></table></div></details>`
-  modal('Compléter les références · '+year,`<p>${esc(doc.data.title)}</p>${preview}
-    <p>${meeting?'La piste sera visible dans Contrats. Vous déciderez ensuite de créer la fiche.':'Seules les références manquantes seront ajoutées aux tickets existants. Les montants resteront inchangés.'}</p>`,async()=>{
-    if(!current())throw Error('L’exercice a changé. Relancez la relecture.')
+  modal((l10n("Compléter les références ·")+" ")+year,`<p>${esc(doc.data.title)}</p>${preview}
+    <p>${meeting?l10n("La piste sera visible dans Contrats. Vous déciderez ensuite de créer la fiche."):l10n("Seules les références manquantes seront ajoutées aux tickets existants. Les montants resteront inchangés.")}</p>`,async()=>{
+    if(!current())throw Error(l10n("L’exercice a changé. Relancez la relecture."))
     await api('documentApply',{id,file:doc.data.file,hash,rev:view.exercise.rev,destination:year,type:a.type,items,pages,completeReferences:true,confirm:true})
     if(S.id===year)await S.load()
-    notify(meeting?'Mandat à vérifier dans Contrats.':items.length+' références ajoutées aux tickets.')
-  },meeting?'Conserver la piste':'Compléter les références')
+    notify(meeting?l10n("Mandat à vérifier dans Contrats."):items.length+(" "+l10n("références ajoutées aux tickets.")))
+  },meeting?l10n("Conserver la piste"):l10n("Compléter les références"))
  }catch(e){if(active())status.textContent=e.message}
  finally{dialog.removeEventListener('close',cancel);pdf?.close()}
 }

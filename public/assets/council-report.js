@@ -1,3 +1,4 @@
+import {t as l10n} from './i18n.js'
 import {normalize} from './finance-ui.js'
 import {amountInCents} from './expense-form.js'
 import {isoDate} from './document-analysis.js'
@@ -33,7 +34,7 @@ export function councilFigures(pages,ex){
   }
  }
  if(result.length===1&&!result[0].conflict)return result[0]
- if(result.length)return {page:result[0].page,warning:'Plusieurs chiffres ou un écart incohérent. Vérifiez le rapport.'}
- if(other.length)return {page:other[0],warning:'Vérifiez la période du rapport. Aucun chiffre retenu pour cet exercice.'}
+ if(result.length)return {page:result[0].page,warning:l10n("Plusieurs chiffres ou un écart incohérent. Vérifiez le rapport.")}
+ if(other.length)return {page:other[0],warning:l10n("Vérifiez la période du rapport. Aucun chiffre retenu pour cet exercice.")}
  return null
 }

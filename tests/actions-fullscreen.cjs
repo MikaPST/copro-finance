@@ -1,18 +1,27 @@
 // Deux origines fictives, aucune requête réseau. Le navigateur décide de la permission de l’iframe.
 const assert=require('node:assert/strict')
 const fs=require('node:fs'),path=require('node:path')
+const {execFileSync}=require('node:child_process')
+const {randomBytes}=require('node:crypto')
 const {chromium}=require('playwright')
 const host='https://site.example.test',portal='https://portail.example.test'
 const template=fs.readFileSync('public/assets/task-share.js','utf8').match(/const snippet=`([^`]+)`/)[1]
-const iframe=template.replace('${esc(year)}','2040-2041').replace('${esc(embed.href)}',
+const iframe=template.replace('${trHtml("Suivi des actions")}','Suivi des actions').replace('${esc(year)}','2040-2041').replace('${esc(embed.href)}',
  portal+'/?action=publicActions&amp;embed='+'b'.repeat(24)+'#'+'a'.repeat(64))
 assert.match(iframe,/ allow="fullscreen"/)
 assert.match(iframe,/sandbox="allow-scripts allow-same-origin allow-popups" credentialless/)
-const headers={'Content-Security-Policy':"default-src 'self'; sandbox allow-scripts allow-same-origin allow-popups; frame-ancestors "+host}
-const html=`<!DOCTYPE html><html lang="fr"><head><meta charset="utf-8">
- <link rel="stylesheet" href="/assets/style.css"><link rel="stylesheet" href="/assets/task-labels.css">
- <link rel="stylesheet" href="/assets/task-share.css"><script type="module" src="/assets/task-public.js"></script>
- </head><body class="task-guest"><main id="shared-board"></main></body></html>`
+// Rendre la véritable vue publique et ses imports versionnés, sans installation ni configuration locale.
+const bundled=path.resolve('.tools/php/php.exe')
+const php=process.env.TEST_PHP||(fs.existsSync(bundled)?bundled:'php')
+const nonce=randomBytes(18).toString('base64')
+const headers={'Content-Security-Policy':`default-src 'none'; script-src 'self' 'nonce-${nonce}'; style-src 'self'; connect-src 'self'; img-src 'self' data:; font-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'; sandbox allow-scripts allow-same-origin allow-popups; frame-ancestors ${host}`}
+const render=code=>execFileSync(php,['-n','-r',String.raw`
+ define('COPRO_FINANCE_ASSET_NONCE',$argv[1]);
+ foreach (['I18n','Branding','Updates','WebAssets'] as $name) require "app/Services/$name.php";
+ \CoproFinance\I18n::use($argv[2]);
+ require 'app/Views/task-share.php';
+`,nonce,code],{encoding:'utf8',windowsHide:true})
+let html=render('fr')
 const cards=['Éclairage du hall','Révision des portails','Peinture des paliers'].map((title,status)=>({
  title,status,description:'Intervention dans les parties communes de la résidence.',labels:[{name:'Entretien'}]
 }))
@@ -37,7 +46,7 @@ const snapshot={year:'2040-2041',counts:[1,1,1],months:{'2041-03':[1,0,1]},scope
     if(revoked)return route.fulfill({status:404,body:''})
     return route.fulfill({json:{snapshot,permanent:true,expires:null,live:true,embedView:'dashboard'}})
    }
-   if(/^\/assets\/(?:[a-z-]+\.(?:css|js)|fonts\/[a-z0-9-]+\.woff2)$/.test(url.pathname))
+   if(/^\/assets\/(?:[a-z0-9-]+\.(?:css|js)|fonts\/[a-z0-9-]+\.woff2|brand\/copro\.png)$/.test(url.pathname))
     return route.fulfill({path:'public'+url.pathname})
    return route.abort()
   })
@@ -88,7 +97,29 @@ const snapshot={year:'2040-2041',counts:[1,1,1],months:{'2041-03':[1,0,1]},scope
   await page.reload()
   await frame.locator('.task-public-dashboard').waitFor()
   assert.equal(await frame.locator('.task-screen-toggle').count(),0)
+  allowed=true
+  snapshot.scope='board'
+  snapshot.cards=cards
+  const article='https://residence.example.test/article/?id=127'
+  cards[0].description='Voir la fiche '+article
+  const labels=['Plein écran',...require('../app/Locales/shared.json')['Plein écran']]
+  for(const [index,code] of ['fr','en','it','es','de','pt'].entries()){
+   html=render(code)
+   await page.reload()
+   assert(labels[index]&&(index===0||labels[index]!==labels[0]))
+   await frame.getByRole('button',{name:labels[index],exact:true}).waitFor()
+   assert.equal(await frame.locator('html').getAttribute('lang'),code)
+   await frame.locator('.task-public-dashboard').waitFor()
+   await frame.locator('[data-public-view=board]').click()
+   await frame.locator('.task-public-open').first().click()
+   const detail=frame.locator('.task-public-detail'),link=detail.getByRole('link',{name:article})
+   assert.equal(await detail.locator('h2').textContent(),cards[0].title)
+   assert.equal(await link.getAttribute('href'),article)
+   assert.equal(await link.getAttribute('target'),'_blank')
+   assert.equal(await link.getAttribute('rel'),'noopener noreferrer nofollow ugc')
+   assert.equal(await link.getAttribute('referrerpolicy'),'no-referrer')
+  }
   assert.deepEqual(errors,[])
-  console.log('Iframe · plein écran, vues, détail, actualisation, mobile, révocation et ancien code vérifiés.')
+  console.log('Iframe · plein écran, vues, détail, actualisation, mobile, révocation, ancien code et liens en six langues vérifiés.')
  }finally{await browser.close()}
 })().catch(err=>{console.error(err);process.exitCode=1})

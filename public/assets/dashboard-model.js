@@ -1,3 +1,5 @@
+import {unitLabel} from './i18n.js'
+import {t as l10n, locale} from './i18n.js'
 export const cards={
  distribution:['Répartition par poste','visual'],monthly:['Électricité du parking','visual'],
  allMonths:['Dépenses par mois','visual'],power:['Budget d’électricité de la résidence','visual'],
@@ -104,10 +106,10 @@ export function metricEvidence(p,key){
  if(key==='initial'&&proof.originalBudget)return {...proof.originalBudget,detail:'Total voté avant la révision, sans répartition par poste.'}
  if(key==='proposed'&&(proof.voteProposal||proof.revisionProposal))return proof.voteProposal||proof.revisionProposal
  if(p.numbers[key]!=null)return null
- if(key==='revised'&&proof.noRevision)return {...proof.noRevision,label:'Aucune révision identifiée',detail:'Le budget voté reste la référence.'}
- if(key==='revision'&&proof.noRevision)return {...proof.noRevision,label:'Sans objet',detail:'Aucun budget révisé à comparer.'}
- if(key==='proposed'&&proof.proposalOptions)return {...proof.proposalOptions,label:'Plusieurs estimations',detail:'Les pièces présentent plusieurs hypothèses.'}
- if(['workBudget','works'].includes(key)&&proof.noWorks)return {...proof.noWorks,label:'Sans objet',detail:'Annexes 4 et 5 · Hors charges courantes'}
+ if(key==='revised'&&proof.noRevision)return {...proof.noRevision,label:l10n("Aucune révision identifiée"),detail:'Le budget voté reste la référence.'}
+ if(key==='revision'&&proof.noRevision)return {...proof.noRevision,label:l10n("Sans objet"),detail:'Aucun budget révisé à comparer.'}
+ if(key==='proposed'&&proof.proposalOptions)return {...proof.proposalOptions,label:l10n("Plusieurs estimations"),detail:'Les pièces présentent plusieurs hypothèses.'}
+ if(['workBudget','works'].includes(key)&&proof.noWorks)return {...proof.noWorks,label:l10n("Sans objet"),detail:'Annexes 4 et 5 · Hors charges courantes'}
  return null
 }
 export function categories(p,version){
@@ -128,7 +130,7 @@ export function periodStatus(e,t,includeDuration=true){
  const length=duration(e)
  const nature=t.budgets[1]==null?'Réalisé absent':e.actual_status==='Approuvé'?'Réalisé approuvé':
   e.actual_status==='Partiel'?'Réalisé partiel':'Réalisé à vérifier'
- return includeDuration?nature+' · '+(length==null?'durée inconnue':length+' jours'):nature
+ return includeDuration?l10n(nature)+' · '+(length==null?l10n('durée inconnue'):length+' '+unitLabel(length,'jour')):l10n(nature)
 }
 export function breakdown(p,group,category,supplier,compare=false){
  const map=new Map()
@@ -160,7 +162,7 @@ export function breakdown(p,group,category,supplier,compare=false){
 function periodLabel(date,group,compare){
  if(!date)return 'Date absente'
  const month=Number(date.slice(5,7))
- const label=group==='month'?date.slice(5,7)+' · '+new Intl.DateTimeFormat('fr-FR',{month:'long',timeZone:'UTC'}).format(new Date(date)):'T'+Math.ceil(month/3)
+ const label=group==='month'?date.slice(5,7)+' · '+new Intl.DateTimeFormat(locale,{month:'long',timeZone:'UTC'}).format(new Date(date)):'T'+Math.ceil(month/3)
  return compare?label:date.slice(0,4)+' · '+label
 }
 export function compareRows(a,b,opts){

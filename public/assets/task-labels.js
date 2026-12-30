@@ -1,3 +1,4 @@
+import {t as l10n, trHtml} from './i18n.js'
 import {$,api,canEdit,enabled,esc,icon,modal,notify,state as S} from './ui.js'
 import {tone,hex,ink,paintChip} from './task-colors.js'
 
@@ -39,9 +40,9 @@ function chip(name){
 }
 function progress(d){
  const {done,total}=taskProgress(d)
- const text=`${done} / ${total} ${total>1?'étapes':'étape'}`
+ const text=`${done} / ${total} ${total>1?l10n("étapes"):l10n("étape")}`
  return total?`<span class="task-steps-meter" data-complete="${done===total}">
-  ${icon(done===total?'checked':'review')}${text}<progress aria-label="Étapes terminées" value="${done}" max="${total}"></progress>
+  ${icon(done===total?'checked':'review')}${text}<progress aria-label="${trHtml("Étapes terminées")}" value="${done}" max="${total}"></progress>
  </span>`:''
 }
 export function taskBadges(d={}){
@@ -51,7 +52,7 @@ export function taskBadges(d={}){
 }
 function chipButtons(labels,selected){
  return labels.map(label=>`<button type="button" class="task-chip" data-chip-label="${esc(label)}" data-label-tone="${tone(label)}"
-  data-${selected?'remove':'pick'}-label="${esc(label)}" aria-label="${selected?'Retirer':'Ajouter'} l’étiquette ${esc(label)}">
+  data-${selected?'remove':'pick'}-label="${esc(label)}" aria-label="${selected?l10n("Retirer"):l10n("Ajouter")} ${trHtml("l’étiquette")} ${esc(label)}">
   <span>${esc(label)}</span>${icon(selected?'close':'add')}</button>`).join('')
 }
 function catalog(actions){
@@ -68,39 +69,39 @@ function suggested(known,selected,query=''){
 }
 function stepRows(items){
  return items.map(({text,done},index)=>`<li class="task-step-row">
-  <input type="checkbox" data-step-done aria-label="Étape ${index+1} terminée" ${done?'checked':''}>
-  <input type="text" data-step-text aria-label="Étape ${index+1}" maxlength="160" required value="${esc(text)}">
-  <button type="button" data-remove-step aria-label="Supprimer l’étape ${index+1}">${icon('close')}</button>
+  <input type="checkbox" data-step-done aria-label="${trHtml("Étape")} ${index+1} terminée" ${done?'checked':''}>
+  <input type="text" data-step-text aria-label="${trHtml("Étape")} ${index+1}" maxlength="160" required value="${esc(text)}">
+  <button type="button" data-remove-step aria-label="${trHtml("Supprimer l’étape")} ${index+1}">${icon('close')}</button>
  </li>`).join('')
 }
 
 export function taskFields(data={},actions=[]){
  const labels=taskLabels(data)
  const items=steps(data)
- return `<section class="task-details" data-task-fields aria-label="Précisions sur l’action">
-  <label>Description
-   <textarea name="description" rows="2" maxlength="2000" placeholder="Contexte, résultat attendu ou consigne…">${esc(data.description)}</textarea>
+ return `<section class="task-details" data-task-fields aria-label="${trHtml("Précisions sur l’action")}">
+  <label>${trHtml("Description")}
+   <textarea name="description" rows="2" maxlength="2000" placeholder="${trHtml("Contexte, résultat attendu ou consigne…")}">${esc(data.description)}</textarea>
   </label>
   <div class="task-extra-heading">
-   <label for="task-label-input">Étiquettes</label>
-   <small id="task-label-help">Séparez les étiquettes par une virgule.</small>
+   <label for="task-label-input">${trHtml("Étiquettes")}</label>
+   <small id="task-label-help">${trHtml("Séparez les étiquettes par une virgule.")}</small>
   </div>
   <input type="hidden" name="labels" value="${esc(labels.join('\n'))}">
   <div class="task-chip-row" data-labels aria-live="polite">${chipButtons(labels,true)}</div>
   <div class="task-extra-entry">
-   <input type="text" id="task-label-input" aria-describedby="task-label-help" placeholder="Ex. Sécurité, bâtiment A" autocomplete="off">
-   <button type="button" data-add-label aria-label="Ajouter une étiquette">${icon('add')}<span>Ajouter</span></button>
+   <input type="text" id="task-label-input" aria-describedby="task-label-help" placeholder="${trHtml("Ex. Sécurité, bâtiment A")}" autocomplete="off">
+   <button type="button" data-add-label aria-label="${trHtml("Ajouter une étiquette")}">${icon('add')}<span>${trHtml("Ajouter")}</span></button>
   </div>
-  <div class="task-chip-row" data-suggestions aria-label="Étiquettes de cet exercice">${suggested(catalog(actions),labels)}</div>
+  <div class="task-chip-row" data-suggestions aria-label="${trHtml("Étiquettes de cet exercice")}">${suggested(catalog(actions),labels)}</div>
   <div class="task-extra-heading">
-   <label for="task-step-input">Étapes</label>
+   <label for="task-step-input">${trHtml("Étapes")}</label>
    <span data-step-progress aria-live="polite">${progress(data)}</span>
   </div>
   <input type="hidden" name="checklist" value="${esc(serialize(items))}">
   <ol class="task-step-list">${stepRows(items)}</ol>
   <div class="task-extra-entry">
-   <input type="text" id="task-step-input" placeholder="Ex. Demander un devis" maxlength="160" autocomplete="off">
-   <button type="button" data-add-step aria-label="Ajouter une étape">${icon('add')}<span>Ajouter</span></button>
+   <input type="text" id="task-step-input" placeholder="${trHtml("Ex. Demander un devis")}" maxlength="160" autocomplete="off">
+   <button type="button" data-add-step aria-label="${trHtml("Ajouter une étape")}">${icon('add')}<span>${trHtml("Ajouter")}</span></button>
   </div>
  </section>`
 }
@@ -116,8 +117,8 @@ export function bindTaskFields(dialog,actions=[]){
  function syncLabels(){
   const pending=taskLabels({labels:entry.value}).map(label=>known.get(key(label))||label)
   const combined=taskLabels({labels:[...selected,...pending].join('\n')})
-  const error=combined.length>labelCount?'Limitez chaque action à 12 étiquettes.':
-   combined.some(label=>[...label].length>40)?'Limitez chaque étiquette à 40 caractères.':''
+  const error=combined.length>labelCount?l10n("Limitez chaque action à 12 étiquettes."):
+   combined.some(label=>[...label].length>40)?l10n("Limitez chaque étiquette à 40 caractères."):''
   entry.setCustomValidity(error)
   labels.value=combined.join('\n')
   get('[data-add-label]').disabled=!pending.length
@@ -158,14 +159,14 @@ export function bindTaskFields(dialog,actions=[]){
   return [...list.children].map(row=>{
    const field=row.querySelector('[data-step-text]')
    const text=clean(field.value)
-   field.setCustomValidity(text?'':'Nommez cette étape ou supprimez-la.')
+   field.setCustomValidity(text?'':l10n("Nommez cette étape ou supprimez-la."))
    return {text,done:row.querySelector('[data-step-done]').checked}
   })
  }
  function syncSteps(){
   const items=readRows(),pending=clean(step.value)
   if(pending)items.push({text:pending,done:false})
-  step.setCustomValidity(items.length>lineCount?'Limitez chaque action à 40 étapes.':'')
+  step.setCustomValidity(items.length>lineCount?l10n("Limitez chaque action à 40 étapes."):'')
   get('[data-add-step]').disabled=!pending
   checklist.value=serialize(items)
   get('[data-step-progress]').innerHTML=progress({checklist:checklist.value})
@@ -205,51 +206,51 @@ const palette=[
  ['Sable','#f3d09a'],['Citron','#f5e866'],['Pistache','#b8e3ae'],['Ardoise','#526379']
 ]
 function usage({count,trashed}){
- if(!count)return 'Aucune action'
- const total=`${esc(count)} action${count>1?'s':''}`
+ if(!count)return l10n("Aucune action")
+ const total=`${esc(count)} ${l10n("action")}${count>1?'s':''}`
  if(!trashed)return total
- return trashed===count?total+' dans la corbeille':`${total} dont ${esc(trashed)} dans la corbeille`
+ return trashed===count?total+(" "+l10n("dans la corbeille")):`${total} ${l10n("dont")} ${esc(trashed)} ${l10n("dans la corbeille")}`
 }
 function labelList(entries){
  return `<div class="label-manager-tools">
-  <b>${entries.length} étiquette${entries.length>1?'s':''}</b>
-  <button type="button" class="button-confirm" data-label-create>${icon('add')}Nouvelle étiquette</button>
+  <b>${entries.length} ${trHtml("étiquette")}${entries.length>1?'s':''}</b>
+  <button type="button" class="button-confirm" data-label-create>${icon('add')}${trHtml("Nouvelle étiquette")}</button>
  </div>
  ${entries.length?`<ul class="label-manager-list">${entries.map(entry=>`<li>
    <div>${chip(entry.name)}<small>${usage(entry)}</small></div>
-   <button type="button" data-label-edit="${esc(entry.name)}" aria-label="Modifier la couleur de ${esc(entry.name)}">
-    ${icon('pencil')}<span>Couleur</span>
+   <button type="button" data-label-edit="${esc(entry.name)}" aria-label="${trHtml("Modifier la couleur de")} ${esc(entry.name)}">
+    ${icon('pencil')}<span>${trHtml("Couleur")}</span>
    </button>
    <button type="button" class="button-danger" data-label-delete="${esc(entry.name)}"
-    aria-label="Supprimer l’étiquette ${esc(entry.name)}" title="Supprimer l’étiquette">${icon('trash')}</button>
+    aria-label="${trHtml("Supprimer l’étiquette")} ${esc(entry.name)}" title="${trHtml("Supprimer l’étiquette")}">${icon('trash')}</button>
   </li>`).join('')}</ul>`:
-  '<p class="label-manager-empty">Créez une étiquette pour regrouper vos actions par bâtiment, sujet ou équipe.</p>'}`
+  `<p class="label-manager-empty">${trHtml("Créez une étiquette pour regrouper vos actions par bâtiment, sujet ou équipe.")}</p>`}`
 }
 function labelEditor(entry){
  return `<div class="label-preview">
-  <div><b>${entry?'Modifier la couleur':'Nouvelle étiquette'}</b>
-   <small>${entry?usage(entry):'Disponible lors de la saisie des actions'}</small>
+  <div><b>${entry?l10n("Modifier la couleur"):l10n("Nouvelle étiquette")}</b>
+   <small>${entry?usage(entry):l10n("Disponible lors de la saisie des actions")}</small>
   </div>
   <span class="task-chip" data-label-preview></span>
  </div>
- ${entry?'':`<label>Nom de l’étiquette
-   <input required data-label-name autocomplete="off" placeholder="Ex. Bâtiment A" aria-describedby="label-hint">
-   <small id="label-hint">40 caractères maximum, sans virgule ni point-virgule.</small>
+ ${entry?'':`<label>${trHtml("Nom de l’étiquette")}
+   <input required data-label-name autocomplete="off" placeholder="${trHtml("Ex. Bâtiment A")}" aria-describedby="label-hint">
+   <small id="label-hint">${trHtml("40 caractères maximum, sans virgule ni point-virgule.")}</small>
   </label>`}
  <fieldset class="label-palette">
-  <legend>Couleur de l’étiquette</legend>
+  <legend>${trHtml("Couleur de l’étiquette")}</legend>
   <div class="label-colors">
    ${palette.map(([title,color])=>`<button type="button" data-label-swatch="${color}"
     title="${title}" aria-label="${title} (${color})">${icon('checked')}</button>`).join('')}
   </div>
   <div class="label-personal">
-   <button type="button" data-label-auto>${icon('checked')}Automatique</button>
+   <button type="button" data-label-auto>${icon('checked')}${trHtml("Automatique")}</button>
    <div>
-    <input type="color" data-label-picker aria-label="Choisir une couleur personnalisée">
-    <input type="text" data-label-custom aria-label="Code couleur hexadécimal" placeholder="#rrggbb" autocomplete="off" spellcheck="false">
+    <input type="color" data-label-picker aria-label="${trHtml("Choisir une couleur personnalisée")}">
+    <input type="text" data-label-custom aria-label="${trHtml("Code couleur hexadécimal")}" placeholder="#rrggbb" autocomplete="off" spellcheck="false">
    </div>
   </div>
-  <small>Le texte s’adapte à la couleur choisie pour rester lisible.</small>
+  <small>${trHtml("Le texte s’adapte à la couleur choisie pour rester lisible.")}</small>
  </fieldset>`
 }
 function bindLabelEditor(root,entry,entries){
@@ -259,16 +260,16 @@ function bindLabelEditor(root,entry,entries){
  const swatches=[...root.querySelectorAll('[data-label-swatch]')]
  function update(){
   const label=entry?.name||clean(name.value)
-  if(name)name.setCustomValidity(!label?'Saisissez un nom pour cette étiquette.':
-   [...label].length>40?'Limitez le nom à 40 caractères.':
-   /[,;]/.test(label)?'Choisissez un nom sans virgule ni point-virgule.':
-   entries.some(item=>key(item.name)===key(label))?'Cette étiquette existe déjà pour cet exercice.':'')
+  if(name)name.setCustomValidity(!label?l10n("Saisissez un nom pour cette étiquette."):
+   [...label].length>40?l10n("Limitez le nom à 40 caractères."):
+   /[,;]/.test(label)?l10n("Choisissez un nom sans virgule ni point-virgule."):
+   entries.some(item=>key(item.name)===key(label))?l10n("Cette étiquette existe déjà pour cet exercice."):'')
   const value=code.value.trim(),color=hex(value)
   code.setCustomValidity(value&&!color?'Utilisez six chiffres hexadécimaux, par exemple #2563eb.':'')
   auto.setAttribute('aria-pressed',String(!value))
   for(const swatch of swatches)swatch.setAttribute('aria-pressed',String(swatch.dataset.labelSwatch===color))
   if(color&&color!==picker.value)picker.value=color
-  preview.textContent=label||'Aperçu'
+  preview.textContent=label||l10n("Aperçu")
   paintChip(preview,preview.textContent,color)
  }
  function change(color){
@@ -294,21 +295,21 @@ function bindLabelEditor(root,entry,entries){
 }
 function labelDeletion(entry){
  return `<div class="label-preview">
-  <div><b>Supprimer cette étiquette ?</b><small>${usage(entry)}</small></div>
+  <div><b>${trHtml("Supprimer cette étiquette ?")}</b><small>${usage(entry)}</small></div>
   ${chip(entry.name)}
  </div>
  <p>${entry.count?
-  `L’étiquette sera retirée de ${entry.count===1?'cette action':'ces '+esc(entry.count)+' actions'}. Les actions et leurs autres étiquettes seront conservées.`:
-  'Cette étiquette n’est associée à aucune action.'} Elle disparaîtra des suggestions de cet exercice.</p>`
+  `${l10n("L’étiquette sera retirée de")} ${entry.count===1?l10n("cette action"):'ces '+esc(entry.count)+' actions'}${l10n(". Les actions et leurs autres étiquettes seront conservées.")}`:
+  l10n("Cette étiquette n’est associée à aucune action.")} ${trHtml("Elle disparaîtra des suggestions de cet exercice.")}</p>`
 }
 
 export function openTaskLabels(){
  if(!S.data.view?.exercise||!canEdit()||!enabled('action'))return
  const {id:destination,rev:exerciseRev}=S.data.view.exercise
  const entries=registry().map(entry=>({...entry})).sort((a,b)=>a.name.localeCompare(b.name,'fr',{numeric:true}))
- const title='Gérer les étiquettes'
+ const title=l10n("Gérer les étiquettes")
  const section=html=>`<section class="label-manager" data-task-labels>
-  <div class="label-scope">${icon('year')}Exercice ${esc(destination)}</div>${html}</section>`
+  <div class="label-scope">${icon('year')}${trHtml("Exercice")} ${esc(destination)}</div>${html}</section>`
  function list(focus){
   modal(title,section(labelList(entries)))
   const root=$('#dialog [data-task-labels]')
@@ -329,17 +330,17 @@ export function openTaskLabels(){
   let read
   modal(title,section(deleting?labelDeletion(entry):labelEditor(entry)),async()=>{
    if(S.id!==destination||S.data.view?.exercise.rev!==exerciseRev||!canEdit()||!enabled('action')){
-    throw Error('L’exercice a changé. Rouvrez les étiquettes.')
+    throw Error(l10n("L’exercice a changé. Rouvrez les étiquettes."))
    }
    const {name,color}=deleting?{name:entry.name,color:''}:read()
    root.inert=cancel.disabled=true
    try{
     await api('actionLabel',{mode,name,color,exerciseRev,destination,confirm:true,count:entry?.count??0})
-    const message={create:'Étiquette créée.',color:'Couleur enregistrée.',delete:'Étiquette supprimée.'}[mode]
+    const message={create:l10n("Étiquette créée."),color:l10n("Couleur enregistrée."),delete:l10n("Étiquette supprimée.")}[mode]
     try{await S.load();notify(message)}
-    catch{notify(message+' Actualisez le tableau pour voir la modification.')}
+    catch{notify(message+(" "+l10n("Actualisez le tableau pour voir la modification.")))}
    }finally{root.inert=cancel.disabled=false}
-  },deleting?'Supprimer l’étiquette':entry?'Enregistrer la couleur':'Créer l’étiquette')
+  },deleting?l10n("Supprimer l’étiquette"):entry?l10n("Enregistrer la couleur"):l10n("Créer l’étiquette"))
   const root=$('#dialog [data-task-labels]'),submit=$('#dialog footer .primary'),cancel=$('#dialog footer [data-act="close"]')
   cancel.removeAttribute('data-act')
   cancel.dataset.labelCancel=''

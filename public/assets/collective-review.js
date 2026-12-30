@@ -1,3 +1,4 @@
+import {t as l10n, trHtml, locale} from './i18n.js'
 import {state as S,esc,icon,modal} from './ui.js'
 import {normalize} from './finance-ui.js'
 import {individualCall,postalReceipt} from './document-analysis.js'
@@ -10,7 +11,7 @@ import {reviewJournal} from './review-draft.js'
 
 // Les alertes ne conservent ni texte extrait ni identité. Un numéro de page
 // est toujours celui du fichier en cours de lecture.
-const uncertain={code:'address',message:'Une formule d’adresse a été repérée. Vérifiez le destinataire.'}
+const uncertain={code:'address',message:l10n("Une formule d’adresse a été repérée. Vérifiez le destinataire.")}
 
 // Dans un PV, « M. ou Mme » peut être répété pour chaque lot. Ne dissocier
 // ces civilités du code postal de l'en-tête que sur les lignes de présence
@@ -63,9 +64,9 @@ function postalContext(body,attendance){
 
 function pageAlert(text){
  const body=normalize(text).replace(/[\u00a0\u202f\t]/g,' ')
- if(postalReceipt(text))return {code:'postal',fixed:true,message:'Preuve de dépôt individuelle.'}
+ if(postalReceipt(text))return {code:'postal',fixed:true,message:l10n("Preuve de dépôt individuelle.")}
  if(individualCall(text)||/decompte individuel|releve de compte (individuel|coproprietaire)|solde de votre compte|votre quote[- ]part|votre numero de coproprietaire|compte personnel|appel (?:individuel|personnel)/.test(body))
-  return {code:'personal',fixed:true,message:'Appel de fonds ou compte individuel.'}
+  return {code:'personal',fixed:true,message:l10n("Appel de fonds ou compte individuel.")}
  // Un PV peut mêler une résolution et des noms en fin de page, ou poursuivre
  // une liste sans titre. Une suite de mots et de nombres reste un indice.
  const lines=text.trim().split(/\r?\n/)
@@ -74,17 +75,17 @@ function pageAlert(text){
  const role=postalContext(body,attendance)
  const normalized=body.split(/\r?\n/).map(line=>line.trim().replace(/ +/g,' '))
  if(role==='recipient'||recipientLines(normalized).size)
-  return {code:'recipient',requiresMask:true,message:'Adresse personnelle possible. Masquez le nom et l’adresse complète en laissant les montants visibles.'}
- if(attendance.size)return {code:'attendance',requiresMask:true,message:'Liste de présence du PV. Masquez les noms des participants et des absents avant de garder cette page.'}
- if(normalized.some(namedLot))return {code:'identity',requiresMask:true,message:'Nom et numéro de lot possibles. Masquez ces informations en conservant la décision et les montants.'}
+  return {code:'recipient',requiresMask:true,message:l10n("Adresse personnelle possible. Masquez le nom et l’adresse complète en laissant les montants visibles.")}
+ if(attendance.size)return {code:'attendance',requiresMask:true,message:l10n("Liste de présence du PV. Masquez les noms des participants et des absents avant de garder cette page.")}
+ if(normalized.some(namedLot))return {code:'identity',requiresMask:true,message:l10n("Nom et numéro de lot possibles. Masquez ces informations en conservant la décision et les montants.")}
  if(voters.size){
   const end=lines.slice(0,voters.values().next().value).join('\n').length>text.length*.65
-  return {code:'votes',message:'Noms de votants et tantièmes possibles'+(end?' en bas de page':'')+'. Vérifiez la liste après les résolutions.'}
+  return {code:'votes',message:l10n("Noms de votants et tantièmes possibles")+(end?(" "+l10n("en bas de page")):'')+l10n(". Vérifiez la liste après les résolutions.")}
  }
  if(/(?:^|\n)\s*(?:m\.?|monsieur)\s+(?:ou|et)\s+(?:mme\.?|madame)\s+\p{L}/u.test(body))return uncertain
  if(/formulaire de vote par correspondance/.test(body)&&/je soussigne|nom et prenom|reference coproprietaire/.test(body))
-  return {code:'form',message:'Formulaire de vote. Vérifiez les noms, références et signatures.'}
- if(role==='representative')return {code:'representative',message:'Représentant possible d’une société ou de la copropriété. Vérifiez le nom, les coordonnées et les signatures.'}
+  return {code:'form',message:l10n("Formulaire de vote. Vérifiez les noms, références et signatures.")}
+ if(role==='representative')return {code:'representative',message:l10n("Représentant possible d’une société ou de la copropriété. Vérifiez le nom, les coordonnées et les signatures.")}
 }
 
 export function pageAlerts(pdf,addressed=false){
@@ -96,14 +97,14 @@ export function pageAlerts(pdf,addressed=false){
   if(ink?.length&&!warning?.fixed){
    // Un paraphe est indépendant du classement du texte. Il n'est jamais
    // écarté par une correction mémorisée sur le nom d'un représentant.
-   const detail=warning?.message||(zones?.length?'Nom ou coordonnées possibles.':'')
-   const message=ink.length===1?'Signature manuscrite possible.':'Plusieurs signatures manuscrites possibles.'
+   const detail=warning?.message||(zones?.length?l10n("Nom ou coordonnées possibles."):'')
+   const message=ink.length===1?l10n("Signature manuscrite possible."):l10n("Plusieurs signatures manuscrites possibles.")
    alerts.set(index+1,{code:'signature',ink:ink.length,other:warning?.code,requiresMask:!!warning?.requiresMask,
     zones:[...ink,...(zones||[])],message:detail?message+' '+detail:message})
   }else if(warning?.fixed||!zones?.length){
    if(warning)alerts.set(index+1,warning)
   }else{
-   const hint=warning||{code:'identity',advisory:true,message:'Nom ou coordonnées possibles. Vérifiez les zones indiquées.'}
+   const hint=warning||{code:'identity',advisory:true,message:l10n("Nom ou coordonnées possibles. Vérifiez les zones indiquées.")}
    alerts.set(index+1,{...hint,zones})
   }
   const alert=alerts.get(index+1),targets=pdf.privateTargets?.get(index+1)
@@ -172,7 +173,7 @@ export function readingProgress(bar,rate,status,label,fraction,n,count){
  const percent=Math.floor(value*100/bar.max)+' %'
  if(value!==bar.value)bar.value=value
  if(rate&&rate.textContent!==percent)rate.textContent=percent
- const text=count?`${label} · Page ${n} sur ${count}`:label
+ const text=count?`${label} · Page ${n} ${l10n("sur")} ${count}`:label
  if(status.textContent!==text)status.textContent=text
  bar.setAttribute('aria-valuetext',percent+' · '+text)
 }
@@ -183,7 +184,7 @@ export async function reviewCopy(options){
  const lifetime=new AbortController(),{signal}=lifetime
  let pdf,viewer,active=1,busy=false,ready=0,restoreFrames,tracking=false
  let tooLarge=false,refusedSelection='',prepared=false
- const sizeLabel=bytes=>(bytes/1048576).toLocaleString('fr-FR',{maximumFractionDigits:2})+' Mio'
+ const sizeLabel=bytes=>(bytes/1048576).toLocaleString(locale,{maximumFractionDigits:2})+(" "+l10n("Mio"))
  const locked=new Set(required)
  const flagged=draft.flagged??=new Map(alerts)
  // Pour un destinataire ou un lot, demander une décision avant la création
@@ -196,65 +197,65 @@ export async function reviewCopy(options){
  const models=redactionModels(S.data?.documentModels)
  const matches=new Map(),keys=new Map()
  const dlg=document.querySelector('#dialog')
- modal('Créer une copie collective',`<div class="intake-review copy-editor">
+ modal(l10n("Créer une copie collective"),`<div class="intake-review copy-editor">
   <div class="copy-pages">
-   <div class="copy-title"><b>Pages du PDF</b><span>${esc(year)}</span></div>
+   <div class="copy-title"><b>${trHtml("Pages du PDF")}</b><span>${esc(year)}</span></div>
    <div class="copy-tally">
-    <div><span data-copy-tally></span><button type="button" data-copy-find hidden>Alerte suivante ${icon('next')}</button></div>
-    <progress aria-label="Pages vérifiées ou retirées" value="0" max="1"></progress></div>
+    <div><span data-copy-tally></span><button type="button" data-copy-find hidden>${trHtml("Alerte suivante")} ${icon('next')}</button></div>
+    <progress aria-label="${trHtml("Pages vérifiées ou retirées")}" value="0" max="1"></progress></div>
    <div class="copy-storage">
-    <span role="status" data-copy-save>Recherche de votre relecture…</span>
-    <button type="button" class="link" data-copy-retry hidden>Réessayer</button>
-    <button type="button" class="link" data-copy-reset hidden>Recommencer</button>
-    <small>Reprenez sous 30 jours dans Documents → Importations en cours${existing?'.':' avec le PDF d’origine.'}</small>
+    <span role="status" data-copy-save>${trHtml("Recherche de votre relecture…")}</span>
+    <button type="button" class="link" data-copy-retry hidden>${trHtml("Réessayer")}</button>
+    <button type="button" class="link" data-copy-reset hidden>${trHtml("Recommencer")}</button>
+    <small>${trHtml("Reprenez sous 30 jours dans Documents → Importations en cours")}${existing?'.':(" "+l10n("avec le PDF d’origine."))}</small>
    </div>
-   <p data-copy-note>Ouverture du PDF sur cet appareil…</p>
-   <div class="copy-grid" aria-label="Pages d’origine"></div>
+   <p data-copy-note>${trHtml("Ouverture du PDF sur cet appareil…")}</p>
+   <div class="copy-grid" aria-label="${trHtml("Pages d’origine")}"></div>
   </div>
   <div class="copy-focus">
    ${pdfViewer(true)}
    <div data-copy-state role="status"></div>
    <div class="copy-recall" hidden>
-    <span><b>Page reconnue par le Conseil</b><small></small></span>
-    <button type="button" data-copy-reconsider>Revoir l’alerte</button>
+    <span><b>${trHtml("Page reconnue par le Conseil")}</b><small></small></span>
+    <button type="button" data-copy-reconsider>${trHtml("Revoir l’alerte")}</button>
    </div>
    <div class="copy-exception" hidden>
     <label><input type="checkbox" data-copy-exception><span></span></label>
     <label class="copy-learn" hidden><input type="checkbox" data-copy-learn>
-     <span><b>Retenir ce faux positif pour la résidence</b>
-      <small>Si cette page revient à l’identique, elle sera présentée sans cadres. Le Conseil devra toujours la relire.</small></span>
+     <span><b>${trHtml("Retenir ce faux positif pour la résidence")}</b>
+      <small>${trHtml("Si cette page revient à l’identique, elle sera présentée sans cadres. Le Conseil devra toujours la relire.")}</small></span>
     </label>
-    <div><button type="button" data-copy-cancel>Annuler</button><button type="button" data-copy-accept class="button-confirm" disabled>Confirmer et garder</button></div>
+    <div><button type="button" data-copy-cancel>${trHtml("Annuler")}</button><button type="button" data-copy-accept class="button-confirm" disabled>${trHtml("Confirmer et garder")}</button></div>
    </div>
    <label class="copy-page-check" hidden>
     <input type="checkbox" data-copy-mask-check>
-    <span><b></b>J’ai vérifié que les informations personnelles sont masquées et que les éléments utiles restent lisibles.</span>
+    <span><b></b>${trHtml("J’ai vérifié que les informations personnelles sont masquées et que les éléments utiles restent lisibles.")}</span>
    </label>
    <div class="copy-controls">
-    <button type="button" data-copy-remove class="button-danger" disabled>${icon('trash')} Retirer cette page</button>
-    <button type="button" data-copy-stay hidden disabled>Valider sans avancer</button>
-    <button type="button" data-copy-keep class="button-confirm" disabled>${icon('checked')} Vérifier et garder</button>
+    <button type="button" data-copy-remove class="button-danger" disabled>${icon('trash')} ${trHtml("Retirer cette page")}</button>
+    <button type="button" data-copy-stay hidden disabled>${trHtml("Valider sans avancer")}</button>
+    <button type="button" data-copy-keep class="button-confirm" disabled>${icon('checked')} ${trHtml("Vérifier et garder")}</button>
    </div>
   </div>
  </div>
  <div class="copy-bottom">
   <span data-copy-status role="status"></span>
   <label class="copy-check" hidden><input type="checkbox" data-copy-confirm>
-   <span>J’ai vérifié toutes les pages conservées. Elles peuvent être partagées sans information individuelle.</span>
+   <span>${trHtml("J’ai vérifié toutes les pages conservées. Elles peuvent être partagées sans information individuelle.")}</span>
   </label>
   <button type="button" class="button-confirm" data-copy-resume hidden><span></span> ${icon('next')}</button>
   <strong data-copy-rate hidden></strong>
-  <progress hidden aria-label="Création et analyse de la copie" max="1" value="0"></progress>
+  <progress hidden aria-label="${trHtml("Création et analyse de la copie")}" max="1" value="0"></progress>
  </div>`,async()=>{
   if(busy||!valid())return false
   busy=true
-  submit.textContent='Préparation en cours…'
+  submit.textContent=l10n("Préparation en cours…")
   root.inert=true
   finalCheck.hidden=confirm.disabled=true
   bottom.classList.remove('copy-complete')
-  back.textContent='Annuler l’analyse'
+  back.textContent=l10n("Annuler l’analyse")
   back.setAttribute('data-copy-stop','')
-  back.title='Arrêter cette analyse et retrouver votre sélection de pages'
+  back.title=l10n("Arrêter cette analyse et retrouver votre sélection de pages")
   if(skip)skip.disabled=true
   const bar=get('.copy-bottom progress'),rate=get('[data-copy-rate]')
   get('p.warn').textContent=''
@@ -274,26 +275,26 @@ export async function reviewCopy(options){
   }
   try{
    const pages=kept()
-   report(prepared?'Mise à jour de la copie':'Création de la copie',0)
+   report(prepared?l10n("Mise à jour de la copie"):l10n("Création de la copie"),0)
    let start=.28
    const copy=await pdf.build(pages,(n,total,compact,detail={})=>{
     if(detail.level){
      start=.52
-     report('Optimisation · '+sizeLabel(detail.bytes)+' d’images · objectif 20 Mio · page d’origine '+detail.page,
+     report((l10n("Optimisation ·")+" ")+sizeLabel(detail.bytes)+(" "+l10n("d’images · objectif 20 Mio · page d’origine")+" ")+detail.page,
       .40+.12*(detail.level-1+n/total)/detail.levels)
      return
     }
     if(compact)start=.40
-    const step=detail.reused===total?'Copie déjà prête':prepared&&detail.reused?
-     'Mise à jour · '+detail.reused+' image'+(detail.reused>1?'s conservées':' conservée'):
-     compact?'Optimisation des images pour tenir dans 20 Mio':'Création de la copie'
+    const step=detail.reused===total?l10n("Copie déjà prête"):prepared&&detail.reused?
+     (l10n("Mise à jour ·")+" ")+detail.reused+' image'+(detail.reused>1?l10n("s conservées"):(" "+l10n("conservée"))):
+     compact?l10n("Optimisation des images pour tenir dans 20 Mio"):l10n("Création de la copie")
     report(step,compact ? .25+.15*n/total : .25*n/total,n,n?total:0)
    },masks)
    signal.throwIfAborted()
    prepared=true
-   submit.textContent='Vérification en cours…'
+   submit.textContent=l10n("Vérification en cours…")
    const size=sizeLabel(copy.size)
-   report('Copie prête · '+size,start)
+   report((l10n("Copie prête ·")+" ")+size,start)
    const rules=copyRules(pages,decisions,exceptions,masks)
    const pending=await onReady(copy,{count:pdf.count,kept:pages,reviewed:true},signal,
     (msg,f,n,count)=>report(size+' · '+msg,start+(1-start)*f,n,count),exceptions,rules)
@@ -313,9 +314,9 @@ export async function reviewCopy(options){
     if(privateDetails(warning))rejected.delete(n)
     else if(!locked.has(n))rejected.add(n)
    }
-   await compare(pending,(n,f)=>report('Comparaison avec les corrections du Conseil',.99+.01*f,n,pdf.count))
+   await compare(pending,(n,f)=>report(l10n("Comparaison avec les corrections du Conseil"),.99+.01*f,n,pdf.count))
    signal.throwIfAborted()
-   draft.notice='Nouvelle analyse · '+size+' · '+pending.size+' page'+(pending.size>1?'s':'')+' à revoir. Les autres vérifications sont conservées.'
+   draft.notice=(l10n("Nouvelle analyse ·")+" ")+size+' · '+pending.size+' page'+(pending.size>1?'s':'')+(" "+l10n("à revoir. Les autres vérifications sont conservées."))
    report(draft.notice,1)
    resume()
    confirm.checked=false
@@ -331,14 +332,14 @@ export async function reviewCopy(options){
      confirm.checked=false
     }
     resume()
-    get('p.warn').textContent=error.message||'La création de la copie a été interrompue.'
+    get('p.warn').textContent=error.message||l10n("La création de la copie a été interrompue.")
     if(!tooLarge)get('[data-copy-status]').textContent=prepared?
-     'Analyse interrompue. La copie reste disponible dans cette fenêtre.':'Création interrompue. Vos choix restent disponibles.'
+     l10n("Analyse interrompue. La copie reste disponible dans cette fenêtre."):l10n("Création interrompue. Vos choix restent disponibles.")
     requestAnimationFrame(()=>{if(!signal.aborted)submit.disabled=!valid()||busy})
    }
   }
   return false
- },'Créer et analyser la copie')
+ },l10n("Créer et analyser la copie"))
  const form=dlg.querySelector('form'),get=s=>form.querySelector(s)
  const root=get('.copy-editor'),grid=get('.copy-grid')
  const bottom=get('.copy-bottom'),finalCheck=get('.copy-check')
@@ -347,12 +348,12 @@ export async function reviewCopy(options){
  const reset=get('[data-copy-reset]'),retry=get('[data-copy-retry]')
  function storage(status){
   if(signal.aborted)return
-  const labels={ready:'Sauvegarde automatique',saving:'Sauvegarde en cours…',saved:'Relecture enregistrée',
-   restored:'Relecture reprise',changed:'Alertes modifiées. Relisez les pages concernées.',
-   invalid:'Relecture illisible. Recommencez pour la remplacer.',
-   unavailable:'Sauvegarde indisponible. Gardez cet onglet ouvert.',
-   error:'Relecture non enregistrée. Gardez cet onglet ouvert.',
-   conflict:'Une autre fenêtre a modifié la relecture. Vos changements ne sont pas enregistrés.'}
+  const labels={ready:l10n("Sauvegarde automatique"),saving:l10n("Sauvegarde en cours…"),saved:l10n("Relecture enregistrée"),
+   restored:l10n("Relecture reprise"),changed:l10n("Alertes modifiées. Relisez les pages concernées."),
+   invalid:l10n("Relecture illisible. Recommencez pour la remplacer."),
+   unavailable:l10n("Sauvegarde indisponible. Gardez cet onglet ouvert."),
+   error:l10n("Relecture non enregistrée. Gardez cet onglet ouvert."),
+   conflict:l10n("Une autre fenêtre a modifié la relecture. Vos changements ne sont pas enregistrés.")}
   const label=get('[data-copy-save]')
   label.dataset.copySave=status
   label.textContent=labels[status]
@@ -373,7 +374,7 @@ export async function reviewCopy(options){
  }
  retry.onclick=()=>draft.journal?.save(true)
  reset.onclick=async()=>{
-  if(busy||!draft.journal||!window.confirm('Effacer les masques et les vérifications sauvegardés pour ce PDF et reprendre depuis le début ?'))return
+  if(busy||!draft.journal||!window.confirm(l10n("Effacer les masques et les vérifications sauvegardés pour ce PDF et reprendre depuis le début ?")))return
   root.inert=true
   tracking=false
   const removed=await draft.journal.forget()
@@ -397,7 +398,7 @@ export async function reviewCopy(options){
  }
  dlg.addEventListener('close',dispose,{once:true})
  back.removeAttribute('data-act')
- const backTitle=existing?'Retour aux documents':'Retour au PDF'
+ const backTitle=existing?l10n("Retour aux documents"):l10n("Retour au PDF")
  back.textContent=backTitle
  back.onclick=()=>{
   dispose()
@@ -409,7 +410,7 @@ export async function reviewCopy(options){
  let skip
  if(onSkip){
   skip=document.createElement('button')
-  skip.type='button';skip.className='button-danger';skip.textContent='Écarter ce PDF'
+  skip.type='button';skip.className='button-danger';skip.textContent=l10n("Écarter ce PDF")
   skip.onclick=()=>{dispose();onSkip()}
   get('footer').prepend(skip)
  }
@@ -431,7 +432,7 @@ export async function reviewCopy(options){
  }
  // N'activer un rappel que pour une page encore à examiner, ou si le
  // Conseil reprend la même copie après avoir vérifié cette suggestion.
- async function compare(alerts,progress=n=>{get('[data-copy-note]').textContent='Comparaison avec les corrections du Conseil · p. '+n}){
+ async function compare(alerts,progress=n=>{get('[data-copy-note]').textContent=(l10n("Comparaison avec les corrections du Conseil · p.")+" ")+n}){
   await compareRedactions({alerts,models,pdf,signal,progress})
   for(const [n,warning] of alerts){
    if(ignored.has(n)||masks.has(n)||checked.has(n)&&!decisions.get(n)?.rev)continue
@@ -445,9 +446,9 @@ export async function reviewCopy(options){
  function note(){
   const pages=[...flagged.keys()].filter(n=>rejected.has(n)).sort((a,b)=>a-b)
   get('[data-copy-note]').textContent=(draft.notice?draft.notice+' ':'')+
-   (pages.length?'Retrait par précaution · p. '+pages.join(', ')+'. ':'')+
-   'La copie ne contient que les images des pages gardées. Les métadonnées et les signatures électroniques sont retirées.'+
-   (pdf.signed?' Conservez le PDF signé en lieu sûr.':'')
+   (pages.length?(l10n("Retrait par précaution · p.")+" ")+pages.join(', ')+'. ':'')+
+   l10n("La copie ne contient que les images des pages gardées. Les métadonnées et les signatures électroniques sont retirées.")+
+   (pdf.signed?(" "+l10n("Conservez le PDF signé en lieu sûr.")):'')
  }
  function resetException(){
   restoreFrames=null
@@ -466,7 +467,7 @@ export async function reviewCopy(options){
    if(signal.aborted){canvas.width=0;return}
    if(masks.has(n))maskPixels(canvas,masks.get(n))
    thumb.replaceChildren(canvas)
-  }catch{if(!signal.aborted)thumb.textContent='Aperçu indisponible'}
+  }catch{if(!signal.aborted)thumb.textContent=l10n("Aperçu indisponible")}
  }
  const tool=maskTool(root,{signal,masks,pending:candidates,remaining,onFrames:checkpoint,onRemove:()=>change(true),onFalsePositive:restore=>{
   if(busy||ready!==active||!flagged.has(active)||flagged.get(active).fixed||needsMask(active))return
@@ -510,12 +511,12 @@ export async function reviewCopy(options){
    entry.toggleAttribute('data-suggested',suggested)
    entry.toggleAttribute('data-masked',masks.has(n))
    entry.dataset.state=state
-   entry.querySelector('small').textContent=sensitive?'À masquer':state==='removed'?(privateDetails(flagged.get(n))?'Retirée':suggested?(flagged.get(n)?.ink?'Signature possible':'Masquage proposé'):flagged.has(n)?'Écartée · alerte':'Retirée'):
-    masks.has(n)?(state==='kept'?'Masquée · vérifiée':'Masquée · à vérifier'):
-    state==='kept'?(exceptions.has(n)?'Alerte vérifiée':'Vérifiée'):recognized?'Reconnue · à relire':locked.has(n)?'Page citée':'À vérifier'
+   entry.querySelector('small').textContent=sensitive?l10n("À masquer"):state==='removed'?(privateDetails(flagged.get(n))?'Retirée':suggested?(flagged.get(n)?.ink?l10n("Signature possible"):l10n("Masquage proposé")):flagged.has(n)?l10n("Écartée · alerte"):'Retirée'):
+    masks.has(n)?(state==='kept'?l10n("Masquée · vérifiée"):l10n("Masquée · à vérifier")):
+    state==='kept'?(exceptions.has(n)?l10n("Alerte vérifiée"):l10n("Vérifiée")):recognized?l10n("Reconnue · à relire"):locked.has(n)?l10n("Page citée"):'À vérifier'
   }
-  const removed=`${rejected.size} retirée${rejected.size>1?'s':''}`
-  get('[data-copy-tally]').textContent=`${checked.size} vérifiée${checked.size>1?'s':''} · ${removed}`
+  const removed=`${rejected.size} ${l10n("retirée")}${rejected.size>1?'s':''}`
+  get('[data-copy-tally]').textContent=`${checked.size} ${l10n("vérifiée")}${checked.size>1?'s':''} · ${removed}`
   get('[data-copy-find]').hidden=![...flagged.keys()].some(n=>n!==active&&pendingAlert(n))
   const progress=get('.copy-tally progress')
   progress.max=pdf.count
@@ -527,18 +528,18 @@ export async function reviewCopy(options){
   const maskedPage=reviewingMask(),hasNext=active<pdf.count
   maskCheck.parentElement.hidden=!maskedPage
   maskCheck.disabled=!maskedPage
-  if(maskedPage)maskCheck.nextElementSibling.querySelector('b').textContent='Page '+active+' après masquage'
+  if(maskedPage)maskCheck.nextElementSibling.querySelector('b').textContent=(l10n("Page")+" ")+active+(" "+l10n("après masquage"))
   stay.hidden=!maskedPage||!hasNext
   stay.disabled=stay.hidden||!maskCheck.checked
   keep.classList.toggle('button-confirm',!override)
   keep.classList.toggle('button-warm',override)
   get('[data-mask-start]').classList.toggle('button-confirm',(override||!!mandatory)&&!tool.adjusting)
   keep.disabled=tool.editing||!!warning?.fixed||!!mandatory||ready!==active||(verified&&!hasNext)||(maskedPage&&!maskCheck.checked)
-  keep.textContent=verified?(hasNext?'Page suivante':'Page vérifiée'):warning?.fixed?'Page protégée':
-   mandatory?'Masquage nécessaire':
-   maskedPage?(hasNext?'Valider et passer à la page suivante':'Valider cette page'):
-   masked&&removing&&!remaining.has(active)?'Réintégrer cette page':
-   review?'Signaler un faux positif':removing?'Réintégrer cette page':'Vérifier et garder'
+  keep.textContent=verified?(hasNext?l10n("Page suivante"):l10n("Page vérifiée")):warning?.fixed?l10n("Page protégée"):
+   mandatory?l10n("Masquage nécessaire"):
+   maskedPage?(hasNext?l10n("Valider et passer à la page suivante"):l10n("Valider cette page")):
+   masked&&removing&&!remaining.has(active)?l10n("Réintégrer cette page"):
+   review?l10n("Signaler un faux positif"):removing?l10n("Réintégrer cette page"):l10n("Vérifier et garder")
   if(hasNext&&(maskedPage||verified))keep.insertAdjacentHTML('beforeend',icon('next'))
   if(override)keep.insertAdjacentHTML('afterbegin',icon('flag'))
   get('.copy-controls').classList.toggle('mask-actions',maskedPage)
@@ -546,56 +547,56 @@ export async function reviewCopy(options){
   keep.hidden=!!canRemove
   get('.copy-controls').hidden=!box.hidden||tool.adjusting||!!mandatory&&!canRemove||!!warning?.fixed
   recall.hidden=!match||tool.editing||ready!==active
-  if(!recall.hidden)recall.querySelector('small').textContent='Faux positif · '+match.year+' · n° '+match.key.slice(0,6)
+  if(!recall.hidden)recall.querySelector('small').textContent=(l10n("Faux positif ·")+" ")+match.year+' · n° '+match.key.slice(0,6)
   const status=get('[data-copy-state]')
   status.hidden=maskedPage
   status.classList.toggle('private-details',!!personal)
   status.classList.toggle('warn',!!removing||!!review||tool.adjusting)
-  status.textContent=tool.adding?'Les masques noirs restent en place. Vérifiez les nouveaux cadres orange. '+warning.message:tool.adjusting?
-   ((masked&&!remaining.has(active)?'Ajustez les masques.':warning?.message||'Masquage proposé.')+' Déplacez les cadres orange ou ajustez leurs coins.'):
-   warning?.fixed&&locked.has(active)?warning.message+' Cette page justifie une fiche. Remplacement impossible. Gardez cette version en interne et demandez un extrait collectif au syndic.':
-   warning?.fixed?warning.message+' Cette page individuelle est exclue de la copie. Vous pouvez poursuivre la vérification des autres pages.':
-   personal&&masked&&!remaining.has(active)?'Une partie des coordonnées semble encore visible. Ajustez les masques ou ajoutez une zone pour couvrir le nom, la rue et la ville.':
-   personal?warning.message+(removing?' Page retirée. Masquez les informations pour la reprendre.':tool.editing?'':' Utilisez « Masquer une zone » pour tracer un cadre.'):
-   mandatory?warning.message+(locked.has(active)?' Cette page est citée dans un justificatif.':' La page reste écartée tant que les noms ne sont pas masqués.'):
-   masked&&remaining.has(active)&&review?'Nouvelle alerte après masquage. '+warning.message+' Masquez les informations encore visibles ou retirez la page.':
-   masked&&!removing?'Le texte et les images sous les masques seront supprimés de la copie. '+(verified?'Page vérifiée.':locked.has(active)?'Vérifiez que le justificatif reste lisible.':'Vérifiez la page entière avant de la garder.'):
-   match&&!verified?'Relisez la page entière avant de la garder. Vous pouvez toujours masquer une zone ou retirer la page.':
-   review?warning.message+' Masquez les informations personnelles ou signalez un faux positif.':
-   removing?'Cette page sera retirée de la copie.':verified?(exceptions.has(active)?'Alerte vérifiée. Cette page sera conservée.':'Cette page sera conservée.'):
-   locked.has(active)?'Cette page justifie une fiche. Vérifiez-la avant de la conserver.':
-   'Vérifiez les noms, adresses, signatures et données de lot.'
+  status.textContent=tool.adding?(l10n("Les masques noirs restent en place. Vérifiez les nouveaux cadres orange.")+" ")+warning.message:tool.adjusting?
+   ((masked&&!remaining.has(active)?l10n("Ajustez les masques."):warning?.message||l10n("Masquage proposé."))+(" "+l10n("Déplacez les cadres orange ou ajustez leurs coins."))):
+   warning?.fixed&&locked.has(active)?warning.message+(" "+l10n("Cette page justifie une fiche. Remplacement impossible. Gardez cette version en interne et demandez un extrait collectif au syndic.")):
+   warning?.fixed?warning.message+(" "+l10n("Cette page individuelle est exclue de la copie. Vous pouvez poursuivre la vérification des autres pages.")):
+   personal&&masked&&!remaining.has(active)?l10n("Une partie des coordonnées semble encore visible. Ajustez les masques ou ajoutez une zone pour couvrir le nom, la rue et la ville."):
+   personal?warning.message+(removing?(" "+l10n("Page retirée. Masquez les informations pour la reprendre.")):tool.editing?'':(" "+l10n("Utilisez « Masquer une zone » pour tracer un cadre."))):
+   mandatory?warning.message+(locked.has(active)?(" "+l10n("Cette page est citée dans un justificatif.")):(" "+l10n("La page reste écartée tant que les noms ne sont pas masqués."))):
+   masked&&remaining.has(active)&&review?(l10n("Nouvelle alerte après masquage.")+" ")+warning.message+(" "+l10n("Masquez les informations encore visibles ou retirez la page.")):
+   masked&&!removing?(l10n("Le texte et les images sous les masques seront supprimés de la copie.")+" ")+(verified?l10n("Page vérifiée."):locked.has(active)?l10n("Vérifiez que le justificatif reste lisible."):l10n("Vérifiez la page entière avant de la garder.")):
+   match&&!verified?l10n("Relisez la page entière avant de la garder. Vous pouvez toujours masquer une zone ou retirer la page."):
+   review?warning.message+(" "+l10n("Masquez les informations personnelles ou signalez un faux positif.")):
+   removing?l10n("Cette page sera retirée de la copie."):verified?(exceptions.has(active)?l10n("Alerte vérifiée. Cette page sera conservée."):l10n("Cette page sera conservée.")):
+   locked.has(active)?l10n("Cette page justifie une fiche. Vérifiez-la avant de la conserver."):
+   l10n("Vérifiez les noms, adresses, signatures et données de lot.")
   if(refusedSelection){
    // Retirer puis réintégrer une page redonne exactement la copie refusée.
    const refused=selection()===refusedSelection
    if(refused!==tooLarge){
     tooLarge=refused
-    get('p.warn').textContent=refused?'Cette sélection dépasse 20 Mio. Préparez plusieurs copies en gardant moins de pages.':''
+    get('p.warn').textContent=refused?l10n("Cette sélection dépasse 20 Mio. Préparez plusieurs copies en gardant moins de pages."):''
    }
   }
   const complete=!busy&&!tooLarge&&canConfirm()
   finalCheck.hidden=confirm.disabled=!complete
   bottom.classList.toggle('copy-complete',complete)
-  if(!busy)submit.textContent=tooLarge?'Sélection trop volumineuse':prepared?'Poursuivre la vérification':'Créer et analyser la copie'
+  if(!busy)submit.textContent=tooLarge?l10n("Sélection trop volumineuse"):prepared?l10n("Poursuivre la vérification"):l10n("Créer et analyser la copie")
   submit.disabled=!valid()||busy
   const next=left&&(verified||removing)&&!tool.editing&&box.hidden?nextReview():null
   resumeReview.hidden=!next||busy
-  if(next)resumeReview.querySelector('span').textContent='Reprendre à la page '+next
+  if(next)resumeReview.querySelector('span').textContent=(l10n("Reprendre à la page")+" ")+next
   const summary=get('[data-copy-status]')
-  summary.textContent=tool.adjusting&&mandatory&&!masked?'Appliquez les cadres proposés ou choisissez « Masquer moi-même » pour tracer vos zones.':
-   tool.adjusting&&override&&masked?'« Faux positif » permet de garder les masques déjà appliqués et de vérifier la nouvelle alerte.':
-   tool.adjusting&&override?'« Ignorer » ferme les cadres. « Faux positif » permet de garder cette page après vérification.':
-   tool.adjusting?'Appliquez les masques pour voir le résultat avant de garder la page.':
-   tool.editing?'Terminez le tracé du masque ou annulez-le pour poursuivre.':
-   !box.hidden?'Après relecture, cochez la case de cette page. « Confirmer et garder » '+(hasNext?'ouvrira la page '+(active+1)+' sans la valider.':'vous laissera sur la dernière page.'):
-   maskedPage?'Vérifiez la page '+active+' avant de la valider. Vous pouvez encore ajuster les masques.':
-   left?`Encore ${left} page${left>1?'s':''} à vérifier avant la confirmation finale.${rejected.size?' Les pages écartées ne seront pas envoyées.':''}`:
-   !checked.size?'Aucune page à conserver. Écartez le PDF ou réintégrez une page.':
-   checked.size>200?'Conservez au plus 200 pages pour l’analyse.':`${checked.size} page${checked.size>1?'s':''} à conserver · ${removed}.${existing?' La version précédente restera interne.':' L’original restera sur votre appareil.'}`
+  summary.textContent=tool.adjusting&&mandatory&&!masked?l10n("Appliquez les cadres proposés ou choisissez « Masquer moi-même » pour tracer vos zones."):
+   tool.adjusting&&override&&masked?l10n("« Faux positif » permet de garder les masques déjà appliqués et de vérifier la nouvelle alerte."):
+   tool.adjusting&&override?l10n("« Ignorer » ferme les cadres. « Faux positif » permet de garder cette page après vérification."):
+   tool.adjusting?l10n("Appliquez les masques pour voir le résultat avant de garder la page."):
+   tool.editing?l10n("Terminez le tracé du masque ou annulez-le pour poursuivre."):
+   !box.hidden?(l10n("Après relecture, cochez la case de cette page. « Confirmer et garder »")+" ")+(hasNext?(l10n("ouvrira la page")+" ")+(active+1)+(" "+l10n("sans la valider.")):l10n("vous laissera sur la dernière page.")):
+   maskedPage?(l10n("Vérifiez la page")+" ")+active+(" "+l10n("avant de la valider. Vous pouvez encore ajuster les masques.")):
+   left?`${l10n("Encore")} ${left} ${l10n("page")}${left>1?'s':''} ${l10n("à vérifier avant la confirmation finale.")}${rejected.size?(" "+l10n("Les pages écartées ne seront pas envoyées.")):''}`:
+   !checked.size?l10n("Aucune page à conserver. Écartez le PDF ou réintégrez une page."):
+   checked.size>200?l10n("Conservez au plus 200 pages pour l’analyse."):`${checked.size} ${l10n("page")}${checked.size>1?'s':''} ${l10n("à conserver ·")} ${removed}.${existing?(" "+l10n("La version précédente restera interne.")):(" "+l10n("L’original restera sur votre appareil."))}`
   if(complete){
-   summary.innerHTML=`<b>${icon('document')} Validation de la copie entière</b>${checked.size} page${checked.size>1?'s':''} à conserver sur ${pdf.count} · ${removed}`
+   summary.innerHTML=`<b>${icon('document')} ${trHtml("Validation de la copie entière")}</b>${checked.size} ${trHtml("page")}${checked.size>1?'s':''} ${trHtml("à conserver sur")} ${pdf.count} · ${removed}`
   }
-  if(tooLarge)summary.textContent='Choisissez les pages à retirer pour cette copie. L’original reste intact.'
+  if(tooLarge)summary.textContent=l10n("Choisissez les pages à retirer pour cette copie. L’original reste intact.")
   // Une modification de masque peut modifier plusieurs ensembles dans le même geste.
   if(tracking)queueMicrotask(checkpoint)
  }
@@ -620,8 +621,8 @@ export async function reviewCopy(options){
    if(box.hidden){
     confirm.checked=false
     ack.nextElementSibling.textContent=warning.code==='representative'?
-     'J’ai vérifié toute la page '+active+'. Les mentions concernent des représentants professionnels. J’ai vérifié les signatures et aucune information privée ne reste à masquer.':
-     'J’ai relu toute la page '+active+', y compris le bas. Il s’agit d’un faux positif. Aucun nom de résident, vote nominatif, signature ou renseignement individuel ne figure sur cette page.'
+     (l10n("J’ai vérifié toute la page")+" ")+active+l10n(". Les mentions concernent des représentants professionnels. J’ai vérifié les signatures et aucune information privée ne reste à masquer."):
+     (l10n("J’ai relu toute la page")+" ")+active+l10n(", y compris le bas. Il s’agit d’un faux positif. Aucun nom de résident, vote nominatif, signature ou renseignement individuel ne figure sur cette page.")
     learn.parentElement.hidden=!key||masks.has(active)||models.has(key)
     box.hidden=false
     refresh()
@@ -651,7 +652,7 @@ export async function reviewCopy(options){
  try{
   pdf=await openCollectivePdf(file,signal)
   signal.throwIfAborted()
-  if(!pdf.count||pdf.count>1000)throw Error('Choisissez un document de 1 à 1 000 pages.')
+  if(!pdf.count||pdf.count>1000)throw Error(l10n("Choisissez un document de 1 à 1 000 pages."))
   if(draft.journal)draft.journal.attach(storage)
   else if(hash){
    try{
@@ -663,12 +664,12 @@ export async function reviewCopy(options){
   }else storage('unavailable')
   signal.throwIfAborted()
   const conflict=required.filter(n=>n>pdf.count||flagged.get(n)?.fixed).sort((a,b)=>a-b)
-  if(conflict.length)throw Error('Remplacement bloqué. Ces pages sont citées et ne peuvent pas être conservées dans la copie · p. '+conflict.join(', ')+'. Gardez cette version en interne et demandez un extrait collectif au syndic. Les justificatifs restent en place.')
+  if(conflict.length)throw Error((l10n("Remplacement bloqué. Ces pages sont citées et ne peuvent pas être conservées dans la copie · p.")+" ")+conflict.join(', ')+l10n(". Gardez cette version en interne et demandez un extrait collectif au syndic. Les justificatifs restent en place."))
   await compare(flagged)
   signal.throwIfAborted()
   note()
   grid.innerHTML=Array.from({length:pdf.count},(_,i)=>`<button type="button" data-copy-page="${i+1}">
-   <span class="copy-thumb"></span><b>Page ${i+1}</b><small></small></button>`).join('')
+   <span class="copy-thumb"></span><b>${trHtml("Page")} ${i+1}</b><small></small></button>`).join('')
   viewer=mountPdfViewer(root,{
    count:pdf.count,settings:draft.zoom??={},render:async(n,pending)=>{
     const canvas=await pdf.render(n,reviewEdge)

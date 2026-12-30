@@ -1,3 +1,4 @@
+import {t as l10n} from './i18n.js'
 import {layout} from './syndic-tables.js'
 import {digestHex} from './document-crypto.js'
 import {hasGrid,landscape,readAnnex,sheetFrame} from './syndic-annex.js'
@@ -115,7 +116,7 @@ export async function readPdf(file,progress,signal,selection=null){
   try{
    await start()
    const table=await interruptible(readAnnex(detail,worker,signal,(i,k)=>
-    notify('Vérification des chiffres du budget · lecture '+i+' sur '+k),!!frame),signal)
+    notify((l10n("Vérification des chiffres du budget · lecture")+" ")+i+(' '+l10n('sur')+' ')+k),!!frame),signal)
    if(table)annex={...table,page:n}
   }finally{
    detail.canvas.width=detail.canvas.height=0
@@ -126,9 +127,9 @@ export async function readPdf(file,progress,signal,selection=null){
  try{
   const doc=await job.promise
   const count=doc.numPages
-  if(!count||count>1000)throw Error('Choisissez un document de 1 à 1 000 pages. Pour un dossier plus long, séparez les PDF.')
+  if(!count||count>1000)throw Error(l10n("Choisissez un document de 1 à 1 000 pages. Pour un dossier plus long, séparez les PDF."))
   if(selection){
-   if(!Array.isArray(selection)||!selection.length||selection.length>batchSize||selection.some(n=>!Number.isInteger(n)||n<1||n>count))throw Error('Sélection de pages invalide.')
+   if(!Array.isArray(selection)||!selection.length||selection.length>batchSize||selection.some(n=>!Number.isInteger(n)||n<1||n>count))throw Error(l10n("Sélection de pages invalide."))
    const first=await doc.getPage(1)
    cover=lines((await first.getTextContent()).items)
    bundle=collectionKind(cover)
@@ -141,7 +142,7 @@ export async function readPdf(file,progress,signal,selection=null){
   // coordonnées restent indexés sur le document entier, y compris à la jonction.
   for(let offset=0;offset<targets.length;offset+=batchSize){
    const end=Math.min(offset+batchSize,targets.length)
-   const prefix=batches>1?'Lot '+(offset/batchSize+1)+' sur '+batches+' · ':''
+   const prefix=batches>1?(l10n("Lot")+" ")+(offset/batchSize+1)+(' '+l10n('sur')+' ')+batches+' · ':''
    let characters=0
    for(let index=offset;index<end;index++){
     signal.throwIfAborted()
@@ -152,7 +153,7 @@ export async function readPdf(file,progress,signal,selection=null){
      if(Number.isFinite(f))fraction=Math.max(fraction,Math.min(f,1))
      progress(prefix+label,(index+fraction)/targets.length,n,count)
     }
-    notify('Récupération du texte du PDF')
+    notify(l10n("Récupération du texte du PDF"))
     const page=await doc.getPage(n)
     try{
      // Une couche de texte défectueuse peut encore avoir un rendu lisible.
@@ -173,7 +174,7 @@ export async function readPdf(file,progress,signal,selection=null){
      const extract=/extrait de la page source\s*\/\s*consultation interne/i.test(text)
      if(masked.has(n)||extract||reproduction||text.replace(/\s+/g,'').length<32){
       if(bundle==='invitation'&&!annex&&page.view[2]>page.view[3]){
-       notify('Recherche du tableau de l’annexe 2')
+       notify(l10n("Recherche du tableau de l’annexe 2"))
        try{await budgetTable(page,n,reproduction,notify)}
        catch{signal.throwIfAborted();incomplete.add(n)}
       }
@@ -191,17 +192,17 @@ export async function readPdf(file,progress,signal,selection=null){
        if(saved.hints)maskHints.set(n,structuredClone(saved.hints))
        if(saved.targets)privateTargets.set(n,structuredClone(saved.targets))
        if(saved.ink)signatures.set(n,structuredClone(saved.ink))
-       notify('Page inchangée · lecture conservée',1)
+       notify(l10n("Page inchangée · lecture conservée"),1)
       }else{
-       notify('Préparation du scan pour la lecture')
+       notify(l10n("Préparation du scan pour la lecture"))
        const canvas=document.createElement('canvas')
        try{
         await render(doc,n,canvas,2200)
         signal.throwIfAborted()
         inspectInk(canvas,n)
-        if(!worker)notify('Chargement du modèle de français')
+        if(!worker)notify(l10n("Chargement du modèle de français"))
         await start()
-        reportScan=f=>notify(masked.has(n)?'Vérification de la page masquée':'Reconnaissance du scan en français',f)
+        reportScan=f=>notify(masked.has(n)?l10n("Vérification de la page masquée"):l10n("Reconnaissance du scan en français"),f)
         reportScan(0)
         if(continuation)await interruptible(worker.setParameters({tessedit_pageseg_mode:'11'}),signal)
         const result=await interruptible(worker.recognize(canvas,{},{text:true,tsv:true}),signal)
@@ -232,7 +233,7 @@ export async function readPdf(file,progress,signal,selection=null){
      }else{
       // Une page avec texte sélectionnable peut aussi contenir un paraphe
       // collé en image ou dessiné. Ne pas lancer l'OCR pour cette recherche.
-      notify('Recherche de signatures manuscrites')
+      notify(l10n("Recherche de signatures manuscrites"))
       const sheet=document.createElement('canvas')
       try{
        await render(doc,n,sheet,1600)
@@ -243,9 +244,9 @@ export async function readPdf(file,progress,signal,selection=null){
      }
      if(n===1&&(imageCopy||!bundle))bundle=collectionKind(text)
      characters+=text.length
-     if(characters>600000)throw Error('Plus de 600 000 caractères dans un lot. Séparez le document avant de relancer la lecture.')
+     if(characters>600000)throw Error(l10n("Plus de 600 000 caractères dans un lot. Séparez le document avant de relancer la lecture."))
      pages[n-1]=text
-     if(index===end-1)notify(end===targets.length?'Lecture terminée':'Lot terminé',1)
+     if(index===end-1)notify(end===targets.length?l10n("Lecture terminée"):l10n("Lot terminé"),1)
     }finally{page.cleanup()}
    }
    await release()

@@ -1,11 +1,14 @@
+const {t}=globalThis.CoproI18n
 const $=selector=>document.querySelector(selector)
 const form=$('#install-form')
 const fields=$('#install-fields')
 const input=name=>form.elements.namedItem(name)
+const locale=input('locale')
+const stepTitle=index=>t('Étape {step} sur {total}').replace('{step}',String(index+1)).replace('{total}',String(panels.length))
 const panels=[...form.querySelectorAll('[data-panel]')]
 const steps=[...document.querySelectorAll('[data-go]')]
 const next=$('#next'),prev=$('#prev'),error=$('#install-error')
-const labels=['Continuer','Continuer','Vérifier les réglages','Installer '+document.documentElement.dataset.appName]
+const labels=()=>[t('Continuer'),t('Continuer'),t('Vérifier les réglages'),t('Installer {app}').replace('{app}',()=>document.documentElement.dataset.appName)]
 const secrets=[...form.querySelectorAll('.install-secret input + button')]
 const codeHelp=$('#install-code-help')
 const compare=$('#install-compare'),usage=$('#install-usage'),follow=$('#install-follow')
@@ -27,7 +30,7 @@ $('#install-compare-open').onclick=()=>{
  compare.scrollTop=0
 }
 function resetCopy(){
- for(const button of copyButtons)button.textContent='Copier'
+ for(const button of copyButtons)button.textContent=t('Copier')
 }
 codeHelp.addEventListener('close',resetCopy)
 for(const button of [...copyButtons,$('#oidc-copy')])button.onclick=async()=>{
@@ -35,10 +38,10 @@ for(const button of [...copyButtons,$('#oidc-copy')])button.onclick=async()=>{
  resetCopy()
  try{
   await navigator.clipboard.writeText(command.textContent)
-  button.textContent='Copié'
+  button.textContent=t('Copié')
  }catch{
   window.getSelection()?.selectAllChildren(command)
-  button.textContent=button.id==='oidc-copy'?'Adresse sélectionnée':'Commande sélectionnée'
+  button.textContent=button.id==='oidc-copy'?t('Adresse sélectionnée'):t('Commande sélectionnée')
  }
 }
 let page=0,visited=0,busy=false
@@ -46,7 +49,7 @@ let page=0,visited=0,busy=false
 function toggleSecret(button,show){
  const field=document.getElementById(button.getAttribute('aria-controls'))
  field.type=show?'text':'password'
- button.setAttribute('aria-label',(show?'Masquer':'Afficher')+' le champ '+field.labels[0].textContent)
+ button.setAttribute('aria-label',(show?t('Masquer le champ'):t('Afficher le champ'))+' '+field.labels[0].textContent)
 }
 for(const button of secrets)button.onclick=()=>{
  const field=document.getElementById(button.getAttribute('aria-controls'))
@@ -80,12 +83,12 @@ function recommend(){
  const advice=$('#install-advice')
  if(follow){
   follow.hidden=!choice||choice.checked
-  follow.textContent=wanted==='light'?'Choisir SQLite':'Choisir MariaDB'
+  follow.textContent=wanted==='light'?t('Choisir SQLite'):t('Choisir MariaDB')
  }
- advice.textContent=!supported?'MariaDB convient à cet usage. Faites activer le pilote PHP pdo_mysql pour pouvoir le choisir.':
-  usage.value==='concurrent'?'MariaDB est fortement conseillé si plusieurs membres modifient souvent les comptes en même temps.':
-  usage.value==='dedicated'?'MariaDB permet d’utiliser la base dédiée prévue pour le portail.':
-  'SQLite suffit si les membres consultent les comptes et les modifient à tour de rôle.'
+ advice.textContent=!supported?t('MariaDB convient à cet usage. Faites activer le pilote PHP pdo_mysql pour pouvoir le choisir.'):
+  usage.value==='concurrent'?t('MariaDB est fortement conseillé si plusieurs membres modifient souvent les comptes en même temps.'):
+  usage.value==='dedicated'?t('MariaDB permet d’utiliser la base dédiée prévue pour le portail.'):
+  t('SQLite suffit si les membres consultent les comptes et les modifient à tour de rôle.')
 }
 if(usage)usage.onchange=recommend
 if(follow)follow.onclick=()=>{
@@ -136,7 +139,7 @@ form.addEventListener('change',event=>{
  if(target.name==='auth_mode')resetOidc()
  downloadStatus.textContent=''
  for(const button of secrets)toggleSecret(button,false)
- $('#oidc-copy').textContent='Copier'
+ $('#oidc-copy').textContent=t('Copier')
  adapt()
  error.hidden=true
  renderControls()
@@ -156,18 +159,35 @@ function renderControls(){
  const provider=mode()
  next.hidden=page===2&&provider!=='local'&&!securePortal
  next.disabled=!!prerequisite||busy||!!oidcRun||(page>=2&&provider==='wordpress_oidc'&&(!securePortal||!oidcVerified))
- next.children[0].textContent=busy?(page===3?'Installation en cours…':'Vérification en cours…'):labels[page]
+ next.children[0].textContent=busy?(page===3?t('Installation en cours…'):t('Vérification en cours…')):labels()[page]
  next.children[1].hidden=busy
  const testing=!!oidcRun?.popup
  downloadButton.disabled=oidcButton.disabled=busy||!securePortal||!!oidcRun
- downloadButton.querySelector('span').textContent=oidcRun&&!testing?'Préparation du ZIP…':'Télécharger Copro Finance Connect (.zip)'
- oidcButton.querySelector('span').textContent=testing?'Test en cours…':oidcVerified?'Refaire le test':'Tester la connexion'
+ downloadButton.querySelector('span').textContent=oidcRun&&!testing?t('Préparation du ZIP…'):t('Télécharger Copro Finance Connect (.zip)')
+ oidcButton.querySelector('span').textContent=testing?t('Test en cours…'):oidcVerified?t('Refaire le test'):t('Tester la connexion')
  oidcStatus.classList.toggle('verified',!!oidcVerified)
- oidcStatus.textContent=!securePortal?'Test disponible sur un portail HTTPS.':
-  testing?'Validez la connexion dans la fenêtre WordPress. Vous avez cinq minutes.':
-  oidcVerified?'Compte administrateur vérifié'+(oidcVerified.name?' · '+oidcVerified.name:'.'):
-  'Une fenêtre WordPress va s’ouvrir. Confirmez votre compte, puis revenez ici pour vérifier les réglages.'
+ oidcStatus.textContent=!securePortal?t('Test disponible sur un portail HTTPS.'):
+  testing?t('Validez la connexion dans la fenêtre WordPress. Vous avez cinq minutes.'):
+  oidcVerified?t('Compte administrateur vérifié')+(oidcVerified.name?' · '+oidcVerified.name:'.'):
+  t('Une fenêtre WordPress va s’ouvrir. Confirmez votre compte, puis revenez ici pour vérifier les réglages.')
 }
+locale.addEventListener('change',()=>{
+ globalThis.CoproI18n.use(locale.value)
+ document.documentElement.lang=locale.value
+ document.title=t('Installation')+' · '+document.documentElement.dataset.appName
+ for(const el of document.querySelectorAll('[data-install-text]'))el.textContent=t(el.dataset.installText)
+ for(const attr of ['aria-label','title']){
+  const key='data-install-'+attr
+  for(const el of document.querySelectorAll('['+key+']'))el.setAttribute(attr,t(el.getAttribute(key)))
+ }
+ window.dispatchEvent(new Event('copro:locale'))
+ for(const field of form.querySelectorAll('input'))field.setCustomValidity('')
+ resetCopy()
+ $('#oidc-copy').textContent=t('Copier')
+ downloadStatus.textContent=''
+ recommend()
+ openPage(0,false)
+})
 function openPage(index,focus=true){
  if(oidcRun)resetOidc()
  page=index
@@ -175,7 +195,7 @@ function openPage(index,focus=true){
  for(const button of secrets)toggleSecret(button,false)
  input('confirm').checked=false
  for(const [i,panel] of panels.entries())panel.hidden=i!==index
- $('#install-step').textContent='Étape '+(index+1)+' sur '+panels.length
+ $('#install-step').textContent=stepTitle(index)
  error.hidden=true
  renderControls()
  if(focus){
@@ -195,17 +215,17 @@ function issuerField(){
   const url=new URL(field.value)
   valid=url.protocol==='https:'&&!url.username&&!url.password&&!url.port&&!url.search&&!url.hash&&!/\/(wp-admin(?:\/.*)?|wp-login\.php)\/?$/i.test(url.pathname)
  }catch{}
- field.setCustomValidity(!field.value||valid?'':'Indiquez l’adresse publique HTTPS de WordPress, sans /wp-admin, identifiants, port ni paramètres.')
+ field.setCustomValidity(!field.value||valid?'':t('Indiquez l’adresse publique HTTPS de WordPress, sans /wp-admin, identifiants, port ni paramètres.'))
  return field
 }
 function valid(index,testing=false){
  if(index===0){
   if(prerequisite||!panels[0].querySelector('[name=hosting]:checked:enabled'))return false
   const mismatch=mode()==='wordpress_oidc'&&securePortal&&input('portal').value.replace(/\/+$/,'')!==location.origin
-  input('portal').setCustomValidity(mismatch?'Saisissez l’adresse du portail actuellement ouvert.':'')
+  input('portal').setCustomValidity(mismatch?t('Saisissez l’adresse du portail actuellement ouvert.'):'')
  }
  if(index===1&&!panels[index].querySelector('[name=driver]:checked:enabled')){
-  report('Activez l’extension PHP pdo_mysql pour continuer avec MariaDB.')
+  report(t('Activez l’extension PHP pdo_mysql pour continuer avec MariaDB.'))
   return false
  }
  if(index===2&&mode()!=='local'&&!securePortal){
@@ -214,18 +234,18 @@ function valid(index,testing=false){
  }
  if(index===2&&mode()==='local'){
   const first=input('admin_first_name').value.trim(),last=input('admin_name').value.trim()
-  input('admin_first_name').setCustomValidity(first?'':'Indiquez le prénom.')
-  input('admin_name').setCustomValidity(!last?'Indiquez le nom.':Array.from(first+' '+last).length>100?'Limitez le prénom et le nom à 100 caractères au total.':'')
+  input('admin_first_name').setCustomValidity(first?'':t('Indiquez le prénom.'))
+  input('admin_name').setCustomValidity(!last?t('Indiquez le nom.'):Array.from(first+' '+last).length>100?t('Limitez le prénom et le nom à 100 caractères au total.'):'')
   const password=input('admin_password').value
   const length=Array.from(password).length
-  input('admin_password').setCustomValidity(length>=15&&length<=128&&password.trim()?'':'Choisissez entre 15 et 128 caractères.')
-  input('admin_confirm').setCustomValidity(input('admin_confirm').value===password?'':'Les deux mots de passe ne correspondent pas.')
+  input('admin_password').setCustomValidity(length>=15&&length<=128&&password.trim()?'':t('Choisissez entre 15 et 128 caractères.'))
+  input('admin_confirm').setCustomValidity(input('admin_confirm').value===password?'':t('Les deux mots de passe ne correspondent pas.'))
  }
  if(index===2&&mode()==='wordpress_oidc'){
   issuerField()
   if(!testing&&!oidcVerified){
    if(page!==2)openPage(2)
-   report('Testez la connexion avec le compte administrateur WordPress pour continuer.')
+   report(t('Testez la connexion avec le compte administrateur WordPress pour continuer.'))
    return false
   }
  }
@@ -263,7 +283,7 @@ async function post(action,payload,signal){
    resetOidc()
    openPage(0)
   }
-  report(typeof data.error==='string'?data.error:'Impossible de valider ces réglages. Vérifiez vos choix.')
+  report(typeof data.error==='string'?data.error:t('Impossible de valider ces réglages. Vérifiez vos choix.'))
   return null
  }
  return data
@@ -283,7 +303,7 @@ function readyForOidc(){
  return page===2&&!busy&&!oidcRun&&securePortal&&mode()==='wordpress_oidc'&&valid(0)
 }
 function pluginParams(){
- return {csrf:input('csrf').value,token:input('token').value,portal:location.origin,
+ return {locale:locale.value,csrf:input('csrf').value,token:input('token').value,portal:location.origin,
   auth_mode:'wordpress_oidc',oidc_issuer:input('oidc_issuer').value}
 }
 downloadButton.onclick=async()=>{
@@ -303,9 +323,9 @@ downloadButton.onclick=async()=>{
   link.download='copro-finance-connect.zip'
   link.click()
   setTimeout(()=>URL.revokeObjectURL(link.href),0)
-  downloadStatus.textContent='Téléchargement lancé. Passez à l’étape 2 dans WordPress.'
+  downloadStatus.textContent=t('Téléchargement lancé. Passez à l’étape 2 dans WordPress.')
  }catch{
-  if(oidcRun===run)report('Impossible de télécharger l’extension. Vérifiez la connexion puis réessayez.')
+  if(oidcRun===run)report(t('Impossible de télécharger l’extension. Vérifiez la connexion puis réessayez.'))
  }finally{
   if(oidcRun===run){oidcRun=null;renderControls()}
  }
@@ -318,7 +338,7 @@ oidcButton.onclick=async()=>{
  const popup=window.open('about:blank','_blank','popup,width=560,height=760')
  if(!popup){
   renderControls()
-  return report('Autorisez les fenêtres contextuelles du portail puis relancez le test.')
+  return report(t('Autorisez les fenêtres contextuelles du portail puis relancez le test.'))
  }
  popup.opener=null
  const run={popup,controller:new AbortController()}
@@ -331,12 +351,12 @@ oidcButton.onclick=async()=>{
   renderControls()
   if(message)report(message)
  }
- run.expiry=setTimeout(()=>finish('Le test a expiré. Relancez-le pour confirmer la connexion.'),300000)
+ run.expiry=setTimeout(()=>finish(t('Le test a expiré. Relancez-le pour confirmer la connexion.')),300000)
  // Ces requêtes ne reçoivent ni les réglages de la base ni les identifiants locaux.
  const request=action=>post(action,{
   ...pluginParams(),oidc_client_id:input('oidc_client_id').value,oidc_client_secret:input('oidc_client_secret').value
  },run.controller.signal)
- const failed=()=>finish('Impossible de vérifier la connexion à WordPress. Vérifiez les réglages puis relancez le test.')
+ const failed=()=>finish(t('Impossible de vérifier la connexion à WordPress. Vérifiez les réglages puis relancez le test.'))
  const poll=async()=>{
   if(oidcRun!==run)return
   try{
@@ -346,7 +366,7 @@ oidcButton.onclick=async()=>{
    if(!reply)return finish()
    if(reply.status==='verified')return finish('',{name:typeof reply.name==='string'?reply.name:''})
    if(reply.status!=='pending')return failed()
-   if(closed)return finish('La fenêtre a été fermée avant la confirmation. Relancez le test.')
+   if(closed)return finish(t('La fenêtre a été fermée avant la confirmation. Relancez le test.'))
    run.timer=setTimeout(poll,2000)
   }catch{failed()}
  }
@@ -372,16 +392,17 @@ function review(result){
   summary.append(title,detail)
  }
  const choice=name=>form.querySelector('input[name="'+name+'"]:checked').closest('label').querySelector('b').textContent
- row('Adresse du portail',result.portal)
- row('Mode d’installation',(form.hasAttribute('data-docker')&&!form.dataset.driver?'Docker · ':'')+choice('hosting'))
- row('Base de données',choice('driver'))
- if(input('driver').value==='mariadb'&&input('name'))row('Base dédiée',input('name').value+' · '+input('host').value)
+ row(t('Langue du portail'),locale.selectedOptions[0].textContent)
+ row(t('Adresse du portail'),result.portal)
+ row(t('Mode d’installation'),(form.hasAttribute('data-docker')&&!form.dataset.driver?'Docker · ':'')+choice('hosting'))
+ row(t('Base de données'),choice('driver'))
+ if(input('driver').value==='mariadb'&&input('name'))row(t('Base dédiée'),input('name').value+' · '+input('host').value)
  const provider=mode()
- row('Connexion',provider==='local'?choice('auth_mode'):'WordPress · Copro Finance Connect (OpenID Connect)')
- if(provider==='local')row('Administrateur',input('admin_first_name').value.trim()+' '+input('admin_name').value.trim()+' · '+input('admin_email').value)
+ row(t('Connexion'),provider==='local'?choice('auth_mode'):'WordPress · Copro Finance Connect (OpenID Connect)')
+ if(provider==='local')row(t('Administrateur'),input('admin_first_name').value.trim()+' '+input('admin_name').value.trim()+' · '+input('admin_email').value)
  else if(provider==='wordpress_oidc'){
-  row('Site WordPress',input('oidc_issuer').value)
-  if(oidcVerified?.name)row('Administrateur',oidcVerified.name)
+  row(t('Site WordPress'),input('oidc_issuer').value)
+  if(oidcVerified?.name)row(t('Administrateur'),oidcVerified.name)
  }
  checks.replaceChildren()
  for(const text of result.checks){
@@ -428,8 +449,8 @@ form.onsubmit=async event=>{
   }
  }catch{
   input('confirm').checked=false
-  report(apply?'Le serveur n’a pas confirmé la fin de l’installation. Rechargez la page pour vérifier son état.':
-   'Impossible de vérifier les réglages. Vérifiez la connexion au serveur, puis réessayez.')
+  report(apply?t('Le serveur n’a pas confirmé la fin de l’installation. Rechargez la page pour vérifier son état.'):
+   t('Impossible de vérifier les réglages. Vérifiez la connexion au serveur, puis réessayez.'))
  }finally{
   busy=false
   if(!form.hidden)renderControls()

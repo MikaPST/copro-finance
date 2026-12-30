@@ -148,7 +148,8 @@ final class Smtp {
             $mail->Timeout=8;
             $mail->getSMTPInstance()->Timelimit=12;
             $mail->addAddress($recipient);
-            self::message($mail,MailTemplate::test());
+            // L’adresse de test est libre et ne permet pas de déduire le compte d’un membre.
+            self::message($mail,MailTemplate::test(Language::site($s->root)));
             $sent=$mail->send();
         } catch (\Throwable) {$sent=false;}
         ensure($sent,'Envoi impossible. Vérifiez le serveur, le port, le chiffrement, les identifiants et les adresses SMTP.',502);

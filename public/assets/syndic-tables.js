@@ -1,3 +1,4 @@
+import {t as l10n} from './i18n.js'
 // Exports comptables ICS du syndic. Les coordonnées sont en points PDF, origine en bas à gauche.
 import {normalize,numberOf,workAccounts} from './finance-ui.js'
 import {amountInCents} from './expense-form.js'
@@ -90,7 +91,7 @@ function budget(pages,ex,names,compare){
  if([...seen].some(isWorkAccount))return {...invalid('Comparatif comprenant des travaux hors budget courant. Conservez cette pièce comme justificatif. Le vote vient du PV et les dépenses du relevé détaillé.'),
   workComparison:true,actual,workControl:control,sourcePage}
  return {type:'budget',version,comparative:compare,total:decimal(control),items,actual,sourcePage,
-  note:`${seen.size} comptes regroupés en ${items.length} postes · ${ex.id} · total de la colonne p. ${sourcePage}.${compare?' Seul le budget est repris. Les dépenses viennent du relevé détaillé.':''}`}
+  note:`${seen.size} ${l10n("comptes regroupés en")} ${items.length} postes · ${ex.id} ${l10n("· total de la colonne p.")} ${sourcePage}.${compare?' Seul le budget est repris. Les dépenses viennent du relevé détaillé.':''}`}
 }
 
 function party(label,nature){
@@ -149,7 +150,7 @@ function statement(pages,ex,names){
    const transfer=nature==='Ventilation interne'
    // Repère de ligne stable, distinct d’un numéro de facture fournisseur.
    const invoice=isWorkAccount(account)&&label.match(/\s+-\s+(?:facture\s+(?:n°\s*)?)?(\d{4,12})\s+(?=[a-zÀ-ÿ])/i)
-   const reference=invoice?.[1]||`Relevé ${date} · ${account} · p. ${page} L${dates.indexOf(c)+1}`
+   const reference=invoice?.[1]||`${l10n("Relevé")} ${date} · ${account} · p. ${page} L${dates.indexOf(c)+1}`
    // Plusieurs comptes peuvent reprendre la même facture. Conserver le repère
    // unique de l’écriture et, séparément, le code imprimé après le fournisseur.
    const printed=nature==='Charge'&&!invoice&&printedReference(label)
@@ -174,12 +175,12 @@ function statement(pages,ex,names){
  }
  if(!items.length)return invalid('Aucune écriture datée détectée. Vérifiez le format du relevé.')
  if(control==null)return invalid('Total des charges introuvable. Vérifiez que le relevé est complet.')
- if(sum(items)!==control)return invalid(`Les ${items.length} écritures totalisent ${decimal(sum(items))} € et le PDF indique ${decimal(control)} € p. ${sourcePage}. Vérifiez les lignes du relevé.`)
- if(items.length>statementLimit)return invalid(`${items.length} écritures concordantes. Limite de ${statementLimit} lignes par relevé dépassée. Aucune écriture ajoutée.`)
+ if(sum(items)!==control)return invalid(`${l10n("Les")} ${items.length} ${l10n("écritures totalisent")} ${decimal(sum(items))} ${l10n("€ et le PDF indique")} ${decimal(control)} € p. ${sourcePage}${l10n(". Vérifiez les lignes du relevé.")}`)
+ if(items.length>statementLimit)return invalid(`${items.length} ${l10n("écritures concordantes. Limite de")} ${statementLimit} ${l10n("lignes par relevé dépassée. Aucune écriture ajoutée.")}`)
  for(const pair of transfers.values())if(pair.length!==2||sum(pair)!==0||pair[0].accountCode===pair[1].accountCode)return invalid('Ventilation interne non équilibrée. Vérifiez les deux comptes.')
  const workItems=items.filter(d=>isWorkAccount(d.accountCode))
  return {type:'statement',items,total:decimal(control),sourcePage,workCount:workItems.length,workTotal:sum(workItems),currentTotal:control-sum(workItems),
-  note:`${items.length} écritures datées · ${transfers.size} transferts équilibrés · total vérifié p. ${sourcePage}. Les repères « Relevé » indiquent la page et la ligne. Les factures d’origine restent à rapprocher.`}
+  note:`${items.length} ${l10n("écritures datées ·")} ${transfers.size} ${l10n("transferts équilibrés · total vérifié p.")} ${sourcePage}${l10n(". Les repères « Relevé » indiquent la page et la ligne. Les factures d’origine restent à rapprocher.")}`}
 }
 export function readLedger(pages,exercise,names){
  if(!pages?.length||!pages[0])return null

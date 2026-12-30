@@ -1,14 +1,15 @@
+import {t as l10n, trHtml} from './i18n.js'
 import {$,state as S,api,esc,icon,modal,notify} from './ui.js'
 import {guideBand} from './section-art.js'
 
 const categories={
  council:['Conseil syndical','person'],owner:['Copropriétaire','home'],
- syndic:['Syndic','work'],professional:['Artisan / Professionnel','briefcase'],admin:['Administrateur','admin'],
- inactive:['Profil à confirmer','lock']
+ syndic:['Syndic','work'],professional:[l10n("Artisan / Professionnel"),'briefcase'],admin:['Administrateur','admin'],
+ inactive:[l10n("Profil à confirmer"),'lock']
 }
-const destinations={council:'Conseil syndical',owners:'Copropriétaires',syndic:'Syndic'}
-const businessReaders={syndic:'Tous les profils',professional:'Conseil, syndic et administrateurs'}
-const methods={mobile:['Portable','mobile'],phone:['Fixe','phone'],email:['E-mail','mail']}
+const destinations={council:'Conseil syndical',owners:l10n("Copropriétaires"),syndic:'Syndic'}
+const businessReaders={syndic:l10n("Tous les profils"),professional:l10n("Conseil, syndic et administrateurs")}
+const methods={mobile:[l10n("Portable"),'mobile'],phone:[l10n("Fixe"),'phone'],email:['E-mail','mail']}
 const nameOf=d=>[d.firstName,d.lastName].filter(Boolean).join(' ')
 const titleOf=d=>d.company||nameOf(d)
 const initials=d=>(d.company?d.company.split(/\s+/):[d.firstName,d.lastName]).slice(0,2).map(x=>x[0]||'').join('').toLocaleUpperCase('fr')
@@ -17,21 +18,21 @@ const tag=kind=>`<span class="ct-tag">${icon(categories[kind][1])}${categories[k
 const action=(key,title,symbol,cls='')=>`<button type="button" class="${cls}" data-ct="${key}">${icon(symbol)}${title}</button>`
 
 export function contactsPage(syndic=false){
- const buttons=syndic?'':action('mine','Ma fiche','person','guide-primary')+
-    (S.data.user.edit?action('create','Ajouter un contact','add'):'')
+ const buttons=syndic?'':action('mine',l10n("Ma fiche"),'person','guide-primary')+
+    (S.data.user.edit?action('create',l10n("Ajouter un contact"),'add'):'')
  return `<section data-contacts>
-  ${syndic?'<div class="heading"><h1>Contacts partagés</h1></div>':''}
-  ${guideBand('contacts',syndic?'Vos interlocuteurs dans la résidence':'Le carnet de la résidence',
-   syndic?'Consultez les coordonnées des cabinets, des artisans et des professionnels, ainsi que les fiches personnelles partagées avec le syndic.':
-    S.data.user.admin?'Vous pouvez consulter, corriger ou supprimer toutes les fiches. Chaque personne choisit avec qui partager ses coordonnées.':
-    'Votre fiche est accessible aux administrateurs. Vous choisissez si vous souhaitez aussi la partager avec d’autres groupes.',buttons)}
+  ${syndic?`<div class="heading"><h1>${trHtml("Contacts partagés")}</h1></div>`:''}
+  ${guideBand('contacts',syndic?l10n("Vos interlocuteurs dans la résidence"):l10n("Le carnet de la résidence"),
+   syndic?l10n("Consultez les coordonnées des cabinets, des artisans et des professionnels, ainsi que les fiches personnelles partagées avec le syndic."):
+    S.data.user.admin?l10n("Vous pouvez consulter, corriger ou supprimer toutes les fiches. Chaque personne choisit avec qui partager ses coordonnées."):
+    l10n("Votre fiche est accessible aux administrateurs. Vous choisissez si vous souhaitez aussi la partager avec d’autres groupes."),buttons)}
   <div class="ct-alert" role="status"></div>
   <div class="ct-toolbar" hidden>
-   <div class="ct-filters" role="group" aria-label="Filtrer par type de contact"></div>
-   <div class="ct-tools"><label class="ct-search">${icon('search')}<input type="search" autocomplete="off" placeholder="Nom, fonction, entreprise…" aria-label="Rechercher un contact"></label>
-    <button type="button" data-ct="refresh" title="Actualiser le carnet" aria-label="Actualiser le carnet">${icon('refresh')}</button></div>
+   <div class="ct-filters" role="group" aria-label="${trHtml("Filtrer par type de contact")}"></div>
+   <div class="ct-tools"><label class="ct-search">${icon('search')}<input type="search" autocomplete="off" placeholder="${trHtml("Nom, fonction, entreprise…")}" aria-label="${trHtml("Rechercher un contact")}"></label>
+    <button type="button" data-ct="refresh" title="${trHtml("Actualiser le carnet")}" aria-label="${trHtml("Actualiser le carnet")}">${icon('refresh')}</button></div>
   </div>
-  <div class="ct-list" aria-live="polite"><p>Ouverture du carnet…</p></div>
+  <div class="ct-list" aria-live="polite"><p>${trHtml("Ouverture du carnet…")}</p></div>
  </section>`
 }
 
@@ -49,13 +50,13 @@ function card(item,index){
  const subtitle=[d.company&&nameOf(d),d.position].filter(Boolean).join(' · ')
  const readers=mine||member?share.map(k=>destinations[k]).join(', '):businessReaders[kind]
  return `<article class="ct-card ct-${kind}">
-  <div class="ct-cap">${tag(kind)}${mine?'<b>Ma fiche</b>':''}</div>
+  <div class="ct-cap">${tag(kind)}${mine?`<b>${trHtml("Ma fiche")}</b>`:''}</div>
   <div class="ct-identity"><span class="ct-avatar" aria-hidden="true">${esc(initials(d))}</span>
    <div><h2>${esc(titleOf(d))}</h2>${subtitle?`<p>${esc(subtitle)}</p>`:''}</div>
   </div>
   <div class="ct-channels">${channels(d)}</div>
-  ${id||readers?`<div class="ct-bottom"><span>${icon(readers?'share':'lock')}${esc(readers||'Titulaire et administrateurs')}</span>
-   ${id?`<button type="button" data-edit-contact="${index}" aria-label="Modifier la fiche de ${esc(titleOf(d))}">${icon('pencil')}Modifier</button>`:''}</div>`:''}
+  ${id||readers?`<div class="ct-bottom"><span>${icon(readers?'share':'lock')}${esc(readers||l10n("Titulaire et administrateurs"))}</span>
+   ${id?`<button type="button" data-edit-contact="${index}" aria-label="${trHtml("Modifier la fiche de")} ${esc(titleOf(d))}">${icon('pencil')}${trHtml("Modifier")}</button>`:''}</div>`:''}
  </article>`
 }
 
@@ -79,39 +80,39 @@ function edit(data,contact,personal,reload){
  const allow=!personal||data.canShare
  const optionsHtml=options.map(key=>`<label><input type="checkbox" name="share" value="${key}" ${contact?.share.includes(key)?'checked':''}>${destinations[key]}</label>`).join('')
  const body=`<div class="ct-form ct-${kind}">
-  ${!personal&&creating?`<fieldset class="ct-choice"><legend>Type de contact</legend>
+  ${!personal&&creating?`<fieldset class="ct-choice"><legend>${trHtml("Type de contact")}</legend>
    ${['syndic','professional'].map(k=>`<label><input type="radio" name="type" value="${k}" ${k===kind?'checked':''}>${categories[k][0]}</label>`).join('')}</fieldset>`:
-   `<div class="ct-kind">${tag(kind)}${managed?'<small>Gestion par un administrateur</small>':personal?'<small>Profil lié à votre compte</small>':''}</div>`}
+   `<div class="ct-kind">${tag(kind)}${managed?`<small>${trHtml("Gestion par un administrateur")}</small>`:personal?`<small>${trHtml("Profil lié à votre compte")}</small>`:''}</div>`}
   <div class="ct-fields">
-  ${personal?'':field(d,'company','Cabinet ou entreprise',true,'text',180)+field(d,'position','Fonction ou métier')}
-  ${field(d,'firstName','Prénom',personal)}${field(d,'lastName','Nom',personal)}
-  ${personal&&['admin','council'].includes(kind)?field(d,'position','Fonction au conseil syndical (facultatif)',false,'text',120,'Ex. Président, vice-présidente, secrétaire…'):''}
+  ${personal?'':field(d,'company',l10n("Cabinet ou entreprise"),true,'text',180)+field(d,'position',l10n("Fonction ou métier"))}
+  ${field(d,'firstName',l10n("Prénom"),personal)}${field(d,'lastName',l10n("Nom"),personal)}
+  ${personal&&['admin','council'].includes(kind)?field(d,'position',l10n("Fonction au conseil syndical (facultatif)"),false,'text',120,l10n("Ex. Président, vice-présidente, secrétaire…")):''}
   </div>
-  <h3>${managed?'Coordonnées du membre':personal?'Mes coordonnées':'Coordonnées professionnelles'}</h3>
-  <p>Indiquez au moins un numéro ou une adresse e-mail.</p>
+  <h3>${managed?l10n("Coordonnées du membre"):personal?l10n("Mes coordonnées"):l10n("Coordonnées professionnelles")}</h3>
+  <p>${trHtml("Indiquez au moins un numéro ou une adresse e-mail.")}</p>
   <div class="ct-fields">
-   ${field(d,'mobile',personal?'Portable':'Portable pro',false,'tel',32)}
-   ${field(d,'phone','Téléphone fixe',false,'tel',32)}
-   ${field(d,'email',personal?'Adresse e-mail':'Adresse e-mail professionnelle',false,'email',254)}
+   ${field(d,'mobile',personal?l10n("Portable"):l10n("Portable pro"),false,'tel',32)}
+   ${field(d,'phone',l10n("Téléphone fixe"),false,'tel',32)}
+   ${field(d,'email',personal?l10n("Adresse e-mail"):l10n("Adresse e-mail professionnelle"),false,'email',254)}
   </div>
   <div class="ct-consent">
-   ${managed?`<h3>${icon('lock')} Correction administrative</h3>
-    <p>Enregistrer cette fiche retire ses partages. Seul le titulaire pourra partager à nouveau ses coordonnées. Son compte et son profil resteront inchangés.</p>`:
-    personal?`<h3>${icon('lock')} Qui peut voir ma fiche ?</h3>
-    <p>Les administrateurs peuvent toujours consulter, corriger ou supprimer votre fiche.</p>
-    ${allow?`<p>Les groupes cochés verront toutes vos coordonnées. Vous devrez renouveler ces choix si votre profil change.</p>${optionsHtml}`:
-    '<p>Partage indisponible. Enregistrer retire les partages précédents.</p>'}`:
-    `<h3>${icon('lock')} Visibilité de la fiche</h3>
+   ${managed?`<h3>${icon('lock')} ${trHtml("Correction administrative")}</h3>
+    <p>${trHtml("Enregistrer cette fiche retire ses partages. Seul le titulaire pourra partager à nouveau ses coordonnées. Son compte et son profil resteront inchangés.")}</p>`:
+    personal?`<h3>${icon('lock')} ${trHtml("Qui peut voir ma fiche ?")}</h3>
+    <p>${trHtml("Les administrateurs peuvent toujours consulter, corriger ou supprimer votre fiche.")}</p>
+    ${allow?`<p>${trHtml("Les groupes cochés verront toutes vos coordonnées. Vous devrez renouveler ces choix si votre profil change.")}</p>${optionsHtml}`:
+    `<p>${trHtml("Partage indisponible. Enregistrer retire les partages précédents.")}</p>`}`:
+    `<h3>${icon('lock')} ${trHtml("Visibilité de la fiche")}</h3>
      <p data-ct-visibility aria-live="polite"></p>`}
   </div>
-  ${creating?'':action('delete','Supprimer la fiche','trash','ct-remove')}
+  ${creating?'':action('delete',l10n("Supprimer la fiche"),'trash','ct-remove')}
  </div>`
- modal(managed?'Modifier la fiche du membre':personal?(creating?'Créer ma fiche':'Ma fiche de contact'):(creating?'Ajouter un contact':'Modifier le contact'),body,async(values,form)=>{
+ modal(managed?l10n("Modifier la fiche du membre"):personal?(creating?l10n("Créer ma fiche"):l10n("Ma fiche de contact")):(creating?l10n("Ajouter un contact"):l10n("Modifier le contact")),body,async(values,form)=>{
   const {type,share,...details}=values
   const selected=type||choice
   const groups=selected==='personal'?new FormData(form).getAll('share'):[]
   await api('contactSave',{...ref,op:'save',kind:selected,details,share:groups})
-  notify(managed?'Fiche corrigée. Le titulaire pourra renouveler ses partages.':'Fiche enregistrée.')
+  notify(managed?l10n("Fiche corrigée. Le titulaire pourra renouveler ses partages."):l10n("Fiche enregistrée."))
   await reload()
  })
  clearOnClose()
@@ -120,18 +121,18 @@ function edit(data,contact,personal,reload){
   const showAudience=()=>{
    const value=form.querySelector('input[name=type]:checked')?.value||kind
    form.querySelector('[data-ct-visibility]').textContent=value==='syndic'?
-    'Tous les profils de la résidence verront cette fiche, y compris les copropriétaires et le syndic. Indiquez uniquement des coordonnées professionnelles.':
-    'Le conseil syndical et les administrateurs gèrent cette fiche. Le syndic peut la consulter. Les copropriétaires ne la voient pas.'
+    l10n("Tous les profils de la résidence verront cette fiche, y compris les copropriétaires et le syndic. Indiquez uniquement des coordonnées professionnelles."):
+    l10n("Le conseil syndical et les administrateurs gèrent cette fiche. Le syndic peut la consulter. Les copropriétaires ne la voient pas.")
   }
   form.querySelectorAll('input[name=type]').forEach(el=>el.onchange=showAudience)
   showAudience()
  }
  if(contact)form.querySelector('[data-ct=delete]').onclick=()=>{
-  modal('Supprimer la fiche ?',`<p>Les coordonnées de <strong>${esc(titleOf(d))}</strong> seront retirées du carnet pour tout le monde. Cette action est définitive.</p>`,async()=>{
+  modal(l10n("Supprimer la fiche ?"),`<p>${trHtml("Les coordonnées de")} <strong>${esc(titleOf(d))}</strong> ${trHtml("seront retirées du carnet pour tout le monde. Cette action est définitive.")}</p>`,async()=>{
    await api('contactSave',{...ref,op:'delete'})
-   notify('Fiche supprimée.')
+   notify(l10n("Fiche supprimée."))
    await reload()
-  },'Supprimer')
+  },l10n("Supprimer"))
   $('#dialog footer .primary').classList.add('delete-confirm')
   clearOnClose()
  }
@@ -149,10 +150,10 @@ export function mountContacts(root){
    return card(item,i)
   }).join('')
   list.innerHTML=rows||`<div class="ct-empty">${icon(entries.length?'search':'contacts')}
-   <h2>${entries.length?'Aucun contact pour cette recherche':'Votre carnet est vide'}</h2>
-   ${entries.length?action('reset','Effacer les filtres','refresh'):`<p>${data.personalKind?
-    'Commencez par créer votre fiche. Les contacts partagés avec vous apparaîtront aussi ici.':
-    'Les fiches des cabinets, des prestataires et des personnes qui partagent leurs coordonnées avec le syndic apparaîtront ici.'}</p>`}
+   <h2>${entries.length?l10n("Aucun contact pour cette recherche"):l10n("Votre carnet est vide")}</h2>
+   ${entries.length?action('reset',l10n("Effacer les filtres"),'refresh'):`<p>${data.personalKind?
+    l10n("Commencez par créer votre fiche. Les contacts partagés avec vous apparaîtront aussi ici."):
+    l10n("Les fiches des cabinets, des prestataires et des personnes qui partagent leurs coordonnées avec le syndic apparaîtront ici.")}</p>`}
   </div>`
   for(const btn of filters.querySelectorAll('button'))btn.setAttribute('aria-pressed',String(filter===btn.dataset.kind))
  }
@@ -161,13 +162,13 @@ export function mountContacts(root){
   if(data.mine)entries.unshift({...data.mine,mine:true})
   const keys=['all',...Object.keys(categories).filter(k=>entries.some(x=>x.kind===k))]
   if(!keys.includes(filter))filter='all'
-  filters.innerHTML=keys.map(key=>`<button type="button" data-kind="${key}">${key==='all'?'Tous':categories[key][0]}
+  filters.innerHTML=keys.map(key=>`<button type="button" data-kind="${key}">${key==='all'?l10n("Tous"):categories[key][0]}
    <span>${entries.filter(x=>key==='all'||x.kind===key).length}</span></button>`).join('')
   toolbar.hidden=false
   const mine=q('[data-ct=mine]')
-  if(mine)mine.innerHTML=icon('person')+(data.mine?'Ma fiche':'Créer ma fiche')
-  q('.ct-alert').innerHTML=data.canShare?'':`<p>${icon('lock')}<span>Le partage des fiches personnelles est suspendu.
-   ${S.data.user?.admin?'<a href="#admin">Vérifiez la liaison WordPress dans Administration</a> et installez':'Demandez à un administrateur de vérifier la liaison WordPress et d’installer'} Copro Finance Connect 1.5.0 ou ultérieur.</span></p>`
+  if(mine)mine.innerHTML=icon('person')+(data.mine?l10n("Ma fiche"):l10n("Créer ma fiche"))
+  q('.ct-alert').innerHTML=data.canShare?'':`<p>${icon('lock')}<span>${trHtml("Le partage des fiches personnelles est suspendu.")}
+   ${S.data.user?.admin?`<a href="#admin">${trHtml("Vérifiez la liaison WordPress dans Administration")}</a> ${trHtml("et installez")}`:l10n("Demandez à un administrateur de vérifier la liaison WordPress et d’installer")} ${trHtml("Copro Finance Connect 1.5.0 ou ultérieur.")}</span></p>`
   display()
  }
  async function refresh(){
@@ -183,7 +184,7 @@ export function mountContacts(root){
    data=null;entries=[]
    toolbar.hidden=true
    q('.ct-alert').replaceChildren()
-   list.innerHTML=`<div class="ct-empty" role="alert"><p>${esc(e.message)}</p>${action('refresh','Réessayer','refresh')}</div>`
+   list.innerHTML=`<div class="ct-empty" role="alert"><p>${esc(e.message)}</p>${action('refresh',l10n("Réessayer"),'refresh')}</div>`
   }finally{
    if(request===current)for(const b of root.querySelectorAll('.guide-band button'))b.disabled=!data
   }

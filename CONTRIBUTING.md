@@ -5,7 +5,8 @@ Merci de proposer un exemple court avec une résidence fictive, la version utili
 ## Préparer une modification
 
 - Utilisez une copie de travail et une base éphémère. Gardez configurations, comptes, pièces et archives de résidences hors du dépôt.
-- Rédigez les libellés et la documentation en français. Préservez le clavier, les thèmes clair et sombre, le mobile et le mode lecture seule.
+- Maintenez ensemble le [README anglais](README.md) et le [README français](docs/README.fr.md). Gardez les commandes et les variables identiques. Rédigez les guides détaillés en français.
+- Préservez le clavier, les thèmes clair et sombre, le mobile et le mode lecture seule.
 - Pour chaque modification de calcul, ajoutez des exemples au centime, un cas nul et un cas sans donnée. Pour chaque évolution de schéma, couvrez SQLite et MariaDB.
 - Vérifiez les droits sur le serveur et le contenu des publications et des exports. Les tests de lecture PDF utilisent des pièces synthétiques.
 
@@ -27,7 +28,7 @@ Examinez les captures avant de les inclure dans une contribution. Ajoutez un ré
 
 ## Préparer une release
 
-Avant le commit et le tag, lancez `node tests/docs.mjs --prepare-release` à la racine des sources. La commande actualise les badges et l’empreinte SHA-256 du script Linux dans le README. L’ancienne option `--badges` reste disponible. Conservez `bin/install-linux.sh` en UTF-8 sans BOM avec des fins de ligne LF. Relisez le script et incluez les modifications du README dans le même commit.
+Avant le commit et le tag, lancez `node tests/docs.mjs --prepare-release` à la racine des sources. La commande actualise les badges et l’empreinte SHA-256 du script Linux dans les deux README. L’ancienne option `--badges` reste disponible. Conservez `bin/install-linux.sh` en UTF-8 sans BOM avec des fins de ligne LF. Relisez le script et incluez les deux README dans le même commit.
 
 Vérifiez la documentation avec `node tests/docs.mjs` et les migrations avec `php tests/compatibility.php`. GitHub Actions contrôle l’empreinte indépendamment et refuse tout décalage.
 

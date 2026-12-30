@@ -13,58 +13,58 @@ $repairCommands = [
 $copyIcon='<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="13" height="13" rx="2"/><path d="M16 5V4a1 1 0 0 0-1-1H4a1 1 0 0 0-1 1v11a1 1 0 0 0 1 1h1"/></svg>';
 ?>
 <div class="repair-wizard" id="repair-wizard">
- <ol class="repair-steps" aria-label="Étapes de réparation">
-  <li<?= !$login['ready']?' aria-current="step"':'' ?>><span>1</span>Accès au serveur</li>
-  <li<?= $login['ready']?' aria-current="step"':'' ?>><span>2</span>Liaison WordPress</li>
+ <ol class="repair-steps" aria-label="<?= $tr('Étapes de réparation') ?>">
+  <li<?= !$login['ready']?' aria-current="step"':'' ?>><span>1</span><?= $tr('Accès au serveur') ?></li>
+  <li<?= $login['ready']?' aria-current="step"':'' ?>><span>2</span><?= $tr('Liaison WordPress') ?></li>
  </ol>
- <section id="repair-access" aria-label="Préparer le code" <?= $login['ready']?'hidden':'' ?>>
-  <p>Choisissez comment accéder au serveur de votre portail pour obtenir un code de réparation.</p>
-  <div class="repair-tabs" role="tablist" aria-label="Méthode d’accès au serveur" hidden>
+ <section id="repair-access" aria-label="<?= $tr('Préparer le code') ?>" <?= $login['ready']?'hidden':'' ?>>
+  <p><?= $tr('Choisissez comment accéder au serveur de votre portail pour obtenir un code de réparation.') ?></p>
+  <div class="repair-tabs" role="tablist" aria-label="<?= $tr('Méthode d’accès au serveur') ?>" hidden>
    <?php foreach ($repairMethods as $key=>[$label,$path]): ?>
     <button type="button" role="tab" id="tab-<?= $key ?>" aria-controls="panel-<?= $key ?>"
      aria-selected="<?= $key==='hosting'?'true':'false' ?>" tabindex="<?= $key==='hosting'?0:-1 ?>">
      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="<?= $path ?>"/></svg>
-     <span><?= $label ?></span>
+     <span><?= $tr($label) ?></span>
     </button>
    <?php endforeach ?>
   </div>
   <div id="panel-hosting" role="tabpanel" aria-labelledby="tab-hosting">
-   <h2>Créez votre fichier de réparation</h2>
-   <p>Le code est généré dans ce navigateur. Gardez cet onglet ouvert pour le retrouver à l’étape suivante.</p>
+   <h2><?= $tr('Créez votre fichier de réparation') ?></h2>
+   <p><?= $tr('Le code est généré dans ce navigateur. Gardez cet onglet ouvert pour le retrouver à l’étape suivante.') ?></p>
    <button id="repair-download" type="button" class="button-confirm" hidden>
     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></svg>
-    <span>Générer et télécharger le fichier .key</span>
+    <span><?= $tr('Générer et télécharger le fichier .key') ?></span>
    </button>
    <div id="repair-generated" hidden>
-    <label for="repair-value">Votre code privé</label>
+    <label for="repair-value"><?= $tr('Votre code privé') ?></label>
     <div class="repair-field">
      <input id="repair-value" type="password" readonly autocomplete="off" spellcheck="false">
-     <button type="button" id="repair-show" aria-label="Afficher le code" title="Afficher le code" aria-controls="repair-value">
+     <button type="button" id="repair-show" aria-label="<?= $tr('Afficher le code') ?>" title="<?= $tr('Afficher le code') ?>" aria-controls="repair-value">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12Q12-4 22 12 12 28 2 12Z"/><circle cx="12" cy="12" r="3"/><path class="eye-line" d="M3 3l18 18"/></svg>
      </button>
-     <button type="button" data-copy="repair-value" aria-label="Copier le code"><?= $copyIcon ?> <span>Copier</span></button>
+     <button type="button" data-copy="repair-value" aria-label="<?= $tr('Copier le code') ?>"><?= $copyIcon ?> <span><?= $tr('Copier') ?></span></button>
     </div>
-    <small>Le fichier et le code contiennent la même valeur. Ne les partagez pas.</small>
+    <small><?= $tr('Le fichier et le code contiennent la même valeur. Ne les partagez pas.') ?></small>
    </div>
-   <noscript><p>Activez JavaScript pour générer le fichier, ou utilisez la commande SSH ou Docker indiquée plus bas.</p></noscript>
+   <noscript><p><?= $tr('Activez JavaScript pour générer le fichier, ou utilisez la commande SSH ou Docker indiquée plus bas.') ?></p></noscript>
    <div class="repair-guide">
     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 6a2 2 0 0 1 2-2h6l2 3h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2ZM2 10h20"/></svg>
     <div>
-     <h3>Déposez le fichier chez votre hébergeur</h3>
-     <p>Avec le gestionnaire de fichiers ou SFTP, placez <strong>wordpress-repair.key</strong> à côté de <strong>local.php</strong>, dans le dossier privé du portail (<?= $localTest?'<code>'.htmlspecialchars(getenv('COPRO_DESKTOP_HELP'),ENT_QUOTES|ENT_SUBSTITUTE,'UTF-8').'/</code> sur ce PC':'<code>config/</code> par défaut' ?>).</p>
-     <p>Gardez le nom exact du fichier. Ne le placez jamais dans <code>public/</code> ni dans WordPress.</p>
+     <h3><?= $tr('Déposez le fichier chez votre hébergeur') ?></h3>
+     <p><?= $tr('Avec le gestionnaire de fichiers ou SFTP, placez') ?> <strong>wordpress-repair.key</strong> <?= $tr('à côté de') ?> <strong>local.php</strong><?= $tr(', dans le dossier privé du portail (') ?><?= $localTest?'<code>'.htmlspecialchars(getenv('COPRO_DESKTOP_HELP'),ENT_QUOTES|ENT_SUBSTITUTE,'UTF-8').'/</code> '.$tr('sur ce PC'):'<code>config/</code> '.$tr('par défaut') ?>).</p>
+     <p><?= $tr('Gardez le nom exact du fichier. Ne le placez jamais dans') ?> <code>public/</code> <?= $tr('ni dans WordPress.') ?></p>
     </div>
    </div>
   </div>
   <?php foreach (['ssh','docker'] as $method): ?>
    <div id="panel-<?= $method ?>" role="tabpanel" aria-labelledby="tab-<?= $method ?>">
     <?php if ($method==='ssh'): ?>
-     <h2>Générez le code par SSH</h2>
-     <p>Connectez-vous au serveur du portail. Ouvrez le dossier du projet qui contient <code>bin/</code> et exécutez cette commande avec le compte du service.</p>
+     <h2><?= $tr('Générez le code par SSH') ?></h2>
+     <p><?= $tr('Connectez-vous au serveur du portail. Ouvrez le dossier du projet qui contient') ?> <code>bin/</code> <?= $tr('et exécutez cette commande avec le compte du service.') ?></p>
     <?php else: ?>
-     <h2>Générez le code avec Docker Compose</h2>
-     <p>Sur le serveur, ouvrez le dossier qui contient <code>compose.yaml</code>. Utilisez le même projet Compose qu’au démarrage du portail.</p>
-     <label class="repair-driver" hidden>Base de données
+     <h2><?= $tr('Générez le code avec Docker Compose') ?></h2>
+     <p><?= $tr('Sur le serveur, ouvrez le dossier qui contient') ?> <code>compose.yaml</code><?= $tr('. Utilisez le même projet Compose qu’au démarrage du portail.') ?></p>
+     <label class="repair-driver" hidden><?= $tr('Base de données') ?>
       <select id="repair-driver"><option value="sqlite">SQLite</option><option value="mariadb">MariaDB</option></select>
      </label>
     <?php endif ?>
@@ -72,58 +72,58 @@ $copyIcon='<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="
      <div class="repair-command" data-command="<?= $type ?>">
       <?php if ($method==='docker'): ?><noscript><?= $type==='sqlite'?'SQLite':'MariaDB' ?></noscript><?php endif ?>
       <code id="command-<?= $type ?>"><?= $repairCommands[$type] ?></code>
-      <button type="button" data-copy="command-<?= $type ?>" aria-label="Copier la commande" hidden><?= $copyIcon ?> <span>Copier</span></button>
+      <button type="button" data-copy="command-<?= $type ?>" aria-label="<?= $tr('Copier la commande') ?>" hidden><?= $copyIcon ?> <span><?= $tr('Copier') ?></span></button>
      </div>
     <?php endforeach ?>
-    <p>Copiez le code affiché dans le terminal. La commande crée déjà le fichier sur le serveur.</p>
+    <p><?= $tr('Copiez le code affiché dans le terminal. La commande crée déjà le fichier sur le serveur.') ?></p>
     <?php if ($method==='ssh'): ?>
      <details>
-      <summary>Configuration personnalisée</summary>
-      <p>Si votre hébergeur utilise <code>COPRO_FINANCE_CONFIG</code>, reprenez le même chemin privé que le portail pour lancer la commande.</p>
+      <summary><?= $tr('Configuration personnalisée') ?></summary>
+      <p><?= $tr('Si votre hébergeur utilise') ?> <code>COPRO_FINANCE_CONFIG</code><?= $tr(', reprenez le même chemin privé que le portail pour lancer la commande.') ?></p>
      </details>
     <?php endif ?>
    </div>
   <?php endforeach ?>
   <?php if ($localTest && getenv('COPRO_REPAIR_LAUNCHER')): ?>
-   <details><summary>Sur le PC de test Windows</summary>
-    <p>Dans le dossier du projet, ouvrez <strong><?= htmlspecialchars(getenv('COPRO_REPAIR_LAUNCHER'),ENT_QUOTES|ENT_SUBSTITUTE,'UTF-8') ?></strong>, puis copiez le code affiché dans la fenêtre.</p>
+   <details><summary><?= $tr('Sur le PC de test Windows') ?></summary>
+    <p><?= $tr('Dans le dossier du projet, ouvrez') ?> <strong><?= htmlspecialchars(getenv('COPRO_REPAIR_LAUNCHER'),ENT_QUOTES|ENT_SUBSTITUTE,'UTF-8') ?></strong><?= $tr(', puis copiez le code affiché dans la fenêtre.') ?></p>
    </details>
   <?php endif ?>
   <div class="repair-footer">
-   <span><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>Code valable 15 min</span>
-   <button type="button" id="repair-check" hidden><span>Vérifier le dépôt</span>
+   <span><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg><?= $tr('Code valable 15 min') ?></span>
+   <button type="button" id="repair-check" hidden><span><?= $tr('Vérifier le dépôt') ?></span>
     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16m-6-6 6 6-6 6"/></svg>
    </button>
-   <noscript><a href="/?action=wordpressRepair">Vérifier le dépôt</a></noscript>
+   <noscript><a href="/?action=wordpressRepair"><?= $tr('Vérifier le dépôt') ?></a></noscript>
   </div>
   <p role="status" id="repair-status" aria-live="polite"></p>
   <details>
-   <summary>Le fichier n’est pas détecté ?</summary>
-   <p>Les 15 minutes commencent à la date de modification du fichier sur le serveur. Vérifiez le dossier, le nom sans suffixe « (1) » ou « .txt » et les droits de lecture du portail. Si le code a expiré, rechargez cette page pour en générer un nouveau.</p>
-   <p>Déposez uniquement un fichier que vous avez généré vous-même ici. Supprimez la copie téléchargée après utilisation et le fichier du serveur si vous abandonnez la réparation.</p>
+   <summary><?= $tr('Le fichier n’est pas détecté ?') ?></summary>
+   <p><?= $tr('Les 15 minutes commencent à la date de modification du fichier sur le serveur. Vérifiez le dossier, le nom sans suffixe « (1) » ou « .txt » et les droits de lecture du portail. Si le code a expiré, rechargez cette page pour en générer un nouveau.') ?></p>
+   <p><?= $tr('Déposez uniquement un fichier que vous avez généré vous-même ici. Supprimez la copie téléchargée après utilisation et le fichier du serveur si vous abandonnez la réparation.') ?></p>
   </details>
  </section>
- <section id="repair-connection" aria-label="Vérifier la liaison" <?= !$login['ready']?'hidden':'' ?>>
+ <section id="repair-connection" aria-label="<?= $tr('Vérifier la liaison') ?>" <?= !$login['ready']?'hidden':'' ?>>
   <?php if (!$login['ready']): ?><template id="repair-fields"><?php endif ?>
   <form id="login-form" class="repair-form" method="post" action="/?action=wordpressRepair" autocomplete="off">
-   <label>Code de réparation du portail
+   <label><?= $tr('Code de réparation du portail') ?>
     <input type="password" name="repair_code" required maxlength="64" autocomplete="off" spellcheck="false" aria-describedby="repair-origin">
    </label>
-   <small id="repair-origin">Utilisez le code du terminal ou le contenu du fichier wordpress-repair.key.</small>
+   <small id="repair-origin"><?= $tr('Utilisez le code du terminal ou le contenu du fichier wordpress-repair.key.') ?></small>
    <div class="repair-note">
-    Dans WordPress, ouvrez <strong>Réglages → Copro Finance Connect</strong>. Vérifiez l’adresse du portail, puis copiez les deux valeurs de la liaison.
+    <?= $tr('Dans WordPress, ouvrez') ?> <strong><?= $tr('Réglages → Copro Finance Connect') ?></strong><?= $tr('. Vérifiez l’adresse du portail, puis copiez les deux valeurs de la liaison.') ?>
    </div>
-   <label>Identifiant client
+   <label><?= $tr('Identifiant client') ?>
     <input name="client_id" required maxlength="80" autocomplete="off" spellcheck="false" autocapitalize="none">
    </label>
-   <label>Secret client
+   <label><?= $tr('Secret client') ?>
     <input type="password" name="client_secret" required maxlength="128" autocomplete="new-password" spellcheck="false">
    </label>
-   <p>Une fois votre compte administrateur vérifié, le portail remplacera ses identifiants et révoquera les anciennes sessions et les clés de lecture MCP. Vos exercices seront conservés.</p>
-   <button type="submit" class="button-confirm">Vérifier et rétablir avec WordPress</button>
+   <p><?= $tr('Une fois votre compte administrateur vérifié, le portail remplacera ses identifiants et révoquera les anciennes sessions et les clés de lecture MCP. Vos exercices seront conservés.') ?></p>
+   <button type="submit" class="button-confirm"><?= $tr('Vérifier et rétablir avec WordPress') ?></button>
   </form>
   <?php if (!$login['ready']): ?></template><?php endif ?>
-  <button type="button" class="repair-back" id="repair-back" hidden>Revenir au choix de la méthode</button>
+  <button type="button" class="repair-back" id="repair-back" hidden><?= $tr('Revenir au choix de la méthode') ?></button>
  </section>
- <a class="repair-link" href="/">Retour à la connexion</a>
+ <a class="repair-link" href="/"><?= $tr('Retour à la connexion') ?></a>
 </div>

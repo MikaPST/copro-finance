@@ -1,3 +1,4 @@
+import {t as l10n} from './i18n.js'
 import {normalize} from './finance-ui.js'
 import {amountInCents} from './expense-form.js'
 import {isoDate,decimal,analyze,detect,individualCall,postalReceipt,councilHeading,workComparisonText,workComparisonTitle} from './document-analysis.js'
@@ -111,7 +112,7 @@ function workVote(pages,date,originalPages){
  const [{cost,plannedDate,page}]=jobs,[{fee,feePage}]=fees
  if(!plannedDate||!cost||!fee||feePage<page)return null
  for(let i=page-1;i<feePage-1;i++)if(!consecutive(originalPages,i))return null
- return {title:'Installation de caméras',date,plannedDate,cost,fee,amount:cost+fee,page,feePage}
+ return {title:l10n("Installation de caméras"),date,plannedDate,cost,fee,amount:cost+fee,page,feePage}
 }
 // Un rapport peut comparer plusieurs exercices sur la même page. La proposition
 // doit suivre la période exacte. Pour un millésime court, utiliser le siècle de l'exercice.
@@ -164,22 +165,22 @@ function reviewCollection(pdf,a,ex,names){
   // Le vote peut précéder l’exercice où l’intervention est prévue.
   const work=workVote(ordered,date,pdf.originalPages)
   if(work&&work.plannedDate>=ex.start&&work.plannedDate<=ex.end)item.work=work
-  const notes=item.decisions.map(v=>`Budget ${ex.id} · ${pretty(v.amount)} · p. ${v.page} · vote à vérifier`)
+  const notes=item.decisions.map(v=>`Budget ${ex.id} · ${pretty(v.amount)} · p. ${v.page} ${l10n("· vote à vérifier")}`)
   for(const d of item.decisions)if(d.start!==ex.start){
-   item.note+=` Attention, la période du vote commence le ${d.start.split('-').reverse().join('/')} et celle de l’exercice le ${ex.start.split('-').reverse().join('/')}. Vérifiez la résolution p. ${d.page} et le résultat p. ${d.decisionPage}.`
+   item.note+=` ${l10n("Attention, la période du vote commence le")} ${d.start.split('-').reverse().join('/')} ${l10n("et celle de l’exercice le")} ${ex.start.split('-').reverse().join('/')}${l10n(". Vérifiez la résolution p.")} ${d.page} ${l10n("et le résultat p.")} ${d.decisionPage}.`
   }
   const approval=item.approval
   if(approval){
-   notes.push(`Approbation ${ex.id} · ${pretty(approval.amount)} de charges courantes · budget ${pretty(approval.budget)} · p. ${approval.page} · résultat p. ${approval.decisionPage}`)
+   notes.push(`${l10n("Approbation")} ${ex.id} · ${pretty(approval.amount)} ${l10n("de charges courantes · budget")} ${pretty(approval.budget)} · p. ${approval.page} ${l10n("· résultat p.")} ${approval.decisionPage}`)
    item.note+=' Approbation repérée. Les montants seront comparés aux comptes. Seul un administrateur peut confirmer leur approbation.'
   }
-  if(item.work)notes.push(`${work.title} · travaux prévus le ${work.plannedDate.split('-').reverse().join('/')} · ${pretty(work.cost)} p. ${work.page} · honoraires ${pretty(work.fee)} p. ${work.feePage}`)
-  item.title='Procès-verbal de l’assemblée générale'+(date?' du '+date.split('-').reverse().join('/'):'')
+  if(item.work)notes.push(`${work.title} ${l10n("· travaux prévus le")} ${work.plannedDate.split('-').reverse().join('/')} · ${pretty(work.cost)} p. ${work.page} · honoraires ${pretty(work.fee)} p. ${work.feePage}`)
+  item.title=l10n("Procès-verbal de l’assemblée générale")+(date?' du '+date.split('-').reverse().join('/'):'')
   a.drafts.meeting=[{title:item.title,date,page:item.decisions[0]?.page||approval?.page||1,agenda:'Assemblée générale des copropriétaires',minutes:notes.join('\n'),next:''}]
  }else if(kind==='invitation'){
   const proposal=proposeAnnex(pdf.annex,names,ex,date)
   item.addressed=/^(?:m\.?|monsieur)\s+(?:ou|et)\s+(?:mme\.?|madame)\s+\p{L}/mu.test(normalize(pdf.cover||pdf.pages[0]))
-  item.title='Convocation et annexes de l’assemblée générale'+(date?' du '+date.split('-').reverse().join('/'):'')
+  item.title=l10n("Convocation et annexes de l’assemblée générale")+(date?' du '+date.split('-').reverse().join('/'):'')
   if(proposal)Object.assign(item,proposal)
   else item.note='Convocation et annexes. Aucun tableau complet vérifié pour cet exercice. Sélectionnez les pages à relire ou conservez seulement le document.'
  }else item.note='Annexes de l’assemblée générale. Les estimations restent séparées du budget voté.'
@@ -248,14 +249,14 @@ export function analyzePdf(pdf,filename,ex,names,history){
  if(a.type==='statement'&&!a.uncertain&&!a.controlled){
   const list=a.drafts.statement
   if(list.length>statementLimit)return {...a,blocked:true,type:'document',total:'',drafts:{...a.drafts,statement:[]},
-   note:`Limite de ${statementLimit} lignes par relevé dépassée. Aucune écriture ajoutée.`}
+   note:`${l10n("Limite de")} ${statementLimit} ${l10n("lignes par relevé dépassée. Aucune écriture ajoutée.")}`}
   const jobs=list.filter(x=>isWorkAccount(x.accountCode))
   a.workCount=jobs.length
   a.workTotal=jobs.reduce((s,x)=>s+amountInCents(x.amount),0)
   a.currentTotal=amountInCents(a.total)-a.workTotal
   a.printedTotal=amountInCents(a.total)
   a.controlled=true
-  a.note=`${list.length} écritures. Total du relevé vérifié. Contrôlez les colonnes et les comptes avant intégration.`
+  a.note=`${list.length} ${l10n("écritures. Total du relevé vérifié. Contrôlez les colonnes et les comptes avant intégration.")}`
  }
  if(pdf.selection){a.privateReview=true;a.sourcePage??=pdf.selection[0]}
  return a

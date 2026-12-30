@@ -66,6 +66,19 @@ final class WordPressAuthority {
         return $policy;
     }
 
+    /** Une ancienne autorisation individuelle ne suffit jamais à établir la titularité. */
+    public static function isPrincipal(Store $s,Identity $actor): bool {
+        if (!$actor->oidc || !$actor->admin || file_exists($s->root.self::PENDING)) return false;
+        $policy=self::policy($s);
+        if (!$policy) return false;
+        $row=$s->one("SELECT issuer,wp_id,subject FROM oidc_accounts WHERE id=? AND last_role='administrator'",[$actor->id]);
+        return $row && hash_equals($policy['principal'],self::fingerprint($row['issuer'],(int)$row['wp_id'],$row['subject']));
+    }
+
+    public static function withAuthorityLock(Store $s,callable $fn): mixed {
+        return self::locked($s,$fn);
+    }
+
     public static function install(Store $s,string $issuer,#[\SensitiveParameter] array $profile): void {
         ensure(($profile['authority']??null)==='principal' && $profile['copro_role']==='administrator'
             && self::policy($s)===null,self::DENIED,403);
@@ -237,6 +250,7 @@ final class WordPressAuthority {
                 ExerciseReopening::invalidateAccount($s,$id);
                 $role=$policy['principal']===$key?'administrator':($policy['choices'][$key]??$policy['default']);
                 if ($role!==$row['last_role']) Contacts::withdraw($s,$id,$role);
+                if ($role==='') Language::forget($s->root,$id);
             }
         });
     }

@@ -10,27 +10,40 @@ if ($argc>2 || !in_array($option,[null,'--manifest','--prepare-readme','--frozen
 }
 
 // Préparer la commande publiée avant de figer les sources. Le script reste hors du ZIP.
+const READMES=['README.md','docs/README.fr.md'];
 function prepareInstallerHash(string $root, bool $frozen): void {
     $script=$root.'/bin/install-linux.sh';
-    $path=$root.'/README.md';
-    foreach ([$script,$path] as $source) {
-        if (!is_file($source) || is_link($source)) throw new RuntimeException('Source manquante ou liée · '.basename($source));
-    }
+    if (!is_file($script) || is_link($script)) throw new RuntimeException('Script Linux manquant ou lié.');
     $bytes=file_get_contents($script);
     if ($bytes===false || !str_starts_with($bytes,"#!/usr/bin/env bash\n") || str_contains($bytes,"\r")) {
         throw new RuntimeException('Conservez le script Linux en UTF-8 sans BOM avec des fins de ligne LF.');
     }
-    $readme=file_get_contents($path);
     $url='https://raw.githubusercontent.com/MikaPST/copro-finance/main/bin/install-linux.sh';
     $pattern='~'.preg_quote($url,'~').' &&\r?\n  sha256_script=([a-f0-9]{64}) &&\r?$~m';
-    if ($readme===false || substr_count($readme,$url)!==1 || !preg_match($pattern,$readme,$match,PREG_OFFSET_CAPTURE)) {
-        throw new RuntimeException('Commande Linux absente, modifiée ou en double dans le README.');
-    }
-    [$old,$offset]=$match[1];
     $digest=hash('sha256',$bytes);
-    if ($digest===$old) return;
-    if ($frozen) throw new RuntimeException('Empreinte du script Linux à actualiser dans le README avant publication.');
-    $updated=substr_replace($readme,$digest,$offset,64);
+    // Contrôler les deux commandes avant la première écriture.
+    $changes=[];
+    foreach (READMES as $name) {
+        $path=$root.'/'.$name;
+        if (!is_file($path) || is_link($path) || is_link(dirname($path))) {
+            throw new RuntimeException('Source manquante ou liée · '.$name);
+        }
+        $readme=file_get_contents($path);
+        if ($readme===false || substr_count($readme,$url)!==1 || !preg_match($pattern,$readme,$match,PREG_OFFSET_CAPTURE)) {
+            throw new RuntimeException('Commande Linux absente, modifiée ou en double dans '.$name);
+        }
+        [$old,$offset]=$match[1];
+        if ($digest===$old) continue;
+        if ($frozen) throw new RuntimeException('Empreinte du script Linux à actualiser dans '.$name.' avant publication.');
+        $changes[$name]=[$readme,substr_replace($readme,$digest,$offset,64)];
+    }
+    foreach ($changes as $name=>[$original,$updated]) {
+        replaceReadme($root.'/'.$name,$original,$updated);
+        echo "$name · empreinte SHA-256 du script Linux actualisée.\n";
+    }
+}
+
+function replaceReadme(string $path,string $readme,string $updated): void {
     $tmp=$path.'.'.bin2hex(random_bytes(8)).'.tmp';
     try {
         if (file_put_contents($tmp,$updated)!==strlen($updated) || !chmod($tmp,fileperms($path)&0777)
@@ -40,7 +53,6 @@ function prepareInstallerHash(string $root, bool $frozen): void {
     } finally {
         if (is_file($tmp)) unlink($tmp);
     }
-    echo "README.md · empreinte SHA-256 du script Linux actualisée.\n";
 }
 
 if ($option!=='--manifest') prepareInstallerHash($root,$option==='--frozen-readme');
@@ -52,7 +64,7 @@ $version=require $root.'/app/version.php';
 $target=$dist.'/Copro-Finance-'.$version.'.zip';
 $dockerOnly=['Dockerfile','.dockerignore','compose.yaml','compose.mariadb.yaml','compose.image.yaml',
     'docker/apache.conf','docker/copro-finance.ini','docker/launch.c','docker/prepare.php','docker/health.php','docker/smoke.php'];
-$files=[...$dockerOnly,'README.md','CHANGELOG.md','config/example.php',
+$files=[...$dockerOnly,...READMES,'CHANGELOG.md','config/example.php',
     'docs/badges/version.svg','docs/badges/licence.svg','docs/badges/php.svg',
     'docs/badges/stockage.svg','docs/badges/docker.svg','docs/badges/wordpress.svg',
     'LICENSE','NOTICE.md','SECURITY.md','CONTRIBUTING.md',
@@ -68,6 +80,9 @@ $files=[...$dockerOnly,'README.md','CHANGELOG.md','config/example.php',
     'bin/install.php','bin/wordpress.php','bin/owner.php','app/Auth/WordPressAuthority.php','app/Auth/WordPressRecovery.php','app/Http/Installer.php','app/Repositories/MariaDb.php','app/Services/MariaSnapshot.php',
     'app/Views/brand.php','app/Views/install.php','app/Views/landscape.php','app/Services/Branding.php','app/Services/Environment.php',
     'app/Services/WebAssets.php',
+    'app/Services/I18n.php','app/Services/Language.php','public/assets/language-settings.css',
+    'app/Locales/installation.json','app/Locales/mail.json','app/Locales/settings.json',
+    'app/Locales/shared.json','app/Locales/portal.json','app/Locales/errors.json',
     'public/assets/branding.css','public/assets/install.css','public/assets/patrimoine.css','public/assets/meeting.css',
     'public/assets/compare.css','public/assets/review.css','public/assets/assembly.css',
     'public/assets/task-labels.css','public/assets/task-dashboard.css','public/assets/task-carry.css','public/assets/task-share.css',

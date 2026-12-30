@@ -7,7 +7,9 @@ mkdir($root,0700,true);
 $zip=new ZipArchive();
 $appVersion=require $project.'/app/version.php';
 $path=$project.'/dist/Copro-Finance-'.$appVersion.'.zip';
-$templates=['templates/import-annuel/exercice.json','templates/import-annuel/lot.schema.json',
+$templates=['app/Locales/installation.json','app/Locales/mail.json','app/Locales/settings.json',
+    'app/Locales/shared.json','app/Locales/portal.json','app/Locales/errors.json',
+    'templates/import-annuel/exercice.json','templates/import-annuel/lot.schema.json',
     'templates/import-annuel/depenses.csv','templates/import-annuel/budget-vote.csv'];
 if (hash_file('sha256',$path)!==substr(file_get_contents($path.'.sha256'),0,64)) throw new RuntimeException('SHA');
 if ($zip->open($path,ZipArchive::CHECKCONS)!==true) throw new RuntimeException('ZIP');
@@ -61,7 +63,7 @@ foreach ([...$templates,'docs/import-annuel.md','bin/annual-import.php','bin/imp
           'public/assets/patrimoine.js','public/assets/patrimoine-forms.js',
           'public/assets/patrimoine-art.js','public/assets/patrimoine-model.js',
           'public/assets/contract-leads.js','public/assets/contract-review.js','public/assets/savings-comparison.js','public/assets/expense-proof.js',
-          'docs/docker.md','docs/wiki/README.md','docs/wiki/demarrer.md','docs/wiki/import-et-publication.md','docs/wiki/questions.md',
+          'README.md','docs/README.fr.md','docs/docker.md','docs/wiki/README.md','docs/wiki/demarrer.md','docs/wiki/import-et-publication.md','docs/wiki/questions.md',
           'docs/wiki/installer.md','docs/wiki/acces.md','docs/wiki/masques.md','docs/wiki/comptes.md','docs/wiki/coordination.md',
           'docs/wiki/assemblee.md','docs/wiki/publier.md','docs/wiki/assistants.md','docs/wiki/maintenance.md','docs/releases/'.$appVersion.'.md',
           'docs/captures/portail/budgets.png','docs/captures/portail/comparatifs.png','docs/captures/portail/revue.png',
@@ -70,7 +72,8 @@ foreach ([...$templates,'docs/import-annuel.md','bin/annual-import.php','bin/imp
           'bin/install.php','bin/wordpress.php','app/Auth/WordPressRecovery.php','app/Http/Installer.php','app/Repositories/MariaDb.php','app/Services/MariaSnapshot.php',
           'migrations/mariadb/001.sql','migrations/mariadb/012.sql','app/Views/brand.php','app/Views/landscape.php',
           'app/Views/install.php','app/Services/Branding.php','public/assets/branding.css','public/assets/install.css',
-          'app/Services/WebAssets.php',
+          'app/Services/WebAssets.php','app/Services/I18n.php','app/Services/Language.php',
+          'public/assets/i18n-runtime.js','public/assets/i18n.js','public/assets/language-settings.js','public/assets/language-settings.css',
           'public/assets/install.js','public/assets/branding.js',
           'public/assets/fonts/LICENSE-inter.txt','public/assets/brand/copro.png','app/Services/Dashboard.php',
           'public/assets/dashboard.js','public/assets/dashboard-model.js','public/assets/dashboard-tables.js','public/assets/dashboard-visuals.js',

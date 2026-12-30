@@ -1,3 +1,4 @@
+import {t as l10n} from './i18n.js'
 import {state as S,api} from './ui.js'
 import {privateDetails,uncoveredDetails} from './pdf-mask-hints.js'
 import {digestHex,documentCipher} from './document-crypto.js'
@@ -7,7 +8,7 @@ import {digestHex,documentCipher} from './document-crypto.js'
 const bytes=value=>new TextEncoder().encode(value)
 const digest=value=>digestHex(bytes(value))
 async function codec(file,context){
- const info=bytes(context),salt=bytes('Copro Finance · relecture PDF')
+ const info=bytes(context),salt=bytes(l10n("Copro Finance · relecture PDF"))
  return cipherFor(await documentCipher(await file.arrayBuffer(),{salt,info}),info)
 }
 function cipherFor(cipher,context){
@@ -80,7 +81,7 @@ function snapshot(draft,count,alerts,stamp){
   exceptions:[...draft.exceptions].filter(([n])=>!draft.decisions.get(n)?.rev)})
 }
 function verify(ok){
- if(!ok)throw Error('Relecture incompatible')
+ if(!ok)throw Error(l10n("Relecture incompatible"))
 }
 function rectangles(list){
  verify(Array.isArray(list))
@@ -129,7 +130,7 @@ export function restoreReview(data,count,alerts,locked,stamp){
   }
   flagged.set(n,{...signalData(w),fixed:['postal','personal'].includes(w.code),
    requiresMask:recipient||!!alerts.get(n)?.requiresMask||w.code==='attendance'||w.other==='attendance'||!!w.requiresMask,
-   message:recipient?'Vérifiez le destinataire et masquez l’adresse encore visible.':'Nouvelle alerte lors de la lecture de la copie. Vérifiez la page entière.'})
+   message:recipient?l10n("Vérifiez le destinataire et masquez l’adresse encore visible."):l10n("Nouvelle alerte lors de la lecture de la copie. Vérifiez la page entière.")})
  }
  for(let n=1;n<=count;n++){
   const warning=flagged.get(n)
@@ -173,7 +174,7 @@ export async function reviewJournal({file,hash,source,year,alerts,draft,count,lo
  // perdre les vérifications déjà effectuées sur le reste du document.
  const stamp=Object.fromEntries(await Promise.all([...alerts].map(async([n,w])=>[n,await digest(JSON.stringify(signalData(w)))])))
  const request=payload=>{
-  if(S.id!==year||S.data.user.id!==actor||S.locked)throw Error('La session a changé.')
+  if(S.id!==year||S.data.user.id!==actor||S.locked)throw Error(l10n("La session a changé."))
   return api('documentReview',{slot,...payload})
  }
  const [cipher,row]=await Promise.all([codec(file,context),request({op:'load',withSummary:true})])

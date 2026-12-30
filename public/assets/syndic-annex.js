@@ -1,3 +1,4 @@
+import {t as l10n} from './i18n.js'
 // Annexe 2 ICS en paysage. Ne lire la colonne N+1 qu'avec la grille et l'intitulé de cette édition.
 // Aucune somme attendue n’est fournie au lecteur.
 import {category} from './syndic-tables.js'
@@ -134,5 +135,5 @@ export function proposeAnnex(annex,names,ex,date){
  const items=codes.map((code,i)=>({category:category(code,names),amount:decimal(values[i]),page:annex.page}))
  const uncertain=codes.filter((code,i)=>annex.readings.some(v=>v[i]!==values[i]))
  return {type:'budget',date,version:'Initial',items,total:decimal(target),sourcePage:annex.page,
-  note:`Annexe 2 · colonne N+1 · p. ${annex.page}. Confirmez la période, l’ordre des postes et les montants sur le scan. ${uncertain.length} postes ont nécessité une comparaison des lectures.`,uncertain}
+  note:`${l10n("Annexe 2 · colonne N+1 · p.")} ${annex.page}${l10n(". Confirmez la période, l’ordre des postes et les montants sur le scan.")} ${uncertain.length} ${l10n("postes ont nécessité une comparaison des lectures.")}`,uncertain}
 }

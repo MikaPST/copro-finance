@@ -8,6 +8,23 @@ ini_set('zend.exception_ignore_args','1');
 require dirname(__DIR__).'/app/bootstrap.php';
 try {
     $cfg=configuration();
+    if (($argv[1]??'')==='language') {
+        ensure(Access::mode($cfg)==='local','Pour WordPress, confirmez le titulaire dans les accès WordPress.');
+        ensure($argc===3 && preg_match('/^[1-9][0-9]{12}$/D',$argv[2]),
+            'Utilisez php bin/owner.php language IDENTIFIANT_LOCAL.');
+        $id=(int)$argv[2];
+        $lock=maintenanceLock($cfg['storage']);
+        $store=new Store($cfg['storage'],database:$cfg['database']??null);
+        $account=(new LocalAccounts($store))->user($id);
+        ensure($account && $account['role']==='administrator' && $account['enabled'] && !$account['temporary_until'],
+            'Administrateur local actif introuvable.',403);
+        fwrite(STDOUT,"Confirmer le compte local n° $id pour la langue commune du portail ?\n".
+            "Saisissez CONFIRMER $id puis Entrée. Toute autre réponse annule l’opération.\n");
+        ensure(trim((string)fgets(STDIN))==="CONFIRMER $id",'Confirmation annulée.');
+        Language::confirmLocalPrincipal($store,$id);
+        fwrite(STDOUT,"Titulaire confirmé. Actualisez la rubrique Administration.\n");
+        exit;
+    }
     ensure(Access::mode($cfg)==='wordpress_oidc','Ce portail utilise des comptes locaux.');
     $lock=maintenanceLock($cfg['storage']);
     $store=new Store($cfg['storage'],database:$cfg['database']??null);

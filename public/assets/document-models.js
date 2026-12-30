@@ -1,3 +1,4 @@
+import {t as l10n, trHtml} from './i18n.js'
 import {state as S,api,esc,button,modal,notify,date,canEdit} from './ui.js'
 import {normalize} from './finance-ui.js'
 import {types,key} from './document-analysis.js'
@@ -90,17 +91,17 @@ export function modelHints(item){
  const hints=[]
  if(r?.enabled&&r.type!==item.type&&types[r.type]&&!item.kindChosen&&
   (!['budget','statement'].includes(r.type)||item.analysis.drafts[r.type]?.length)){
-  hints.push(`<div>Le Conseil a classé ce format en « ${esc(types[r.type])} » en ${esc(r.year)} · modèle ${esc(reference(r))}.
-   <button type="button" data-intake="modelKind">Choisir ce type</button></div>`)
+  hints.push(`<div>${trHtml("Le Conseil a classé ce format en «")} ${esc(types[r.type])} ${trHtml("» en")} ${esc(r.year)} ${trHtml("· modèle")} ${esc(reference(r))}.
+   <button type="button" data-intake="modelKind">${trHtml("Choisir ce type")}</button></div>`)
  }
  if(item.type==='statement')for(const [i,x] of m.accounts.entries()){
   const r=x.rule
   if(!r?.enabled||r.type!=='statement'||r.account!==x.account||r.category===x.initial)continue
   const n=item.analysis.drafts.statement.filter(d=>d.accountCode===x.account&&usableAccount(d)&&d.category===x.initial).length
-  if(n)hints.push(`<div>Compte ${esc(x.account)} · ${n} ligne${n===1?'':'s'} au poste « ${esc(x.initial)} » · modèle ${esc(reference(r))}.
-   <button type="button" data-account-model="${i}">Proposer « ${esc(r.category)} »</button></div>`)
+  if(n)hints.push(`<div>${trHtml("Compte")} ${esc(x.account)} · ${n} ${trHtml("ligne")}${n===1?'':'s'} ${trHtml("au poste «")} ${esc(x.initial)} ${trHtml("» · modèle")} ${esc(reference(r))}.
+   <button type="button" data-account-model="${i}">${trHtml("Proposer «")} ${esc(r.category)} »</button></div>`)
  }
- return hints.length?`<div class="model-hints"><strong>Suggestions du Conseil</strong>${hints.join('')}</div>`:''
+ return hints.length?`<div class="model-hints"><strong>${trHtml("Suggestions du Conseil")}</strong>${hints.join('')}</div>`:''
 }
 
 export function chooseAccount(item,index){
@@ -186,8 +187,8 @@ export function learningChoices(items){
 export function learningPanel(choices){
  if(!choices.length)return ''
  return `<section class="model-hints" data-learning>
-  <b>Retenir pour les prochains imports</b>
-  <small>Facultatif · pour tous les exercices de la résidence. Seuls le classement et une empreinte de reconnaissance sont conservés dans les modèles. Chaque pièce restera à vérifier.</small>
+  <b>${trHtml("Retenir pour les prochains imports")}</b>
+  <small>${trHtml("Facultatif · pour tous les exercices de la résidence. Seuls le classement et une empreinte de reconnaissance sont conservés dans les modèles. Chaque pièce restera à vérifier.")}</small>
   ${choices.map((x,i)=>`<label><input type="checkbox" data-learn="${i}"><span>${esc(x.summary)}
    <small>${esc(x.item.payload.title||types[x.item.type])}${x.request.rev?' · Remplace la suggestion précédente':''}</small></span></label>`).join('')}
  </section>`
@@ -198,7 +199,7 @@ export function collectLearning(form,items,choices){
  for(const input of form.querySelectorAll('[data-learn]:checked')){
   const {item,request}=choices[Number(input.dataset.learn)]
   const list=item.payload.learn??=[]
-  if(list.length>=50)throw Error('Sélectionnez au maximum 50 modèles pour un même PDF.')
+  if(list.length>=50)throw Error(l10n("Sélectionnez au maximum 50 modèles pour un même PDF."))
   list.push(request)
  }
 }
@@ -219,21 +220,21 @@ function description(r){
 export function openModels(){
  if(!canEdit())return
  const rules=models(),active=rules.filter(r=>r.enabled).length
- modal('Modèles de lecture',`<div class="model-library">
-  <div class="model-hints"><strong>${active} suggestion${active===1?'':'s'} active${active===1?'':'s'} · tous les exercices</strong>
-   <p>Le résumé d’import permet de retenir un classement. Dans une copie collective, choisissez « Faux positif » puis « Retenir ce faux positif » pour reconnaître une page identique lors d’un prochain import.</p>
-   <small>Chaque page reste à relire. Retrouvez une correction grâce au numéro affiché pendant la relecture. Vous pouvez la suspendre ou l’oublier pour toute la résidence.</small></div>
-  <details ${rules.length?'':'open'}><summary>Formats reconnus par le lecteur</summary>
+ modal(l10n("Modèles de lecture"),`<div class="model-library">
+  <div class="model-hints"><strong>${active} suggestion${active===1?'':'s'} active${active===1?'':'s'} ${trHtml("· tous les exercices")}</strong>
+   <p>${trHtml("Le résumé d’import permet de retenir un classement. Dans une copie collective, choisissez « Faux positif » puis « Retenir ce faux positif » pour reconnaître une page identique lors d’un prochain import.")}</p>
+   <small>${trHtml("Chaque page reste à relire. Retrouvez une correction grâce au numéro affiché pendant la relecture. Vous pouvez la suspendre ou l’oublier pour toute la résidence.")}</small></div>
+  <details ${rules.length?'':'open'}><summary>${trHtml("Formats reconnus par le lecteur")}</summary>
     <div class="model-formats">${builtins.map(([label,info])=>`<div><b>${label}</b><small>${info}</small></div>`).join('')}</div>
   </details>
-  <h3>Suggestions du Conseil</h3>
-  ${rules.length?`<label>Rechercher<input type="search" data-model-search placeholder="Masquage, poste, compte, exercice ou numéro"></label>`:'<p>Aucune suggestion enregistrée. Les modèles intégrés restent disponibles.</p>'}
+  <h3>${trHtml("Suggestions du Conseil")}</h3>
+  ${rules.length?`<label>${trHtml("Rechercher")}<input type="search" data-model-search placeholder="${trHtml("Masquage, poste, compte, exercice ou numéro")}"></label>`:`<p>${trHtml("Aucune suggestion enregistrée. Les modèles intégrés restent disponibles.")}</p>`}
   <div data-rules>${rules.map((r,i)=>`<div class="model-rule" data-rule="${i}">
    <div><small>${esc(description(r))}</small><b>${r.scope==='redaction'?(r.type==='representative'?'Représentant professionnel':'Nom ou coordonnées possibles'):esc(r.category||types[r.type])}</b>
     <small>${r.enabled?'Active':'Suspendue'} · ${esc(r.year)} · ${esc(date(r.changed))} · ${esc(reference(r))}</small></div>
-   <div>${button('modelToggle',r.enabled?'Suspendre':'Réactiver')}${button('modelDelete','Oublier','','button-danger')}</div>
+   <div>${button('modelToggle',r.enabled?'Suspendre':'Réactiver')}${button('modelDelete',l10n("Oublier"),'','button-danger')}</div>
   </div>`).join('')}</div>
-  <p>Une modification ici ne change aucun exercice déjà enregistré. Pour corriger une suggestion, choisissez un autre poste ou type lors du prochain import et retenez ce choix.</p>
+  <p>${trHtml("Une modification ici ne change aucun exercice déjà enregistré. Pour corriger une suggestion, choisissez un autre poste ou type lors du prochain import et retenez ce choix.")}</p>
  </div>`)
  const panel=document.querySelector('#dialog .model-library')
  panel.querySelector('[data-model-search]')?.addEventListener('input',e=>{
@@ -244,7 +245,7 @@ export function openModels(){
   if(!row)return
   const r=rules[Number(row.dataset.rule)]
   const op=target.dataset.act==='modelDelete'?'delete':r.enabled?'disable':'enable'
-  if(op==='delete'&&!window.confirm('Oublier définitivement cette suggestion pour toute la résidence ? Les documents et les écritures sont conservés.'))return
+  if(op==='delete'&&!window.confirm(l10n("Oublier définitivement cette suggestion pour toute la résidence ? Les documents et les écritures sont conservés.")))return
   target.disabled=true
   try{
    const updated=await api('documentModel',{key:r.key,rev:r.rev,op,...(r.scope==='redaction'?{scope:r.scope}:{})})
@@ -252,7 +253,7 @@ export function openModels(){
    if(panel.isConnected&&panel.closest('dialog')?.open)openModels()
   }catch(error){
    panel.closest('form').querySelector('.warn').textContent=error.message
-   if(error.status===409)notify('Rouvrez les modèles après actualisation.')
+   if(error.status===409)notify(l10n("Rouvrez les modèles après actualisation."))
   }finally{target.disabled=false}
  }
 }

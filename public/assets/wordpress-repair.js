@@ -1,5 +1,6 @@
 // Ce script ne s'exécute que sur la page de réparation WordPress.
 ;(() => {
+ const {t}=globalThis.CoproI18n
  const wizard=document.getElementById('repair-wizard')
  if(!wizard)return
  const find=selector=>wizard.querySelector(selector)
@@ -17,7 +18,7 @@
  }
  function mask(masked){
   value.type=masked?'password':'text'
-  show.title=masked?'Afficher le code':'Masquer le code'
+  show.title=masked?t('Afficher le code'):t('Masquer le code')
   show.setAttribute('aria-label',show.title)
  }
  function select(tab){
@@ -27,7 +28,7 @@
    item.setAttribute('aria-selected',String(selected))
    document.getElementById(item.getAttribute('aria-controls')).hidden=!selected
   }
-  check.querySelector('span').textContent=tab.id==='tab-hosting'?'Vérifier le dépôt':'J’ai le code'
+  check.querySelector('span').textContent=tab.id==='tab-hosting'?t('Vérifier le dépôt'):t('J’ai le code')
   mask(true)
   say('')
  }
@@ -68,10 +69,10 @@
    wizard.append(link)
    try{link.click()}finally{link.remove()}
    find('#repair-generated').hidden=false
-   download.querySelector('span').textContent='Télécharger à nouveau le même fichier'
-   say('Déposez le fichier sur le serveur, puis vérifiez le dépôt.')
+   download.querySelector('span').textContent=t('Télécharger à nouveau le même fichier')
+   say(t('Déposez le fichier sur le serveur, puis vérifiez le dépôt.'))
   }catch{
-   say('Téléchargement impossible. Utilisez un navigateur récent en HTTPS ou la commande SSH.',true)
+   say(t('Téléchargement impossible. Utilisez un navigateur récent en HTTPS ou la commande SSH.'),true)
   }finally{
    if(objectUrl)setTimeout(()=>URL.revokeObjectURL(objectUrl),10000)
   }
@@ -84,7 +85,7 @@
    const secret=source===value
    try{
     await navigator.clipboard.writeText(secret?source.value:source.textContent)
-    say(secret?'Code copié. Gardez-le confidentiel.':'Commande copiée.')
+    say(secret?t('Code copié. Gardez-le confidentiel.'):t('Commande copiée.'))
    }catch{
     if(secret){
      mask(false)
@@ -96,7 +97,7 @@
      window.getSelection().removeAllRanges()
      window.getSelection().addRange(range)
     }
-    say('Copie automatique indisponible. Copiez le texte sélectionné avec votre appareil.')
+    say(t('Copie automatique indisponible. Copiez le texte sélectionné avec votre appareil.'))
    }
   })
  }
@@ -116,7 +117,7 @@
   const hosting=active().id==='tab-hosting'
   check.disabled=true
   const method=active()
-  say('Vérification du fichier sur le serveur…')
+  say(t('Vérification du fichier sur le serveur…'))
   try{
    // Le contrôle de présence ne reçoit jamais la clé. Seul le formulaire final la transmet au portail.
    const response=await fetch(url,{headers:{Accept:'application/json'},cache:'no-store',mode:'same-origin',redirect:'error'})
@@ -124,8 +125,8 @@
    const result=await response.json()
    if(method!==active())return
    if(result.ready!==true){
-    say(hosting?'Aucun fichier valide détecté. Vérifiez le nom, le dossier et la date du fichier, puis réessayez.':
-     'Aucun code valide détecté. Exécutez la commande sur le serveur du portail puis réessayez.',true)
+    say(hosting?t('Aucun fichier valide détecté. Vérifiez le nom, le dossier et la date du fichier, puis réessayez.'):
+     t('Aucun code valide détecté. Exécutez la commande sur le serveur du portail puis réessayez.'),true)
     return
    }
    const template=find('#repair-fields')
@@ -133,14 +134,14 @@
    const field=find('[name=repair_code]')
    const auto=hosting && value.value!==''
    field.value=auto?value.value:''
-   find('#repair-origin').textContent=auto?'Code repris depuis le fichier généré dans cet onglet. Il sera vérifié à la validation.':
-    'Collez le code du terminal ou le contenu du fichier wordpress-repair.key.'
+   find('#repair-origin').textContent=auto?t('Code repris depuis le fichier généré dans cet onglet. Il sera vérifié à la validation.'):
+    t('Collez le code du terminal ou le contenu du fichier wordpress-repair.key.')
    step(true)
    const target=auto?find('[name=client_id]'):field
    target.focus({preventScroll:true})
    first.scrollIntoView({block:'nearest'})
   }catch{
-   if(method===active())say('Le portail ne répond pas. Gardez cet onglet ouvert et réessayez dans quelques instants.',true)
+   if(method===active())say(t('Le portail ne répond pas. Gardez cet onglet ouvert et réessayez dans quelques instants.'),true)
   }finally{check.disabled=false}
  })
  back.addEventListener('click',()=>{
@@ -152,7 +153,7 @@
   value.value=''
   find('form')?.reset()
   find('#repair-generated').hidden=true
-  download.querySelector('span').textContent='Générer et télécharger le fichier .key'
+  download.querySelector('span').textContent=t('Générer et télécharger le fichier .key')
   mask(true)
   say('')
  })

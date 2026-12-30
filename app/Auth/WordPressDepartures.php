@@ -99,6 +99,7 @@ final class WordPressDepartures {
             foreach ($status as $year) $s->run('UPDATE exercises SET actual_status=? WHERE id=?',[$year['actual_status'],$year['id']]);
             $s->run('DELETE FROM oidc_accounts WHERE id=?',[$id]);
             $s->audit('',null,'wordpress.départ');
+            Language::forget($s->root,$id);
             return true;
         });
     }

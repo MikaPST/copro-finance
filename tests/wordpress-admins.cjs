@@ -70,7 +70,7 @@ const list=[primary,member,other]
     return send({review,op:p.op,member:p.id===member.id?member:undefined,requiresProof:simple?false:undefined})
    }
    if(url.pathname==='/')return route.fulfill({contentType:'text/html',body:html})
-   if(/^\/assets\/(?:accounts\.(?:css|js)|style\.css|ui\.js|fonts\/[\w-]+\.woff2)$/.test(url.pathname))
+   if(/^\/assets\/(?:accounts\.(?:css|js)|style\.css|ui\.js|i18n\.js|fonts\/[\w-]+\.woff2)$/.test(url.pathname))
     return route.fulfill({path:path.resolve('public','.'+url.pathname)})
    errors.push('Chemin inattendu');return route.abort()
   })

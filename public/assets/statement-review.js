@@ -1,3 +1,5 @@
+import {t as l10n} from './i18n.js'
+import {trHtml} from './i18n.js'
 import {date,esc,money} from './ui.js'
 import {amountInCents} from './expense-form.js'
 import {key} from './document-analysis.js'
@@ -8,14 +10,14 @@ import {isWorkAccount} from './syndic-tables.js'
 export function reviewRows(type,rows){
  if(rows.length<8||!['statement','budget'].includes(type))return rows.join('')
  const budget=type==='budget'
- return `<section class="statement-list" aria-label="Vérification des lignes">
+ return `<section class="statement-list" aria-label="${trHtml("Vérification des lignes")}">
   <div data-line-tools>
-   <input type="search" aria-label="Chercher dans les lignes" placeholder="${budget?'Poste, montant…':'Fournisseur, référence, compte…'}">
-   <select aria-label="Afficher les lignes">
-    <option value="all">Toutes les lignes</option>
-    <option value="invalid">À corriger</option>
-    ${budget?'':'<option value="similar">Similaires</option><option value="work">Travaux</option>'}
-    <option value="credit">Montants négatifs</option>
+   <input type="search" aria-label="${trHtml("Chercher dans les lignes")}" placeholder="${budget?'Poste, montant…':'Fournisseur, référence, compte…'}">
+   <select aria-label="${trHtml("Afficher les lignes")}">
+    <option value="all">${trHtml("Toutes les lignes")}</option>
+    <option value="invalid">${trHtml("À corriger")}</option>
+    ${budget?'':`<option value="similar">${trHtml("Similaires")}</option><option value="work">${trHtml("Travaux")}</option>`}
+    <option value="credit">${trHtml("Montants négatifs")}</option>
    </select>
    <small role="status"></small>
   </div>
@@ -38,7 +40,7 @@ export function setupRows(root,showPage){
    entry.hidden=!entry.contains(document.activeElement)&&(!d.search.includes(term)||test!=='all'&&!d[test])
    if(!entry.hidden)visible++
   }
-  tools.querySelector('small').textContent=visible+' sur '+entries.length+' · Le contrôle porte sur toutes les lignes.'
+  tools.querySelector('small').textContent=visible+(' '+l10n('sur')+' ')+entries.length+' · Le contrôle porte sur toutes les lignes.'
  }
  tools.oninput=e=>{e.stopPropagation();filter()}
  tools.onkeydown=e=>{if(e.key==='Enter')e.preventDefault()}

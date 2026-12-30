@@ -1,6 +1,6 @@
 <?php
 declare(strict_types=1);
-use CoproFinance\{Access,Api,LocalAccounts,LocalAuth,Portal,Problem,Store};
+use CoproFinance\{Access,Api,I18n,Language,LocalAccounts,LocalAuth,Portal,Problem,Store};
 use function CoproFinance\{configuration,ensure,encode};
 
 ini_set('display_errors','0');
@@ -44,6 +44,7 @@ try {
         exit;
     }
     $financeConfig=configuration();
+    I18n::use(Language::site($financeConfig['storage']));
     $financeAction=$_GET['action']??'';
     ensure(is_string($financeAction),'Action invalide',400);
     ensure(!in_array($financeAction,['installCheck','installApply','installOidcStart','installOidcStatus','installOidcPlugin'],true),'L’installation est déjà terminée.',409);
@@ -75,6 +76,7 @@ try {
     $financeAccounts=$financeMode==='local'?new LocalAccounts($financeStore,cfg:$financeConfig):null;
     $financeAuth=$financeAccounts?new LocalAuth($financeStore,$financeAccounts):new CoproFinance\OidcAuth($financeStore);
     $financeUser=$financeAuth->current($financeConfig,$financeAction);
+    I18n::use(Language::forUser($financeConfig['storage'],$financeUser->id));
     if ($financeAction==='') {
         ensure($_SERVER['REQUEST_METHOD']==='GET','Méthode interdite',405);
         header('Content-Type: text/html; charset=UTF-8');
@@ -114,10 +116,11 @@ try {
         try {$financeApi->portal->s->audit('', $financeUser,'refus','',null,(string)$code);} catch (Throwable) {}
     }
     if ($streaming) {
-        echo encode(['error'=>'Réponse de maintenance incomplète. Vérifiez le statut du portail.'])."\n";
+        echo encode(['error'=>I18n::t('Réponse de maintenance incomplète. Vérifiez le statut du portail.')])."\n";
         exit;
     }
     http_response_code($code);
     header('Content-Type: application/json; charset=UTF-8');
-    echo json_encode(['error'=>$e instanceof Problem?$e->getMessage():'Service indisponible','status'=>$code,'details'=>$e instanceof Problem?$e->details:[]]);
+    $message=$e instanceof Problem?$e->getMessage():'Service indisponible';
+    echo json_encode(['error'=>class_exists(I18n::class,false)?I18n::t($message):$message,'status'=>$code,'details'=>$e instanceof Problem?$e->details:[]]);
 }

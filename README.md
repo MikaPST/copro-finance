@@ -1,40 +1,43 @@
 <div align="center">
   <img src="public/assets/brand/copro.png" width="68" alt="">
   <h1>Copro Finance</h1>
-  <p><strong>Suivez les comptes de votre copropriété, de la facture au bilan d’assemblée générale.</strong><br>
-  Portail libre en français, à héberger sur votre serveur, avec ou sans WordPress.</p>
+  <p><strong>English</strong> &nbsp;·&nbsp; <a href="docs/README.fr.md" lang="fr">Français</a></p>
+  <p><strong>Track your building’s finances, from individual invoices to the annual general meeting.</strong><br>
+  An open-source portal for condominium associations. Host it on your own server, with or without WordPress.</p>
   <p>
-    <a href="https://github.com/MikaPST/copro-finance/actions/workflows/distributions.yml"><img alt="Tests des deux distributions" src="https://github.com/MikaPST/copro-finance/actions/workflows/distributions.yml/badge.svg?branch=main"></a>
-    <a href="https://github.com/MikaPST/copro-finance/releases/latest"><img alt="Version du portail" src="docs/badges/version.svg"></a>
-    <a href="LICENSE"><img alt="Portail sous licence AGPL 3.0 uniquement" src="docs/badges/licence.svg"></a>
+    <a href="https://github.com/MikaPST/copro-finance/actions/workflows/distributions.yml"><img alt="Distribution tests" src="https://github.com/MikaPST/copro-finance/actions/workflows/distributions.yml/badge.svg?branch=main"></a>
+    <a href="https://github.com/MikaPST/copro-finance/releases/latest"><img alt="Portal version" src="docs/badges/version.svg"></a>
+    <a href="LICENSE"><img alt="Portal license, AGPL 3.0 only" src="docs/badges/licence.svg"></a>
   </p>
   <p>
-    <a href="docs/installation.md"><img alt="Portail PHP 8.5 en 64 bits" src="docs/badges/php.svg"></a>
-    <a href="docs/stockage.md"><img alt="Stockage SQLite ou MariaDB" src="docs/badges/stockage.svg"></a>
-    <a href="#docker"><img alt="Image Docker pour Linux amd64" src="docs/badges/docker.svg"></a>
-    <a href="docs/installation.md#copro-finance-connect"><img alt="Extension facultative pour WordPress 6.4 et plus" src="docs/badges/wordpress.svg"></a>
+    <a href="docs/installation.md"><img alt="64-bit PHP 8.5" src="docs/badges/php.svg"></a>
+    <a href="docs/stockage.md"><img alt="SQLite or MariaDB" src="docs/badges/stockage.svg"></a>
+    <a href="#docker"><img alt="Docker image for Linux amd64" src="docs/badges/docker.svg"></a>
+    <a href="docs/installation.md#copro-finance-connect"><img alt="Optional plugin for WordPress 6.4 and later" src="docs/badges/wordpress.svg"></a>
   </p>
   <p>
-    <a href="#installer-copro-finance"><strong>Installer</strong></a> &nbsp;·&nbsp;
-    <a href="#mettre-à-jour-une-installation-classique"><strong>Mettre à jour</strong></a> &nbsp;·&nbsp;
-    <a href="#le-portail-en-images">Captures d’écran</a> &nbsp;·&nbsp;
-    <a href="docs/wiki/README.md">Wiki</a> &nbsp;·&nbsp;
-    <a href="https://github.com/MikaPST/copro-finance/releases/latest">Téléchargements</a>
+    <a href="#install-copro-finance"><strong>Install</strong></a> &nbsp;·&nbsp;
+    <a href="#update-a-standard-installation"><strong>Update</strong></a> &nbsp;·&nbsp;
+    <a href="#screenshots">Screenshots</a> &nbsp;·&nbsp;
+    <a href="docs/wiki/README.md">Wiki (FR)</a> &nbsp;·&nbsp;
+    <a href="https://github.com/MikaPST/copro-finance/releases/latest">Downloads</a>
   </p>
 </div>
 
-## Installer Copro Finance
+## Install Copro Finance
 
-Pour une **première installation**, choisissez une seule commande. Chacune récupère la dernière version stable. [SQLite suffit sur un serveur unique](docs/stockage.md). MariaDB est facultative.
+Choose one method for a **new installation**. Each uses the latest stable release. [SQLite works well on a single server](docs/stockage.md). MariaDB is optional.
 
-| Votre environnement | Accès direct aux commandes |
+**Languages** · The setup wizard offers English, French, Italian, Spanish, German and Portuguese. The primary administrator sets the default. Each member can override it in **My profile** or follow the portal language. Existing installations start in French. Detailed guides are in French.
+
+| Environment | Quick start |
 |:---|:---|
-| Hébergement PHP 8.5 | [Linux en SSH](#installation-classique) · [Sans terminal](docs/installation.md#assistant-de-première-installation) |
-| Docker | [Commande Docker](#docker) · [Compose et MariaDB](#docker-compose) · [Variables](#variables-docker) |
+| PHP 8.5 hosting | [Linux over SSH](#standard-installation) · [Without a terminal](docs/installation.md#assistant-de-première-installation) |
+| Docker | [Docker CLI](#docker) · [Compose and MariaDB](#docker-compose) · [Settings](#docker-settings) |
 
-### Installation classique
+### Standard installation
 
-Ouvrez en SSH **le dossier public du domaine HTTPS** avec le compte du site. Il faut Bash, [PHP 8.5 en 64 bits et ses extensions](docs/installation.md), `curl`, `unzip` et `sha256sum`. Vérifiez que `index.php` et `assets` sont libres et que l’hébergeur autorise les liens symboliques.
+Connect over SSH as the site owner and open the **web root of your HTTPS domain**. You need Bash, [64-bit PHP 8.5 with the required extensions](docs/installation.md), `curl`, `unzip` and `sha256sum`. Check that the names `index.php` and `assets` are available and your host allows symbolic links.
 
 ```bash
 (
@@ -46,25 +49,25 @@ Ouvrez en SSH **le dossier public du domaine HTTPS** avec le compte du site. Il 
 )
 ```
 
-**Ensuite**, conservez le chemin privé affiché, ouvrez votre domaine en HTTPS et saisissez le code d’installation. L’assistant vous propose SQLite ou MariaDB, puis des [comptes locaux](docs/wiki/acces.md#créer-un-accès-local) ou [WordPress](#comptes-wordpress).
+Save the private path shown in your terminal. Open your domain over HTTPS and enter the installation code. Choose SQLite or MariaDB, then [local accounts](docs/wiki/acces.md#créer-un-accès-local) or [WordPress](#wordpress-accounts).
 
-L’empreinte ci-dessus vérifie le [script Linux](https://github.com/MikaPST/copro-finance/blob/main/bin/install-linux.sh). Le script vérifie séparément le dernier ZIP stable et supprime les fichiers temporaires.
+The checksum above verifies the [Linux installer](https://github.com/MikaPST/copro-finance/blob/main/bin/install-linux.sh). The installer checks the latest stable ZIP separately and removes temporary files.
 
 <details>
-<summary><strong>Hébergement mutualisé, fichiers déjà présents et liens symboliques</strong></summary>
+<summary><strong>Shared hosting, existing files and symbolic links</strong></summary>
 
-- L’application et ses données restent dans un dossier privé sous `$HOME`, hors des sites web. PHP doit pouvoir y accéder. L’hébergeur doit autoriser les liens symboliques.
-- L’installateur conserve `.htaccess`, `.user.ini`, `.well-known/` et `robots.txt` s’ils existent.
-- Si l’hébergeur fournit `.htaccess`, comparez-le aux [règles du portail](public/.htaccess) et désactivez le cache des pages. Si la page par défaut persiste, ouvrez `/index.php`.
+- The application and its data stay in a private directory under `$HOME`, outside the web root. PHP needs access to it and your host must support symbolic links.
+- The installer preserves existing `.htaccess`, `.user.ini`, `.well-known/` and `robots.txt` files or directories.
+- If your host provides `.htaccess`, compare it with the [portal rules](public/.htaccess) and disable page caching. If the default page still appears, open `/index.php`.
 
 </details>
 
 <details>
-<summary><strong>Autre méthode · installer sans liens symboliques ou sans SSH</strong></summary>
+<summary><strong>Alternative installation without symbolic links or SSH</strong></summary>
 
-#### Avec une racine web configurable
+#### Using a configurable document root
 
-Depuis un dossier **privé**, hors de la racine web, exécutez ce bloc. Il crée `copro-finance/`, vérifie le ZIP, prépare le code et nettoie les fichiers téléchargés. Il s’arrête si le dossier existe déjà.
+Run this block in a **private directory** outside the web root. It creates `copro-finance/`, verifies the ZIP, prepares the installation code and removes the downloads. It stops if the directory already exists.
 
 ```bash
 (
@@ -86,17 +89,17 @@ Depuis un dossier **privé**, hors de la racine web, exécutez ce bloc. Il crée
 )
 ```
 
-**Sans terminal**, téléchargez `Copro-Finance-<version>.zip` depuis les [versions stables](https://github.com/MikaPST/copro-finance/releases/latest). Vérifiez son empreinte, extrayez-le en privé et [créez le code dans le gestionnaire de fichiers](docs/installation.md#obtenir-le-code-dinstallation).
+**Without a terminal**, download `Copro-Finance-<version>.zip` from the [latest stable release](https://github.com/MikaPST/copro-finance/releases/latest). Verify its checksum, extract it to a private directory and [create the code in your file manager](docs/installation.md#obtenir-le-code-dinstallation).
 
-Dans les deux cas, faites pointer le domaine HTTPS uniquement vers `copro-finance/public/`. Le code se trouve dans `config/installation.key`.
+In both cases, point your HTTPS domain only to `copro-finance/public/`. Find the code in `config/installation.key`.
 
 </details>
 
 ### Docker
 
-**Linux amd64 · SQLite incluse · HTTP sur le port 8080.** Pour une première installation, partez d’un dossier dédié et vide. Aucun fichier `.env` ni sous-dossier à préparer.
+**Linux amd64 · Built-in SQLite · HTTP on port 8080.** Start in an empty directory dedicated to the portal. The container creates the subdirectories. You can skip the `.env` file.
 
-**Stockage sur un NAS ou un autre disque ?** Avant la commande, exécutez par exemple `export COPRO_FINANCE_DATA_DIR="/mnt/user/appdata/copro-finance"`. Sans cette variable, Docker utilise le dossier courant. Évitez les répertoires personnels.
+**Using a NAS or another drive?** Set the storage path first, for example `export COPRO_FINANCE_DATA_DIR="/mnt/user/appdata/copro-finance"`. Otherwise, Docker uses the current directory. Avoid mounting your home directory.
 
 ```bash
 docker run -d --name copro-finance --restart unless-stopped -u 0 \
@@ -105,194 +108,194 @@ docker run -d --name copro-finance --restart unless-stopped -u 0 \
   ghcr.io/mikapst/copro-finance:latest
 ```
 
-Ouvrez **`http://IP-DU-SERVEUR:8080`** ou [http://localhost:8080](http://localhost:8080/) sur le même PC. L’assistant retient l’adresse validée. Pour afficher le code privé, lancez `docker exec copro-finance copro-code`.
+Open **`http://SERVER-IP:8080`** or [http://localhost:8080](http://localhost:8080/) on the Docker host. The wizard saves the address you confirm. Run `docker exec copro-finance copro-code` to display the private installation code.
 
-**Port déjà utilisé ?** Remplacez `-p 8080:8080` par `-p 8589:8080 -e COPRO_FINANCE_PORT=8589` pour ouvrir le portail sur 8589. Le port interne reste `8080`.
+**Port already in use?** Replace `-p 8080:8080` with `-p 8589:8080 -e COPRO_FINANCE_PORT=8589` to use port 8589. The container still listens on `8080`.
 
-Docker crée le dossier hôte s’il manque. L’image y prépare **`config/`**, **`documents/`** et **`storage/`**. La base SQLite est dans `storage/finance.sqlite`. Gardez `/var/lib/copro-finance` tel quel dans la commande.
+Docker creates the host directory if it is missing. The image prepares **`config/`**, **`documents/`** and **`storage/`** inside it. SQLite uses `storage/finance.sqlite`. Keep the container path `/var/lib/copro-finance` unchanged.
 
-`-u 0` permet au lanceur de préparer les dossiers avant de passer au compte `www-data` pour Apache et PHP. En cas d’erreur de droits, lancez `docker logs --tail 20 copro-finance`. [Conserver une installation existante](docs/docker.md#mise-à-jour-de-limage).
+With `-u 0` the launcher can prepare the directories before switching to `www-data` for Apache and PHP. For permission errors, run `docker logs --tail 20 copro-finance`. [Updating an existing installation](docs/docker.md#mise-à-jour-de-limage).
 
-**HTTP est en clair.** Le port est publié sur toutes les interfaces. Limitez-le au réseau privé de confiance. Pour Internet ou WordPress, utilisez un [proxy HTTPS](docs/docker.md#ouvrir-le-portail-en-https). Vous pouvez aussi [passer de HTTP à HTTPS après l’installation](docs/docker.md#changer-ladresse-dun-portail-existant).
+**HTTP sends data in plain text.** The command publishes the port on all interfaces. Restrict access to a trusted private network. For internet access or WordPress, use an [HTTPS reverse proxy](docs/docker.md#ouvrir-le-portail-en-https). You can also [switch to HTTPS after installation](docs/docker.md#changer-ladresse-dun-portail-existant).
 
 #### Docker Compose
 
-Depuis le dossier du projet, enregistrez [compose.yaml](https://github.com/MikaPST/copro-finance/releases/latest/download/compose.yaml) puis lancez la commande suivante.
+Save [compose.yaml](https://github.com/MikaPST/copro-finance/releases/latest/download/compose.yaml) in the project directory and run this command there.
 
 ```bash
 docker compose up -d
 ```
 
-Pour changer le port ou le dossier, placez uniquement les lignes utiles dans `.env` à côté de `compose.yaml` avant le premier démarrage.
+To change the port or storage location before the first start, add only the settings you need to `.env` next to `compose.yaml`.
 
 ```dotenv
 COPRO_FINANCE_PORT=8589
 COPRO_FINANCE_DATA_DIR=/mnt/user/appdata/copro-finance
 ```
 
-Pour une installation existante, conservez le port et les montages actuels.
+For existing installations, keep the current port and mounts.
 
-Affichez le code avec `docker compose exec web copro-code` et les erreurs avec `docker compose logs web`. Pour **MariaDB**, enregistrez [ce modèle autonome](https://github.com/MikaPST/copro-finance/releases/latest/download/compose.mariadb.yaml) sous `compose.yaml`. Il crée les mots de passe et les volumes SQL.
+Run `docker compose exec web copro-code` to display the code and `docker compose logs web` to check for errors. For **MariaDB**, save the [standalone MariaDB template](https://github.com/MikaPST/copro-finance/releases/latest/download/compose.mariadb.yaml) as `compose.yaml`. It creates the database passwords and volumes.
 
-#### Variables Docker
+#### Docker settings
 
-**Toutes les variables ci-dessous sont facultatives.** Avec Compose, placez-les dans `.env` à côté du fichier YAML. Avec `docker run`, utilisez `export` pour le dossier hôte et `-e NOM=valeur` pour les paramètres du conteneur. [Exemple SQLite](https://github.com/MikaPST/copro-finance/blob/main/.env.example) · [Exemple MariaDB](https://github.com/MikaPST/copro-finance/blob/main/.env.mariadb.example).
+**All settings below are optional.** With Compose, put them in `.env` next to your YAML file. With `docker run`, use `export` for the host directory and `-e NAME=value` for container settings. [SQLite example](https://github.com/MikaPST/copro-finance/blob/main/.env.example) · [MariaDB example](https://github.com/MikaPST/copro-finance/blob/main/.env.mariadb.example).
 
-| Variable | Valeur par défaut | Utilisation |
+| Variable | Default | Purpose |
 |---|---|---|
-| `COPRO_FINANCE_PORT` | `8080` | À préciser uniquement pour un autre port hôte. Avec `docker run`, utilisez le même numéro à gauche de `-p`. |
-| `COPRO_FINANCE_BIND_IP` | `0.0.0.0` | Compose. Utilisez `127.0.0.1` pour réserver le port à l’hôte. Avec `docker run`, utilisez `-p 127.0.0.1:8080:8080`. |
-| `COPRO_FINANCE_DATA_DIR` | Dossier courant ou du projet Compose | Chemin absolu du stockage sur l’hôte. Avec `docker run`, définissez la variable dans le terminal avant le démarrage. Compose lit aussi le fichier `.env`. |
-| `COPRO_FINANCE_PORTAL` | `auto` | Adresse choisie lors de l’installation. Pour un proxy HTTPS, fixez l’adresse publique, par exemple `https://finance.example.org`. |
-| `COPRO_FINANCE_ALLOW_HTTP_LAN` | `1` en mode automatique | `0` limite HTTP à la boucle locale. Avec `docker run` et une adresse HTTP privée fixée explicitement, renseignez `1`. |
-| `COPRO_FINANCE_PROXY_CIDR` | `127.0.0.1/32` | Adresse du proxy de confiance telle que vue par le conteneur. |
-| `COPRO_FINANCE_IMAGE` | Version du modèle | Compose. Pour suivre la dernière version stable, indiquez `ghcr.io/mikapst/copro-finance:latest` dans `.env`. La [mise à jour du service web](docs/docker.md#mise-à-jour-de-limage) reste à lancer sur l’hôte. |
-| `COPRO_FINANCE_DB_NAME` | `copro_finance` | MariaDB. Nom de la base à la première installation. |
-| `COPRO_FINANCE_DB_USER` | `copro_finance` | MariaDB. Nom du compte SQL du portail. |
-| `COMPOSE_FILE` | `compose.yaml` | Compose. Autre fichier à utiliser, par exemple `compose.mariadb.yaml`. |
+| `COPRO_FINANCE_PORT` | `8080` | Set only when using a different host port. With `docker run`, use the same number on the left of `-p`. |
+| `COPRO_FINANCE_BIND_IP` | `0.0.0.0` | Compose bind address. Set `127.0.0.1` for host-only access. With `docker run`, use `-p 127.0.0.1:8080:8080`. |
+| `COPRO_FINANCE_DATA_DIR` | Current directory or Compose project directory | Absolute storage path on the host. For `docker run`, set it in your shell first. Compose also reads `.env`. |
+| `COPRO_FINANCE_PORTAL` | `auto` | Address confirmed during setup. For an HTTPS proxy, set the public URL, for example `https://finance.example.org`. |
+| `COPRO_FINANCE_ALLOW_HTTP_LAN` | `1` in automatic mode | `0` restricts HTTP to loopback. For `docker run` with an explicit private HTTP address, set `1`. |
+| `COPRO_FINANCE_PROXY_CIDR` | `127.0.0.1/32` | Trusted proxy address as seen by the container. |
+| `COPRO_FINANCE_IMAGE` | Template version | Compose image. To follow the latest stable release, set `ghcr.io/mikapst/copro-finance:latest` in `.env`. Run the [web service update](docs/docker.md#mise-à-jour-de-limage) on the host. |
+| `COPRO_FINANCE_DB_NAME` | `copro_finance` | MariaDB database name at first setup. |
+| `COPRO_FINANCE_DB_USER` | `copro_finance` | MariaDB account for the portal. |
+| `COMPOSE_FILE` | `compose.yaml` | Alternative Compose file, for example `compose.mariadb.yaml`. |
 
 <details>
-<summary><strong>Variables internes, secrets et compatibilité des anciens projets</strong></summary>
+<summary><strong>Internal variables, secrets and compatibility with earlier versions</strong></summary>
 
-Ces paramètres sont fournis par l’image et les modèles. Pour les remplacer, adaptez la section `environment` du service ou utilisez `docker run -e`. Gardez les mots de passe hors du fichier `.env`.
+The image and templates supply these settings. To override them, edit the service’s `environment` section or use `docker run -e`. Keep passwords outside `.env`.
 
-| Variable | Valeur habituelle | Rôle |
+| Variable | Typical value | Purpose |
 |---|---|---|
-| `COPRO_FINANCE_DOCKER` | `1` | Active le mode conteneur. |
-| `COPRO_FINANCE_CONFIG` | `/var/lib/copro-finance/config/local.php` | Configuration privée de l’installation. |
-| `COPRO_FINANCE_STORAGE` | `/var/lib/copro-finance/storage` | Base locale, comptes et sauvegardes. Le dossier voisin `documents` conserve les pièces. |
-| `COPRO_FINANCE_INSTALL_TOKEN_FILE` | `/var/lib/copro-finance/config/installation.key` | Code d’installation. Un secret existant monté dans `/run/secrets/installation` reste prioritaire par défaut. |
-| `COPRO_FINANCE_DB_DRIVER` | `sqlite` ou `mariadb` | Sans paramètres SQL, SQLite est intégrée. Le modèle MariaDB choisit son moteur. Avec `docker run`, `COPRO_FINANCE_DB_HOST` déclenche MariaDB et nécessite un nom, un utilisateur et un fichier de mot de passe. Aucun transfert automatique de données. |
-| `COPRO_FINANCE_DB_HOST` | `db` avec Compose | Nom du service MariaDB sur le réseau privé. |
-| `COPRO_FINANCE_DB_PORT` | `3306` | Port interne de MariaDB. |
-| `COPRO_FINANCE_DB_PASSWORD_FILE` | `/run/secrets/application` | Fichier du mot de passe lu par le portail. |
-| `MARIADB_DATABASE` et `MARIADB_USER` | `copro_finance` | Reprennent `COPRO_FINANCE_DB_NAME` et `COPRO_FINANCE_DB_USER` pour initialiser MariaDB. |
-| `MARIADB_PASSWORD_FILE` | `/run/secrets/application` | Fichier du mot de passe applicatif lu par MariaDB. |
-| `MARIADB_ROOT_HOST` | `localhost` | Restreint le compte de maintenance au conteneur MariaDB. |
-| `MARIADB_ROOT_PASSWORD_FILE` | `/run/db-admin/root` | Mot de passe de maintenance inaccessible au portail. |
-| `COPRO_FINANCE_SECRETS_DIR` | `./var` sur les anciens modèles | Dossier des secrets externes des installations antérieures à la 1.5.6. Conservez-le. |
-| `COMPOSE_PATH_SEPARATOR` | `:` sur les anciens modèles Linux | Sépare les deux fichiers d’un ancien projet MariaDB. |
+| `COPRO_FINANCE_DOCKER` | `1` | Enables container mode. |
+| `COPRO_FINANCE_CONFIG` | `/var/lib/copro-finance/config/local.php` | Private installation settings. |
+| `COPRO_FINANCE_STORAGE` | `/var/lib/copro-finance/storage` | Local database, accounts and backups. The adjacent `documents` directory holds supporting documents. |
+| `COPRO_FINANCE_INSTALL_TOKEN_FILE` | `/var/lib/copro-finance/config/installation.key` | Installation code. An existing secret mounted at `/run/secrets/installation` takes precedence by default. |
+| `COPRO_FINANCE_DB_DRIVER` | `sqlite` or `mariadb` | SQLite is built in. The MariaDB template selects MariaDB. With `docker run`, `COPRO_FINANCE_DB_HOST` selects MariaDB and requires a database name, user and password file. Existing data stays in its original database. |
+| `COPRO_FINANCE_DB_HOST` | `db` in Compose | MariaDB service name on the private network. |
+| `COPRO_FINANCE_DB_PORT` | `3306` | Internal MariaDB port. |
+| `COPRO_FINANCE_DB_PASSWORD_FILE` | `/run/secrets/application` | Password file read by the portal. |
+| `MARIADB_DATABASE` and `MARIADB_USER` | `copro_finance` | Use `COPRO_FINANCE_DB_NAME` and `COPRO_FINANCE_DB_USER` to initialize MariaDB. |
+| `MARIADB_PASSWORD_FILE` | `/run/secrets/application` | Application password file read by MariaDB. |
+| `MARIADB_ROOT_HOST` | `localhost` | Limits the maintenance account to the MariaDB container. |
+| `MARIADB_ROOT_PASSWORD_FILE` | `/run/db-admin/root` | Maintenance password file inaccessible to the portal. |
+| `COPRO_FINANCE_SECRETS_DIR` | `./var` on older templates | Keep this external secrets directory for installations from before 1.5.6. |
+| `COMPOSE_PATH_SEPARATOR` | `:` on older Linux templates | Separates the two files in a legacy MariaDB project. |
 
 </details>
 
-[Image Docker](https://github.com/MikaPST/copro-finance/pkgs/container/copro-finance) · [Guide complet](docs/docker.md) · [Sauvegardes et volumes](docs/docker.md#conservation-et-maintenance)
+[Docker image](https://github.com/MikaPST/copro-finance/pkgs/container/copro-finance) · [Full guide](docs/docker.md) · [Backups and volumes](docs/docker.md#conservation-et-maintenance)
 
-## Mettre à jour une installation classique
+## Update a standard installation
 
-**Administration → Maintenance → Vérifier maintenant → Mettre à jour**. Gardez l’onglet ouvert jusqu’à la fin, puis cliquez sur **Actualiser le portail**. Une sauvegarde des exercices et des pièces est vérifiée avant le remplacement des fichiers.
+In the portal, go to **Administration → Maintenance → Vérifier maintenant → Mettre à jour**. Keep the tab open until the update completes, then select **Actualiser le portail**. The portal backs up your financial years and documents and verifies the backup before replacing files.
 
-Chaque vérification manuelle interroge GitHub. La recherche automatique se fait à la première visite d’un membre connecté toutes les 24 h. [Alertes par e-mail](docs/wiki/maintenance.md#e-mails-aux-administrateurs) · [Mises à jour automatiques](docs/wiki/maintenance.md#correctifs-automatiques-quotidiens)
+Each manual check queries GitHub. Automatic checks run on the first signed-in visit every 24 hours. [Email alerts](docs/wiki/maintenance.md#e-mails-aux-administrateurs) · [Automatic updates](docs/wiki/maintenance.md#correctifs-automatiques-quotidiens)
 
-### Depuis un terminal SSH
+### Over SSH
 
-Depuis le **dossier public** de l’installation Linux, appliquez la dernière version compatible.
+From the Linux installation’s **web root**, apply the latest compatible release.
 
 ```bash
 (p=$(realpath ./index.php) && cd "$(dirname "$p")/.." && php bin/update.php --apply)
 ```
 
-Pour vérifier sans installer, remplacez `--apply` par `--check`. Depuis le **dossier privé** qui contient `bin/` et `app/`, utilisez directement `php bin/update.php --check` ou `php bin/update.php --apply`.
+To check without installing, replace `--apply` with `--check`. From the **private directory** containing `bin/` and `app/`, run `php bin/update.php --check` or `php bin/update.php --apply` directly.
 
 <details>
-<summary><strong>Anciennes versions et migration des tables SQLite ou MariaDB</strong></summary>
+<summary><strong>Older releases and SQLite or MariaDB migrations</strong></summary>
 
-Depuis la série 1.4.x, utilisez la [commande de secours](docs/wiki/maintenance.md#commande-de-secours) après sauvegarde. Depuis la 1.3.x, le carnet de contacts nécessite la migration 021.
+For 1.4.x, back up your installation and use the [recovery command](docs/wiki/maintenance.md#commande-de-secours). For 1.3.x, the contact directory requires migration 021.
 
-Si les notes de version demandent une migration, suivez le [guide de migration et de retour arrière](docs/wiki/maintenance.md#migrer-les-tables-du-portail). Sauvegardez l’installation, suspendez les accès et les tâches planifiées, puis rattachez la configuration et le stockage au nouveau dossier privé. Vérifiez la base ciblée avant d’y exécuter la commande.
+If the release notes require a migration, follow the [migration and rollback guide](docs/wiki/maintenance.md#migrer-les-tables-du-portail). Back up the installation, pause access and scheduled jobs, then reconnect the configuration and storage to the new private directory. Verify the target database before running this command.
 
 ```bash
 php bin/finance.php init && php bin/finance.php check
 ```
 
-Vérifiez que `integrity` vaut `ok` et `foreignKeys` vaut `0` avant la remise en service. Les tables WordPress restent séparées.
+Check that `integrity` is `ok` and `foreignKeys` is `0` before restoring access. WordPress tables remain separate.
 
 </details>
 
-**Vous utilisez Docker ?** Suivez la [procédure de mise à jour de l’image](docs/docker.md#mise-à-jour-de-limage) pour conserver les volumes et les secrets.
+**Using Docker?** Follow the [image update procedure](docs/docker.md#mise-à-jour-de-limage) to keep your volumes and secrets.
 
-## Le portail en images
+## Screenshots
 
-Le conseil syndical peut rapprocher une facture de son budget, retrouver la page du justificatif et poser une question au syndic. Les copropriétaires consultent le bilan après publication. **Toutes les captures utilisent des données fictives.**
+The board can compare invoices against the budget, find the relevant page of a supporting document and ask the property manager a question. Owners see the financial summary after publication. **All screenshots use fictional data.**
 
-[![Tableau de bord de la résidence avec budget voté, dépenses et répartition par poste](docs/captures/portail/vue-ensemble.png)](docs/captures/portail/vue-ensemble.png)
+[![Building dashboard with approved budget, expenses and spending by category](docs/captures/portail/vue-ensemble.png)](docs/captures/portail/vue-ensemble.png)
 
-| [Suivre les dépenses](docs/wiki/comptes.md) | [Contrôler les justificatifs](docs/wiki/import-et-publication.md) |
+| [Track expenses](docs/wiki/comptes.md) | [Review supporting documents](docs/wiki/import-et-publication.md) |
 |:---|:---|
-| [![Dépenses par poste avec accès aux factures](docs/captures/portail/depenses.png)](docs/captures/portail/depenses.png) | [![Pièces et propositions de lecture des PDF](docs/captures/portail/documents.png)](docs/captures/portail/documents.png) |
+| [![Expenses by category with access to invoices](docs/captures/portail/depenses.png)](docs/captures/portail/depenses.png) | [![Documents and suggested entries from PDFs](docs/captures/portail/documents.png)](docs/captures/portail/documents.png) |
 
-La lecture des PDF et des scans se fait dans le navigateur. Avant de partager une copie, vérifiez les montants et [masquez les informations personnelles](docs/wiki/masques.md) sur chaque page conservée.
+The browser processes PDFs and scans. Before sharing a copy, check the amounts and [redact personal information](docs/wiki/masques.md) on every page you keep.
 
 <details>
-<summary><strong>Budgets, comparatifs, revue des comptes et travaux</strong></summary>
+<summary><strong>Budgets, comparisons, account reviews and building works</strong></summary>
 
-| Budget par poste | Comparatif sur trois exercices |
+| Budget by category | Three-year comparison |
 |:---|:---|
-| [![Budget prévu et consommé](docs/captures/portail/budgets.png)](docs/captures/portail/budgets.png) | [![Évolution des charges sur trois exercices](docs/captures/portail/comparatifs.png)](docs/captures/portail/comparatifs.png) |
-| **Questions à examiner** | **Chantiers en cours** |
-| [![Questions et justificatifs attendus](docs/captures/portail/revue.png)](docs/captures/portail/revue.png) | [![Devis et factures par chantier](docs/captures/portail/travaux.png)](docs/captures/portail/travaux.png) |
-
-</details>
-
-<details>
-<summary><strong>Actions du conseil syndical et carnet de contacts</strong></summary>
-
-| [Suivre les décisions](docs/wiki/coordination.md) | [Partager ses coordonnées](docs/wiki/acces.md#partager-ses-coordonnées) |
-|:---|:---|
-| [![Tableau des actions du conseil syndical](docs/captures/portail/actions.png)](docs/captures/portail/actions.png) | [![Fiches de contact fictives](docs/captures/portail/contacts.png)](docs/captures/portail/contacts.png) |
+| [![Planned and actual spending](docs/captures/portail/budgets.png)](docs/captures/portail/budgets.png) | [![Expenses over three financial years](docs/captures/portail/comparatifs.png)](docs/captures/portail/comparatifs.png) |
+| **Questions for review** | **Work in progress** |
+| [![Questions and outstanding documents](docs/captures/portail/revue.png)](docs/captures/portail/revue.png) | [![Quotes and invoices by project](docs/captures/portail/travaux.png)](docs/captures/portail/travaux.png) |
 
 </details>
 
 <details>
-<summary><strong>Vue sur téléphone et assistant d’installation</strong></summary>
+<summary><strong>Board tasks and contact directory</strong></summary>
+
+| [Track decisions](docs/wiki/coordination.md) | [Share contact details](docs/wiki/acces.md#partager-ses-coordonnées) |
+|:---|:---|
+| [![Tasks assigned to the board](docs/captures/portail/actions.png)](docs/captures/portail/actions.png) | [![Sample contact cards](docs/captures/portail/contacts.png)](docs/captures/portail/contacts.png) |
+
+</details>
+
+<details>
+<summary><strong>Mobile dashboard and installation wizard</strong></summary>
 
 <p align="center">
-  <a href="docs/captures/portail/mobile.png"><img src="docs/captures/portail/mobile.png" width="23%" alt="Indicateurs sur téléphone"></a>
+  <a href="docs/captures/portail/mobile.png"><img src="docs/captures/portail/mobile.png" width="23%" alt="Mobile dashboard"></a>
   &nbsp;
-  <a href="docs/captures/portail/installation.png"><img src="docs/captures/portail/installation.png" width="73%" alt="Choix entre SQLite et MariaDB"></a>
+  <a href="docs/captures/portail/installation.png"><img src="docs/captures/portail/installation.png" width="73%" alt="Choosing between SQLite and MariaDB"></a>
 </p>
 
 </details>
 
-## Une place pour chaque membre
+## Roles and access
 
-| Profil | Accès au portail |
+| Role | Portal access |
 |:---|:---|
-| Administrateur | Gère les accès, les contacts et les exercices. Valide la publication des comptes. |
-| Conseil syndical | Contrôle les pièces, prépare la revue et suit les contrats, les travaux et les économies. |
-| Copropriétaire | Consulte le bilan publié et les pièces autorisées. Peut modifier sa fiche de contact. |
-| Syndic | Répond aux questions et consulte les coordonnées partagées avec lui. |
+| Administrator | Manages accounts, contacts and financial years. Approves publication of the accounts. |
+| Board member | Reviews documents, prepares the financial review and tracks contracts, building works and savings. |
+| Owner | Reads published summaries and authorized documents. Can edit their own contact card. |
+| Property manager | Answers questions and sees the contact details shared with them. |
 
-Les justificatifs restent privés jusqu’à leur partage explicite. Modifier un brouillon laisse le bilan publié intact.
+Documents stay private until explicitly shared. Editing a draft leaves the published summary unchanged.
 
-Le portail suit le thème du navigateur. Un clic sur la lune ou le soleil mémorise votre choix dans ce navigateur, même après déconnexion.
+The portal follows the browser’s theme. Select the moon or sun to save your preference in that browser, even after signing out.
 
-### Comptes locaux
+### Local accounts
 
-Chaque membre, y compris le premier administrateur, peut modifier son nom, son prénom, son adresse de connexion et son mot de passe dans [Mon profil](docs/wiki/acces.md#mon-profil). La fiche de contact et ses règles de partage restent indépendantes.
+All members, including the first administrator, can change their first name, last name, sign-in email and password in [Mon profil](docs/wiki/acces.md#mon-profil). Contact details and sharing preferences are separate.
 
-Dans **Administration → Résidence → Gérer les utilisateurs**, filtrez les comptes par profil ou par état et [créez un accès](docs/wiki/acces.md#créer-un-accès-local). Seuls les administrateurs attribuent les rôles.
+Go to **Administration → Résidence → Gérer les utilisateurs** to filter accounts by role or status and [create an account](docs/wiki/acces.md#créer-un-accès-local). Only administrators can assign roles.
 
-### Comptes WordPress
+### WordPress accounts
 
-Le portail fonctionne avec des comptes locaux ou avec [Copro Finance Connect](https://github.com/MikaPST/copro-finance/releases/latest/download/copro-finance-connect.zip). Lors d’une nouvelle liaison, le compte WordPress qui la crée et la confirme devient administrateur principal. Les autres administrateurs WordPress sont sans accès par défaut.
+Use local accounts or connect WordPress with [Copro Finance Connect](https://github.com/MikaPST/copro-finance/releases/latest/download/copro-finance-connect.zip). The WordPress account that creates and confirms a new connection becomes the primary administrator. Other WordPress administrators have no portal access by default.
 
-[Relier WordPress](docs/installation.md#copro-finance-connect) · [Attribuer un profil individuel](docs/wiki/acces.md#attribuer-un-profil-individuel) · [Gérer les départs](docs/wiki/acces.md#départ-dun-membre-wordpress)
+[Connect WordPress](docs/installation.md#copro-finance-connect) · [Assign individual roles](docs/wiki/acces.md#attribuer-un-profil-individuel) · [Remove access](docs/wiki/acces.md#départ-dun-membre-wordpress)
 
-### Assistant IA facultatif
+### Optional AI assistant
 
-Le [serveur MCP](docs/wiki/assistants.md) permet de choisir, par membre et par fonction, entre lecture, proposition à valider et ajout dans un brouillon. Un assistant autorisé à lire un PDF peut en recevoir **l’intégralité**. La revue finale, les envois au syndic et la publication restent humains.
+The [MCP server](docs/wiki/assistants.md) lets you choose permissions per member and feature. Choose read-only access, proposals for approval or direct additions to a draft. An assistant with PDF access may receive **the entire document**. People retain responsibility for final review, messages to the property manager and publication.
 
 <details>
-<summary><strong>Exemple de droits pour un assistant IA</strong></summary>
+<summary><strong>Sample AI assistant permissions</strong></summary>
 
-<p align="center"><a href="docs/captures/portail/mcp.png"><img src="docs/captures/portail/mcp.png" width="520" alt="Droits distincts par fonctionnalité pour un compte fictif du conseil"></a></p>
+<p align="center"><a href="docs/captures/portail/mcp.png"><img src="docs/captures/portail/mcp.png" width="520" alt="Feature permissions for a sample board member"></a></p>
 
 </details>
 
-## Ressources
+## Resources
 
-- **Utilisation** · [Premiers pas](docs/wiki/demarrer.md) · [Guide complet](docs/utilisation.md) · [FAQ](docs/wiki/questions.md) · [Wiki](docs/wiki/README.md)
-- **Administration** · [Installation](docs/installation.md) · [Sauvegardes](docs/wiki/maintenance.md) · [E-mails](docs/exploitation.md#messagerie-smtp) · [Sécurité](docs/securite.md)
-- **Projet** · [Nouveautés](CHANGELOG.md) · [Contribuer](CONTRIBUTING.md) · [API](docs/api.md) · [Signaler un problème](https://github.com/MikaPST/copro-finance/issues) · [Signalement confidentiel](SECURITY.md)
+- **Getting started** · [First steps](docs/wiki/demarrer.md) · [User guide](docs/utilisation.md) · [FAQ](docs/wiki/questions.md) · [Wiki](docs/wiki/README.md)
+- **Administration** · [Installation](docs/installation.md) · [Backups](docs/wiki/maintenance.md) · [Email](docs/exploitation.md#messagerie-smtp) · [Security](docs/securite.md)
+- **Project** · [Changelog](CHANGELOG.md) · [Contributing](CONTRIBUTING.md) · [API](docs/api.md) · [Report an issue](https://github.com/MikaPST/copro-finance/issues) · [Report a security issue privately](SECURITY.md)
 
-Portail sous [AGPL 3.0](LICENSE) · Extension WordPress sous [GPL 2.0 ou ultérieure](wordpress-integration/copro-finance-connect/LICENSE.txt) · [Crédits et licences](NOTICE.md)
+Portal licensed under [AGPL 3.0 only](LICENSE) · WordPress plugin under [GPL 2.0 or later](wordpress-integration/copro-finance-connect/LICENSE.txt) · [Credits and licenses](NOTICE.md)

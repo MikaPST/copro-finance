@@ -2,7 +2,7 @@
 # Code privé · docker compose exec web copro-code
 services:
   web:
-    image: "${COPRO_FINANCE_IMAGE:-ghcr.io/mikapst/copro-finance:1.5.19}"
+    image: "${COPRO_FINANCE_IMAGE:-ghcr.io/mikapst/copro-finance:1.6.0}"
     restart: unless-stopped
     init: true
     # Préparation des trois montages, puis Apache et les commandes PHP sous www-data.

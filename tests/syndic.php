@@ -55,6 +55,7 @@ function runSyndicChecks(string $root): void {
     $_SERVER['REQUEST_METHOD']='GET';
     $inbox=$api->dispatch('syndicInbox');
     syndicCheck($inbox===['user'=>['id'=>Identity::LOCAL_MIN+4,'name'=>'Syndic de test','role'=>'Syndic','syndic'=>true],
+        'language'=>['site'=>'fr','personal'=>null,'effective'=>'fr','canChange'=>false,'needsProof'=>false],
         'nonce'=>LocalAuth::nonce('finance-'),'authMode'=>'local','logout'=>'/?action=logout',
         'logoutNonce'=>LocalAuth::nonce('account'),'rows'=>[]],
         'ouverture sans exercice, aucune mise à disposition automatique');

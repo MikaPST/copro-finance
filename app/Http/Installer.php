@@ -107,6 +107,7 @@ final class Installer {
         return '';
     }
     public static function serve(): void {
+        I18n::use(I18n::detect($_SERVER['HTTP_ACCEPT_LANGUAGE']??''));
         self::fresh();
         $portal=self::origin();
         $get=$_SERVER['REQUEST_METHOD']==='GET';
@@ -114,6 +115,7 @@ final class Installer {
         $secure=str_starts_with($portal,'https://');
         $lan=self::dockerLan();
         $cookie=($secure?'__Host-':'').'ofInstall'.($lan?'Lan'.(parse_url($portal,PHP_URL_PORT)??80):'');
+        $localeCookie=$cookie.'Locale';
         $flags=['path'=>'/','samesite'=>'Strict','secure'=>$secure,'httponly'=>true];
         if ($get && $action==='') {
             ensure(in_array(parse_url($_SERVER['REQUEST_URI']??'/',PHP_URL_PATH),['/','/index.php'],true),'Ressource introuvable.',404);
@@ -130,6 +132,11 @@ final class Installer {
             return;
         }
         if ($get && $secure && $action==='oidcCallback') {
+            // Préférence de présentation uniquement. Le retour WordPress ne transmet pas le cookie Strict du formulaire.
+            if (I18n::valid($_COOKIE[$localeCookie]??null)) {
+                I18n::use($_COOKIE[$localeCookie]);
+                setcookie($localeCookie,'',$flags+['expires'=>1]);
+            }
             self::privateDir(dirname(self::keyFile()));
             $login=['screen'=>'verification','message'=>'','error'=>''];
             try {
@@ -137,7 +144,7 @@ final class Installer {
                 $login['message']='Compte administrateur vérifié. Fermez cet onglet pour revenir à l’assistant.';
             } catch (Problem $e) {
                 http_response_code($e->getCode());
-                $login['error']=$e->getMessage().' Fermez cet onglet et reprenez dans l’assistant.';
+                $login['error']=I18n::t($e->getMessage()).' '.I18n::t('Fermez cet onglet et reprenez dans l’assistant.');
             }
             header('Content-Type: text/html; charset=UTF-8');
             require dirname(__DIR__).'/Views/login.php';
@@ -153,6 +160,9 @@ final class Installer {
         $p=decode($raw);
         ensure(is_array($p) && is_string($p['csrf']??null) && strlen($p['csrf'])===64 &&
             hash_equals($_COOKIE[$cookie]??'',$p['csrf']),'L’assistant a expiré. Rechargez la page.',403);
+        $locale=array_key_exists('locale',$p)?$p['locale']:'fr';
+        ensure(I18n::valid($locale),'Langue du portail non prise en charge.',422);
+        I18n::use($locale);
         $keyFile=self::keyFile();
         self::privateDir(dirname($keyFile));
         ensure(is_file($keyFile),'Le fichier du code d’installation est absent. Ouvrez l’aide à côté du champ pour le préparer.',503,['field'=>'token']);
@@ -181,6 +191,8 @@ final class Installer {
                 if ($connect) {
                     $data=$action==='installOidcStart'?['authorize'=>$flow->begin($settings,$p['csrf'])]
                         :$flow->receipt($settings,$p['csrf'],false);
+                    if ($action==='installOidcStart') setcookie($localeCookie,$locale,
+                        ['path'=>'/','samesite'=>'Lax','secure'=>true,'httponly'=>true,'expires'=>time()+300]);
                     header('Content-Type: application/json; charset=UTF-8');
                     echo encode(['ok'=>true]+$data);
                     return;
@@ -290,14 +302,15 @@ final class Installer {
                 $store=new Store($root,true);
                 $store->installSchema();
             }
-            if ($mode==='local') LocalAccounts::installAdmin($store,$p['admin_email'],$name,$p['admin_password'],$first);
+            $principalId=$mode==='local'?LocalAccounts::installAdmin($store,$p['admin_email'],$name,$p['admin_password'],$first):0;
             if ($mode==='wordpress_oidc' && ($identity['authority']??null)==='principal') {
                 WordPressAuthority::install($store,$cfg['oidc']['issuer'],$identity);
             }
+            Language::install($root,$p['locale']??'fr',$principalId);
             $store->audit('',null,'installation',$mode.' · '.$db['driver']);
             self::writeOnce($path.'.installed',now()."\n");
             ensure(!file_exists($path) && !is_link($path) && rename($pending,$path),'Configuration non activée. Vérifiez les fichiers privés.',503);
         }
-        return ['ok'=>true,'checks'=>$checks,'portal'=>$portal];
+        return ['ok'=>true,'checks'=>array_map(I18n::t(...),$checks),'portal'=>$portal];
     }
 }

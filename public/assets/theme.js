@@ -18,7 +18,8 @@
   root.dataset.theme=dark?'dark':'light'
   for(const button of document.querySelectorAll('.login-theme,.install-theme,#theme-switch,#syndic-theme')){
    button.hidden=false
-   button.title=dark?'Passer au thème clair':'Passer au thème sombre'
+   const label=dark?'Passer au thème clair':'Passer au thème sombre'
+   button.title=globalThis.CoproI18n?.t(label)??label
    if(button.id==='syndic-theme')button.setAttribute('aria-pressed',String(dark))
    else button.setAttribute('aria-label',button.title)
    button.onclick=()=>{
@@ -30,6 +31,7 @@
  }
  apply()
  document.addEventListener('DOMContentLoaded',apply,{once:true})
+ window.addEventListener('copro:locale',apply)
  system.addEventListener('change',apply)
  window.addEventListener('storage',event=>{
   if(event.key===key||event.key===null){

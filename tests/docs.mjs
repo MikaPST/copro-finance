@@ -4,7 +4,8 @@ import {execFileSync} from 'node:child_process'
 import {dirname,resolve,relative} from 'node:path'
 import assert from 'node:assert/strict'
 import {createHash} from 'node:crypto'
-const documents=['README.md','docs/docker.md','NOTICE.md','SECURITY.md','CONTRIBUTING.md',...readdirSync('docs/wiki').filter(s=>s.endsWith('.md')).map(s=>'docs/wiki/'+s)]
+const guides=['README.md','docs/README.fr.md']
+const documents=[...guides,'docs/docker.md','NOTICE.md','SECURITY.md','CONTRIBUTING.md',...readdirSync('docs/wiki').filter(s=>s.endsWith('.md')).map(s=>'docs/wiki/'+s)]
 const read=f=>readFileSync(f,'utf8')
 const version=read('app/version.php').match(/return '([0-9.]+(?:-[a-zA-Z0-9.-]+)?)'/)[1]
 const wordpress=read('wordpress-integration/copro-finance-connect/copro-finance-connect.php')
@@ -47,7 +48,7 @@ for(const [id,left,right,tone] of badges){
   writeFileSync(file,svg)
  }
  assert.equal(read(file).replaceAll('\r\n','\n'),svg,'Actualisez les badges avec node tests/docs.mjs --prepare-release')
- assert(read('README.md').includes('src="'+file+'"'))
+ for(const guide of guides)assert(read(guide).includes('src="'+relative(dirname(guide),file).replaceAll('\\','/')+'"'),guide+' · '+file)
 }
 let total=0
 for(const file of documents){
@@ -66,58 +67,71 @@ for(const file of documents){
   total++
  }
 }
-const readme=read('README.md').replaceAll('\r\n','\n')
-const install=readme.split('### Installation classique\n')[1]?.split('## Une place pour chaque membre')[0]
-assert(install,'Parcours d’installation absent')
-const docker=install.split('### Docker\n')[1]
-assert(docker,'Section Docker absente')
-const blocks=[...install.matchAll(/```bash\n([\s\S]*?)\n```/g)].map(match=>match[1])
-for(const block of blocks)assert.doesNotMatch(block,/(?:\/v|copro-finance[:-])\d+\.\d+/i,'Version figée dans une commande d’installation')
-const launchers=blocks.filter(b=>b.includes('/main/bin/install-linux.sh'))
-assert.equal(launchers.length,1,'Une seule commande d’installation Linux est attendue')
-const [launcher]=launchers
 const scriptHash=createHash('sha256').update(readFileSync(new URL('../bin/install-linux.sh',import.meta.url))).digest('hex')
-assert.equal(launcher.match(/sha256_script=([a-f0-9]{64}) &&\n/)?.[1],scriptHash,'Empreinte du script Linux à actualiser dans le README')
-assert.equal(launcher,`(
+const composeFiles=['compose.yaml','compose.mariadb.yaml'].map(read)
+function checkInstall(readme,locale){
+ const [title,end,ip]=locale==='fr'
+  ? ['Installation classique','Mettre à jour une installation classique','IP-DU-SERVEUR']
+  : ['Standard installation','Update a standard installation','SERVER-IP']
+ const install=readme.split('### '+title+'\n')[1]?.split('## '+end+'\n')[0]
+ assert(install,'Parcours d’installation absent')
+ const docker=install.split('### Docker\n')[1]
+ assert(docker,'Section Docker absente')
+ const blocks=[...install.matchAll(/```bash\n([\s\S]*?)\n```/g)].map(match=>match[1])
+ for(const block of blocks)assert.doesNotMatch(block,/(?:\/v|copro-finance[:-])\d+\.\d+/i,'Version figée dans une commande d’installation')
+ const launchers=blocks.filter(b=>b.includes('/main/bin/install-linux.sh'))
+ assert.equal(launchers.length,1,'Une seule commande d’installation Linux est attendue')
+ const [launcher]=launchers
+ assert.equal(launcher.match(/sha256_script=([a-f0-9]{64}) &&\n/)?.[1],scriptHash,'Empreinte du script Linux à actualiser dans le README')
+ assert.equal(launcher,`(
   f=$(mktemp) && trap 'rm -f -- "$f"' EXIT &&
   curl -qfsSLo "$f" \\
     https://raw.githubusercontent.com/MikaPST/copro-finance/main/bin/install-linux.sh &&
   sha256_script=${scriptHash} &&
   printf '%s  %s\\n' "$sha256_script" "$f" | sha256sum -c - && bash "$f"
 )`,'La commande Linux doit contrôler le script avant de le lancer')
-const classic=blocks.find(b=>b.includes('php bin/install.php prepare'))
-assert(classic?.includes('$base/latest')&&classic.includes('mkdir copro-finance'))
-assert(classic.includes(`trap 'rm -f -- "$zip" "$zip.sha256"' EXIT`),'Nettoyage du ZIP et de son empreinte manquant')
-assert.match(classic,/set -e[\s\S]*sha256sum --check --strict "\$zip\.sha256"[\s\S]*unzip -q "\$zip"[\s\S]*php bin\/install\.php prepare/)
-// Une commande par mode, aucun répertoire ni fichier de configuration à préparer.
-const visible=docker.split(/<details\b/i)[0]
-const profiles=[...visible.matchAll(/```bash\n([\s\S]*?)\n```/g)].map(m=>m[1])
-assert.equal(profiles.length,2,'Une commande native et une commande Compose')
-const [runBlock,compose]=profiles
-assert(runBlock.includes('docker run -d')&&runBlock.includes('ghcr.io/mikapst/copro-finance:latest'))
-assert(runBlock.includes('-v "${COPRO_FINANCE_DATA_DIR:-$PWD}:/var/lib/copro-finance"')&&runBlock.includes('-u 0'))
-assert(visible.includes('export COPRO_FINANCE_DATA_DIR=')&&visible.includes('\nCOPRO_FINANCE_DATA_DIR='))
-assert(runBlock.includes('-p 8080:8080'),'Port par défaut sur l’hôte et le conteneur')
-assert(!profiles.some(s=>/mkdir|chown|chmod|prepare\.php|read -|\$IP|\$DIR| -e |--env|COPRO_FINANCE_PORT/.test(s)||s.split('\n').length>4))
-assert.equal(compose,'docker compose up -d')
-assert(visible.includes('-p 8589:8080 -e COPRO_FINANCE_PORT=8589')&&visible.includes('\nCOPRO_FINANCE_PORT=8589\n'))
-assert(visible.includes('http://IP-DU-SERVEUR:8080')&&visible.includes('http://localhost:8080/'))
-assert(visible.includes('/releases/latest/download/compose.yaml')&&visible.includes('/releases/latest/download/compose.mariadb.yaml'))
-assert(visible.includes('compose.mariadb.yaml')&&visible.includes('docker exec copro-finance copro-code'))
-for(const file of ['compose.yaml','compose.mariadb.yaml']){
- const config=read(file)
- assert(config.includes('ghcr.io/mikapst/copro-finance:'+version+'}"'))
- for(const [,name] of config.matchAll(/\$\{(COPRO_FINANCE_\w+)/gm))assert(visible.includes('| `'+name+'` |'),'Variable absente du tableau '+name)
- for(const [,name] of config.matchAll(/^\s+(MARIADB_\w+|COPRO_FINANCE_\w+):/gm))assert(docker.includes('`'+name+'`'),name)
+ const classic=blocks.find(b=>b.includes('php bin/install.php prepare'))
+ assert(classic?.includes('$base/latest')&&classic.includes('mkdir copro-finance'))
+ assert(classic.includes(`trap 'rm -f -- "$zip" "$zip.sha256"' EXIT`),'Nettoyage du ZIP et de son empreinte manquant')
+ assert.match(classic,/set -e[\s\S]*sha256sum --check --strict "\$zip\.sha256"[\s\S]*unzip -q "\$zip"[\s\S]*php bin\/install\.php prepare/)
+ // Une commande par mode, aucun répertoire ni fichier de configuration à préparer.
+ const visible=docker.split(/<details\b/i)[0]
+ const profiles=[...visible.matchAll(/```bash\n([\s\S]*?)\n```/g)].map(m=>m[1])
+ assert.equal(profiles.length,2,'Une commande native et une commande Compose')
+ const [runBlock,compose]=profiles
+ assert(runBlock.includes('docker run -d')&&runBlock.includes('ghcr.io/mikapst/copro-finance:latest'))
+ assert(runBlock.includes('-v "${COPRO_FINANCE_DATA_DIR:-$PWD}:/var/lib/copro-finance"')&&runBlock.includes('-u 0'))
+ assert(visible.includes('export COPRO_FINANCE_DATA_DIR=')&&visible.includes('\nCOPRO_FINANCE_DATA_DIR='))
+ assert(runBlock.includes('-p 8080:8080'),'Port par défaut sur l’hôte et le conteneur')
+ assert(!profiles.some(s=>/mkdir|chown|chmod|prepare\.php|read -|\$IP|\$DIR| -e |--env|COPRO_FINANCE_PORT/.test(s)||s.split('\n').length>4))
+ assert.equal(compose,'docker compose up -d')
+ assert(visible.includes('-p 8589:8080 -e COPRO_FINANCE_PORT=8589')&&visible.includes('\nCOPRO_FINANCE_PORT=8589\n'))
+ assert(visible.includes('http://'+ip+':8080')&&visible.includes('http://localhost:8080/'))
+ assert(visible.includes('/releases/latest/download/compose.yaml')&&visible.includes('/releases/latest/download/compose.mariadb.yaml'))
+ assert(visible.includes('compose.mariadb.yaml')&&visible.includes('docker exec copro-finance copro-code'))
+ for(const config of composeFiles){
+  assert(config.includes('ghcr.io/mikapst/copro-finance:'+version+'}"'))
+  for(const [,name] of config.matchAll(/\$\{(COPRO_FINANCE_\w+)/gm))assert(visible.includes('| `'+name+'` |'),'Variable absente du tableau '+name)
+  for(const [,name] of config.matchAll(/^\s+(MARIADB_\w+|COPRO_FINANCE_\w+):/gm))assert(docker.includes('`'+name+'`'),name)
+ }
 }
+const [en,fr]=guides.map(name=>read(name).replaceAll('\r\n','\n'))
+assert(en.split('</div>')[0].includes('<a href="docs/README.fr.md" lang="fr">Français</a>'),'Lien vers le README français absent de l’en-tête')
+assert(fr.split('</div>')[0].includes('<a href="../README.md" lang="en">English</a>'),'Lien vers le README anglais absent de l’en-tête')
+checkInstall(en,'en')
+checkInstall(fr,'fr')
+const commands=text=>[...text.matchAll(/^```(?:bash|dotenv)\n[\s\S]*?\n```$/gm)].map(m=>m[0])
+assert.deepEqual(commands(en),commands(fr),'Commandes différentes entre les deux README')
+const settings=text=>[...text.matchAll(/^\| `(?:COPRO_FINANCE_|MARIADB_|COMPOSE_).*$/gm)].map(m=>m[0].split('|').slice(1,3).join('|').match(/`[^`]+`/g))
+assert.deepEqual(settings(en),settings(fr),'Variables ou valeurs Docker différentes entre les deux README')
 const shots=['installation','vue-ensemble','depenses','mobile','documents','actions','budgets','comparatifs','revue','travaux','mcp','contacts']
 for(const shot of shots){
  const path='docs/captures/portail/'+shot+'.png'
- assert(readme.includes(path))
+ assert(en.includes(path) && fr.includes(path.slice('docs/'.length)),path)
  const data=readFileSync(path)
  assert.equal(data.readUInt32BE(0),0x89504e47)
  assert(data.readUInt32BE(16)>=400 && data.readUInt32BE(20)>=750)
 }
 assert(read('LICENSE').includes('GNU AFFERO GENERAL PUBLIC LICENSE'))
 assert(read('wordpress-integration/copro-finance-connect/LICENSE.txt').includes('Version 2, June 1991'))
-console.log(total+' liens internes, '+shots.length+' captures et deux licences vérifiés.')
+console.log('README anglais et français, '+total+' liens internes, '+shots.length+' captures et deux licences vérifiés.')

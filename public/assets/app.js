@@ -1,3 +1,4 @@
+import {t as l10n, trHtml} from './i18n.js'
 import {preferenceKey} from './preferences.js'
 import {$,$$,state as S,api,esc,icon,button,modal,notify,choices,empty,canEdit,enabled,accountLinks} from './ui.js'
 import {dashboard} from './dashboard.js'
@@ -12,8 +13,8 @@ import {contactsPage,mountContacts} from './contacts.js'
 import {localProfile,profileButton} from './local-profile.js'
 import {discoverUpdates} from './admin-page.js'
 const sections={'':['home'],'Finances':['year','budget','expense','question','compare'],'Conseil syndical':['review','syndic','meeting','action','assembly'],'Patrimoine':['contract','work','saving'],'Ressources':['document','contacts','history','admin']}
-const labels={home:'Vue d’ensemble',year:'Exercices',budget:'Budgets',expense:'Dépenses',question:'Analyses',compare:'Comparatifs',review:'Revue des comptes',syndic:'Échanges syndic',meeting:'Mode réunion',action:'Actions',assembly:'Préparation AG',contract:'Contrats',work:'Travaux',saving:'Économies',document:'Documents',history:'Historique',admin:'Administration'}
-labels.contacts='Contacts'
+const labels={home:l10n("Vue d’ensemble"),year:l10n("Exercices"),budget:l10n("Budgets"),expense:l10n("Dépenses"),question:l10n("Analyses"),compare:l10n("Comparatifs"),review:l10n("Revue des comptes"),syndic:l10n("Échanges syndic"),meeting:l10n("Mode réunion"),action:l10n('Actions'),assembly:l10n("Préparation AG"),contract:l10n("Contrats"),work:l10n('Travaux'),saving:l10n("Économies"),document:l10n("Documents"),history:l10n("Historique"),admin:l10n("Administration")}
+labels.contacts=l10n("Contacts")
 const screens={home:dashboard,year:exercises,contacts:contactsPage}
 const handlers={}
 const permitted=k=>enabled(k)&&(['admin','history'].includes(k)?S.data.user.admin:['meeting','action','contract','syndic'].includes(k)?S.data.user.edit:true)
@@ -35,41 +36,41 @@ function render(){
  if(!view&&!['admin','contacts'].includes(S.page))S.page='year'
  $('#nav').innerHTML=Object.entries(sections).map(([group,items])=>{
   const list=items.filter(k=>permitted(k)&&(view||['year','admin','contacts'].includes(k)))
-  return list.length?`${group?`<small>${group}</small>`:''}${list.map(k=>`<a href="#${k}" title="${labels[k]}" ${k===S.page?'aria-current="page"':''}>${icon(k)}<span>${labels[k]}</span></a>`).join('')}`:''
+  return list.length?`${group?`<small>${trHtml(group)}</small>`:''}${list.map(k=>`<a href="#${k}" title="${esc(labels[k])}" ${k===S.page?'aria-current="page"':''}>${icon(k)}<span>${esc(labels[k])}</span></a>`).join('')}`:''
  }).join('')
- const who=S.data.authMode==='local'?profileButton(user):`<b>${esc(user.name||'Compte n° '+user.id)}</b><small>${esc(user.role)}</small>`
+ const who=profileButton(user)
  $('#account').innerHTML=who+accountLinks(S.data)
- $('#year').innerHTML=choices(years.map(e=>e.id),S.id)||'<option>Aucun exercice</option>'
+ $('#year').innerHTML=choices(years.map(e=>e.id),S.id)||`<option>${trHtml("Aucun exercice")}</option>`
  $('#year').disabled=!years.length
  $('#menu').setAttribute('aria-expanded',String(matchMedia('(max-width:860px)').matches?document.body.classList.contains('open'):!document.body.classList.contains('fold')))
  $('#crumb').textContent=document.documentElement.dataset.appName+'   /   '+labels[S.page]
  $('#tools [data-act=notifications]')?.remove()
- if(user.edit&&enabled('notifications'))$('#tools').insertAdjacentHTML('afterbegin',`<button data-act="notifications" aria-label="Notifications">${icon('bell')}</button>`)
+ if(user.edit&&enabled('notifications'))$('#tools').insertAdjacentHTML('afterbegin',`<button data-act="notifications" aria-label="${trHtml("Notifications")}">${icon('bell')}</button>`)
  const e=S.page==='contacts'?null:view?.exercise
  const today=new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Paris',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date())
  const inProgress=e?.start&&e.start<=today&&today<=e.end
  const period=S.page==='home'&&e?.state==='Publié'?
-  (e.actual_status==='Approuvé'?'Comptes approuvés':!e.start||!e.end?'Dates à vérifier':
-   inProgress?'Exercice en cours':e.end<today?'Exercice clos':'Budget prévisionnel'):e?.state
- const help=['home','budget','expense','compare'].includes(S.page)?button('reading','Comprendre les chiffres'):''
- const heading=S.page==='admin'?'':`<div class="heading"><div><div class="eyebrow">${e?esc(e.id)+' · '+esc(period):esc(document.documentElement.dataset.residence)}</div><h1>${labels[S.page]}</h1></div><div class="actions">${help}${view&&!['syndic','action','contacts'].includes(S.page)?button('export','Exporter','export'):''}</div></div>`
+  (e.actual_status==='Approuvé'?l10n("Comptes approuvés"):!e.start||!e.end?l10n("Dates à vérifier"):
+   inProgress?l10n("Exercice en cours"):e.end<today?l10n("Exercice clos"):l10n("Budget prévisionnel")):e?.state
+ const help=['home','budget','expense','compare'].includes(S.page)?button('reading',l10n("Comprendre les chiffres")):''
+ const heading=S.page==='admin'?'':`<div class="heading"><div><div class="eyebrow">${e?esc(e.id)+' · '+trHtml(period):esc(document.documentElement.dataset.residence)}</div><h1>${labels[S.page]}</h1></div><div class="actions">${help}${view&&!['syndic','action','contacts'].includes(S.page)?button('export',l10n("Exporter"),'export'):''}</div></div>`
  const access=e?.state==='Publié'&&user.edit&&!user.admin&&!['year','compare','home'].includes(S.page)?
-  `<div class="year-readonly">${icon('lock')}<span>${user.canReopen?'Pour corriger cet exercice publié, choisissez « Repasser en brouillon ».':'Pour corriger cet exercice publié, demandez sa réouverture à un administrateur.'}</span><a href="#year">Exercices ${icon('arrow')}</a></div>`:''
- $('#main').innerHTML=heading+access+(screens[S.page]||(()=>empty('Aucune donnée disponible.')))()
+  `<div class="year-readonly">${icon('lock')}<span>${user.canReopen?l10n("Pour corriger cet exercice publié, choisissez « Repasser en brouillon »."):l10n("Pour corriger cet exercice publié, demandez sa réouverture à un administrateur.")}</span><a href="#year">${trHtml("Exercices")} ${icon('arrow')}</a></div>`:''
+ $('#main').innerHTML=heading+access+(screens[S.page]||(()=>empty(l10n("Aucune donnée disponible."))))()
  if(S.page==='contacts')mountContacts($('[data-contacts]'))
  if(S.page==='year'){
   filterYears()
-  if(years.length&&user.admin)$('#main .heading .actions').insertAdjacentHTML('beforeend',button('create','Créer un exercice','add','button-confirm'))
+  if(years.length&&user.admin)$('#main .heading .actions').insertAdjacentHTML('beforeend',button('create',l10n("Créer un exercice"),'add','button-confirm'))
  }
  if(view&&S.page==='home'){
-  $('#main .heading .actions').insertAdjacentHTML('beforeend',button('annual',user.edit?'Bilan interne PDF':'Bilan PDF','export','primary'))
+  $('#main .heading .actions').insertAdjacentHTML('beforeend',button('annual',user.edit?l10n("Bilan interne PDF"):l10n("Bilan PDF"),'export','primary'))
  }
  if(canEdit()&&S.page==='document'){
-  $('#main .heading .actions').insertAdjacentHTML('afterbegin',button('documentModels','Modèles de lecture','document'))
+  $('#main .heading .actions').insertAdjacentHTML('afterbegin',button('documentModels',l10n("Modèles de lecture"),'document'))
  }
  if(canEdit()&&S.page==='expense')mountExpenseDrop($('[data-expenses]'))
  if(canEdit()&&['work','budget','meeting','contract'].includes(S.page)){
-  $('#main .heading .actions').insertAdjacentHTML('afterbegin',button('intake','Analyser un document','document'))
+  $('#main .heading .actions').insertAdjacentHTML('afterbegin',button('intake',l10n("Analyser un document"),'document'))
  }
  document.title=labels[S.page]+' · '+document.documentElement.dataset.appName
  S.updateSyndicCount?.(S.data.syndicPending)
@@ -90,12 +91,12 @@ async function load(id=S.id,firstVisit=false){
   sessionStorage.setItem(preferenceKey(sessionStorage,'year-'+S.data.user.id),S.id)
   if(firstVisit)discoverUpdates()
   history.replaceState(null,'',location.pathname+(S.id?'?exercise='+encodeURIComponent(S.id):'')+location.hash)
-  $('#sync').textContent=S.data.user.edit?'Enregistré':'Lecture seule'
+  $('#sync').textContent=S.data.user.edit?l10n('Enregistré'):l10n("Lecture seule")
   render()
  }catch(err){S.id=old;throw err}
 }
 function changeYear(id){
- if(S.locked){$('#year').value=S.id;throw Error('Terminez les enregistrements avant de changer d’exercice.')}
+ if(S.locked){$('#year').value=S.id;throw Error(l10n("Terminez les enregistrements avant de changer d’exercice."))}
  return load(id)
 }
 Object.assign(handlers,{
@@ -109,7 +110,7 @@ Object.assign(handlers,{
   }
  },
  create:openNewExercise,
- reading:()=>modal('Comprendre les chiffres',readingGuide()),
+ reading:()=>modal(l10n("Comprendre les chiffres"),readingGuide()),
  transition,deleteExercise,reopenAccess
 })
 window.addEventListener('hashchange',()=>{document.body.classList.remove('open');render();$('#main').focus();window.scrollTo(0,0)})
@@ -119,7 +120,7 @@ document.addEventListener('click',async e=>{
  if(!el)return
  const [action,...args]=el.dataset.act.split(':')
  try{
-  if(S.locked&&!['resolve','discard','close'].includes(action))throw Error('Enregistrement en attente. Résolvez les conflits ou attendez la reconnexion.')
+  if(S.locked&&!['resolve','discard','close'].includes(action))throw Error(l10n("Enregistrement en attente. Résolvez les conflits ou attendez la reconnexion."))
   if(handlers[action])await handlers[action](...args)
  }
  catch(err){notify(err.message)}
@@ -132,4 +133,4 @@ initPortfolio()
 try{
  await load(new URLSearchParams(location.search).get('exercise')||'',true)
 }
-catch(err){$('#main').innerHTML=`<article><h1>Accès au dossier</h1><p>${esc(err.message)}</p><a href="/">Revenir à l’accueil</a></article>`}
+catch(err){$('#main').innerHTML=`<article><h1>${trHtml("Accès au dossier")}</h1><p>${esc(err.message)}</p><a href="/">${trHtml("Revenir à l’accueil")}</a></article>`}

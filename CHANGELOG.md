@@ -1,5 +1,12 @@
 # Historique des livraisons
 
+## Copro Finance 1.6.0
+
+- L’assistant propose le français, l’anglais, l’italien, l’espagnol, l’allemand et le portugais en installation classique et Docker.
+- L’administrateur principal choisit la langue commune. Chaque membre peut choisir sa langue dans son profil ou revenir à celle du portail.
+- Les e-mails du portail suivent la préférence du destinataire. Les tableaux partagés utilisent la langue commune.
+- Le README anglais et le README français proposent les mêmes commandes avec un lien de changement de langue en tête de page.
+
 ## Copro Finance 1.5.19
 
 - L’import des dépenses vérifie les références déjà enregistrées en une seule lecture par exercice et par lot de créations. Les lignes du même lot restent contrôlées entre elles.

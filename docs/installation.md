@@ -16,6 +16,17 @@ Pour Docker, suivez le [guide des deux configurations Compose](docker.md). Les �
 
 Au premier affichage, l’assistant utilise le thème clair. La lune ou le soleil en haut à droite permet de changer de thème pour cet onglet. Le portail conserve sa propre préférence.
 
+### Choisir la langue
+
+Avec le ZIP ou Docker, l’assistant propose une langue selon les préférences du navigateur. Sélectionnez **Français**, **English**, **Italiano**, **Español**, **Deutsch** ou **Português**. Le français est utilisé si aucune langue du navigateur ne correspond. Ce choix devient la langue du portail à la fin de l’installation.
+
+- **Administration → Résidence → Langue du portail** permet à l’administrateur principal de changer la langue commune. Elle s’applique à la connexion, aux tableaux publics et aux comptes sans choix personnel.
+- **Mon profil → Langue d’affichage** permet à chaque membre de choisir sa langue sur tous ses appareils, avec un compte local ou WordPress. L’option **Suivre la langue du portail** rétablit le choix commun. Les e-mails du portail suivent la préférence du destinataire.
+
+Après une mise à jour depuis la série 1.5, le portail reste en français. Si une ancienne installation locale ne permet pas d’identifier l’administrateur principal, suivez la commande affichée dans la rubrique **Langue du portail** sur le serveur. Conservez le sous-dossier privé `.languages/` avec le reste du stockage lors d’un transfert d’hébergement.
+
+Le choix de langue conserve les textes saisis, les pièces, les montants en euros et les dates comptables. La reconnaissance des relevés est prévue pour les documents français. L’extension WordPress conserve ses propres écrans.
+
 ### Obtenir le code d’installation
 
 Le bouton **Aide** à côté du champ **Code d’installation** indique où trouver le fichier privé. Sur un hébergement mutualisé, ouvrez **Avec un terminal ou un accès SSH** pour copier la commande de votre choix. Si `config/installation.key` existe, ouvrez-le et copiez sa ligne dans l’assistant. Ce code sert uniquement à l’installation.
@@ -124,7 +135,7 @@ Un mode absent ou différent des deux valeurs indiquées bloque l’ouverture du
 
 ### Démarrer sans WordPress
 
-1. Utiliser une installation isolée avec PHP 64 bits, PDO SQLite, mbstring, Argon2id et les extensions du [guide principal](../README.md). Vérifier que `password_algos()` contient `argon2id` en ligne de commande et sur le serveur web.
+1. Utiliser une installation isolée avec PHP 64 bits, PDO SQLite, mbstring, Argon2id et les extensions du [guide principal](README.fr.md). Vérifier que `password_algos()` contient `argon2id` en ligne de commande et sur le serveur web.
 2. Créer le répertoire privé de stockage. Enregistrer par exemple cette configuration dans `config/local.php` en adaptant les chemins et le domaine.
 
 ```php

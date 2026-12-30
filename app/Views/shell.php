@@ -1,8 +1,9 @@
 <?php require __DIR__.'/brand.php'; ?>
 <!doctype html>
-<html lang="fr" <?= $brandAttrs ?><?= \CoproFinance\Installer::dockerLan()?' data-http-lan':'' ?> data-default-name="<?= $brandEscape(\CoproFinance\Branding::DEFAULTS['name']) ?>" data-default-residence="<?= $brandEscape(\CoproFinance\Branding::DEFAULTS['residence']) ?>">
+<html lang="<?= \CoproFinance\I18n::code() ?>" <?= $brandAttrs ?><?= \CoproFinance\Installer::dockerLan()?' data-http-lan':'' ?> data-default-name="<?= $brandEscape(\CoproFinance\Branding::DEFAULTS['name']) ?>" data-default-residence="<?= $brandEscape(\CoproFinance\Branding::DEFAULTS['residence']) ?>">
 <head>
 <meta charset="utf-8">
+<?= \CoproFinance\I18n::scripts(false,'portal') ?>
 <script src="<?= \CoproFinance\WebAssets::url('theme.js') ?>"></script>
 <?php if ($financeUser->admin): ?>
 <meta name="copro-finance-version" content="<?= $brandEscape(require dirname(__DIR__).'/version.php') ?>">
@@ -14,25 +15,25 @@
     'style','finance','compare','review','exercise','patrimoine','assembly',
     'documents','actions','task-labels','task-dashboard','task-carry','task-share','meeting',
     'document-intake','history','syndic','mcp','accounts','admin','branding',
-    'contacts'
+    'contacts','language-settings'
 ) ?>
 <?= \CoproFinance\WebAssets::module('app') ?>
 </head>
 <body>
-<a href="#main" class="skip">Aller au contenu</a>
+<a href="#main" class="skip"><?= \CoproFinance\I18n::html('Aller au contenu') ?></a>
 <aside id="rail">
 <div class="brand">
 <img src="<?= $appLogo ?>" width="42" height="42" alt="">
 <div><strong><?= $wordmark ?></strong><small><?= $residence ?></small></div>
 </div>
-<nav id="nav" aria-label="Menu principal"></nav><div id="account"></div>
+<nav id="nav" aria-label="<?= \CoproFinance\I18n::html('Menu principal') ?>"></nav><div id="account"></div>
 </aside>
 <div id="workspace">
 <header>
-<button id="menu" aria-label="Menu" aria-controls="rail" aria-expanded="false"></button>
+<button id="menu" aria-label="<?= \CoproFinance\I18n::html('Menu') ?>" aria-controls="rail" aria-expanded="false"></button>
 <img class="mobile-logo" src="<?= $appLogo ?>" width="30" height="30" alt="<?= $residence ?>">
-<span id="crumb"></span><select id="year" aria-label="Exercice actif"></select><button id="sync" aria-live="polite" type="button">Connexion…</button><div id="tools">
- <button id="theme-switch" type="button" aria-label="Changer de thème" hidden>
+<span id="crumb"></span><select id="year" aria-label="<?= \CoproFinance\I18n::html('Exercice actif') ?>"></select><button id="sync" aria-live="polite" type="button"><?= \CoproFinance\I18n::html('Connexion…') ?></button><div id="tools">
+ <button id="theme-switch" type="button" aria-label="<?= \CoproFinance\I18n::html('Changer de thème') ?>" hidden>
   <svg aria-hidden="true" viewBox="0 0 24 24"><path class="moon" d="M19 16A9 9 0 0 1 8 4a9 9 0 1 0 11 12z"/>
   <g class="sun"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></g></svg>
  </button>
@@ -63,12 +64,12 @@
    </svg>
    <div class="opening-status" role="status">
     <h1><?= $residence ?></h1>
-    <p>Ouverture de votre espace…</p>
+    <p><?= \CoproFinance\I18n::html('Ouverture de votre espace…') ?></p>
     <div class="opening-track" aria-hidden="true"></div>
    </div>
   </div>
-  <div class="opening-delay">Le chargement prend plus de temps que prévu. <a href="">Réessayer</a></div>
-  <noscript>Activez JavaScript pour ouvrir le portail.</noscript>
+  <div class="opening-delay"><?= \CoproFinance\I18n::html('Le chargement prend plus de temps que prévu.') ?> <a href=""><?= \CoproFinance\I18n::html('Réessayer') ?></a></div>
+  <noscript><?= \CoproFinance\I18n::html('Activez JavaScript pour ouvrir le portail.') ?></noscript>
  </div>
 </main>
 </div>

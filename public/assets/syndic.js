@@ -1,3 +1,4 @@
+import {t as l10n, trHtml} from './i18n.js'
 import {contactsPage,mountContacts} from './contacts.js'
 import {localProfile,profileButton} from './local-profile.js'
 import {$,state as S,api,esc,icon,modal,notify,accountLinks} from './ui.js'
@@ -6,7 +7,7 @@ import {mount,control,block,answerInput,checked,pdfTags} from './exchange-ui.js'
 const filters={tab:'all',search:'',year:''}
 const root=$('#syndic-inbox'),refresh=$('#syndic-refresh'),dialog=$('#dialog')
 let loading=false,last=null
-$('#syndic-theme').innerHTML=icon('theme')+' Mode sombre'
+$('#syndic-theme').innerHTML=icon('theme')+(" "+l10n("Mode sombre"))
 $('#syndic-account').onclick=e=>{
  if(e.target.closest('[data-act=localProfile]'))localProfile().catch(err=>notify(err.message))
 }
@@ -15,35 +16,35 @@ function locked(){
 }
 function actions(row){
  if(row.status!=='open')return ''
- return control('reply',row.answer?'Compléter ma réponse':'Répondre','button-confirm','syndic')
+ return control('reply',row.answer?l10n("Compléter ma réponse"):l10n("Répondre"),'button-confirm','syndic')
 }
 function respond(op,row){
  if(op!=='reply'||row.status!=='open')return
  const before=row.answer||''
- modal(row.answer?'Compléter ma réponse':'Répondre au conseil',`<div class="sx-form">
-  <small>Exercice ${esc(row.exercise)}</small>
+ modal(row.answer?l10n("Compléter ma réponse"):l10n("Répondre au conseil"),`<div class="sx-form">
+  <small>${trHtml("Exercice")} ${esc(row.exercise)}</small>
   ${block(row.title,row.question)}
   ${pdfTags(row,false)}
-  ${answerInput('answer','Votre réponse',before)}
-  <label>Joindre des PDF<input name="pdfs" type="file" accept=".pdf,application/pdf" multiple></label>
-  <p class="caption">Jusqu’à 5 PDF, 20 Mio au total. Les pièces seront remises au Conseil avec cette réponse.</p>
-  <p class="caption">Votre réponse sera transmise au conseil syndical. Il pourra vous demander un complément. Évitez les informations personnelles.</p>
+  ${answerInput('answer',l10n("Votre réponse"),before)}
+  <label>${trHtml("Joindre des PDF")}<input name="pdfs" type="file" accept=".pdf,application/pdf" multiple></label>
+  <p class="caption">${trHtml("Jusqu’à 5 PDF, 20 Mio au total. Les pièces seront remises au Conseil avec cette réponse.")}</p>
+  <p class="caption">${trHtml("Votre réponse sera transmise au conseil syndical. Il pourra vous demander un complément. Évitez les informations personnelles.")}</p>
  </div>`,async (data,form)=>{
   const answer=checked(data.answer)
   const pdfs=[...form.elements.pdfs.files]
-  if(pdfs.length>5||pdfs.reduce((sum,pdf)=>sum+pdf.size,0)>20971520)throw Error('Joignez au plus 5 PDF, pour un total de 20 Mio.')
-  if(row.answer&&answer===row.answer&&!pdfs.length)throw Error('Ajoutez le complément demandé avant de répondre.')
+  if(pdfs.length>5||pdfs.reduce((sum,pdf)=>sum+pdf.size,0)>20971520)throw Error(l10n("Joignez au plus 5 PDF, pour un total de 20 Mio."))
+  if(row.answer&&answer===row.answer&&!pdfs.length)throw Error(l10n("Ajoutez le complément demandé avant de répondre."))
   try{
    await api('syndicReply',{id:row.id,rev:row.rev,answer},pdfs.length?pdfs:null)
   }catch(e){
    if([401,403,404].includes(e.status)){dialog.close();await load();return}
-   if(e.status===409)throw Error('Cet échange a changé. Copiez votre texte, fermez la fenêtre et actualisez les questions.')
+   if(e.status===409)throw Error(l10n("Cet échange a changé. Copiez votre texte, fermez la fenêtre et actualisez les questions."))
    throw e
   }
   dialog.close()
   await load()
-  notify('Réponse transmise au conseil syndical.')
- },'Envoyer ma réponse')
+  notify(l10n("Réponse transmise au conseil syndical."))
+ },l10n("Envoyer ma réponse"))
  $('#dialog [name=answer]').focus()
 }
 let updatesRequested=false
@@ -63,11 +64,11 @@ async function load(silent=false){
   const token=(fresh.logoutNonce||'')+(fresh.disabled?'disabled':JSON.stringify(fresh.rows.map(r=>[r.id,r.rev,r.attachments])))
   if(silent&&token===last)return
   last=token
-  const who=fresh.authMode==='local'?profileButton(fresh.user):`<span>${esc(fresh.user.name||'Syndic')}</span>`
+  const who=profileButton(fresh.user)
   $('#syndic-account').innerHTML=who+accountLinks(fresh)
   if(fresh.disabled){
    root.setAttribute('aria-busy','false')
-   root.innerHTML='<p role="status">L’administrateur a désactivé les échanges avec le conseil syndical.</p>'
+   root.innerHTML=`<p role="status">${trHtml("L’administrateur a désactivé les échanges avec le conseil syndical.")}</p>`
    return
   }
   const order={open:0,answered:1,closed:2}
@@ -76,7 +77,7 @@ async function load(silent=false){
   if(e.status===401||e.status===403){location.replace('/');return}
   last=null
   root.setAttribute('aria-busy','false')
-  root.innerHTML='<p role="alert" class="warn">Les questions sont indisponibles. Utilisez Actualiser pour réessayer.</p>'
+  root.innerHTML=`<p role="alert" class="warn">${trHtml("Les questions sont indisponibles. Utilisez Actualiser pour réessayer.")}</p>`
  }finally{loading=false;refresh.disabled=false}
 }
 function dirty(){
@@ -84,7 +85,7 @@ function dirty(){
  return dialog.open&&el&&(el.value!==el.defaultValue||$('#dialog [name=pdfs]').files.length>0)
 }
 function close(){
- if(!dirty()||confirm('Abandonner la réponse en cours de rédaction ?'))dialog.close()
+ if(!dirty()||confirm(l10n("Abandonner la réponse en cours de rédaction ?")))dialog.close()
 }
 dialog.addEventListener('click',e=>{if(e.target.closest('[data-act=close]'))close()})
 dialog.addEventListener('cancel',e=>{e.preventDefault();close()})

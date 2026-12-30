@@ -1,0 +1,70 @@
+{
+  "Compte n° ": ["Account no. ", "Account n. ", "Cuenta n.º ", "Konto Nr. ", "Conta n.º "],
+  "Compte local": ["Local account", "Account locale", "Cuenta local", "Lokales Konto", "Conta local"],
+  "Compte WordPress": ["WordPress account", "Account WordPress", "Cuenta de WordPress", "WordPress-Konto", "Conta WordPress"],
+  "Votre rôle est géré par l’administration. Les coordonnées du carnet de contacts restent indépendantes.": [
+    "An administrator manages your role. Your contact details are stored separately.",
+    "Il tuo ruolo è gestito dall’amministrazione. I recapiti in rubrica restano separati.",
+    "La administración gestiona tu función. Los datos de la agenda se guardan por separado.",
+    "Die Verwaltung legt Ihre Rolle fest. Ihre Kontaktdaten werden separat gespeichert.",
+    "A administração gere a sua função. Os dados da lista de contactos são guardados à parte."
+  ],
+  "Votre identité et votre mot de passe sont gérés dans WordPress.": [
+    "Your identity and password are managed in WordPress.",
+    "La tua identità e la tua password sono gestite in WordPress.",
+    "Tu identidad y tu contraseña se gestionan en WordPress.",
+    "Ihre Identität und Ihr Passwort werden in WordPress verwaltet.",
+    "A sua identidade e a sua palavra-passe são geridas no WordPress."
+  ],
+  "Langue d’affichage": ["Display language", "Lingua dell’interfaccia", "Idioma de visualización", "Anzeigesprache", "Idioma da interface"],
+  "Ma langue": ["My language", "La mia lingua", "Mi idioma", "Meine Sprache", "O meu idioma"],
+  "Langue du portail": ["Portal language", "Lingua del portale", "Idioma del portal", "Portalsprache", "Idioma do portal"],
+  "Langue par défaut": ["Default language", "Lingua predefinita", "Idioma predeterminado", "Standardsprache", "Idioma predefinido"],
+  "Suivre la langue du portail": ["Use the portal language", "Usa la lingua del portale", "Usar el idioma del portal", "Portalsprache verwenden", "Usar o idioma do portal"],
+  "Ce choix suit votre compte sur tous vos appareils. La page se rechargera.": [
+    "This preference applies to your account on all your devices. The page will reload.",
+    "La preferenza si applica al tuo account su tutti i dispositivi. La pagina si ricaricherà.",
+    "Esta preferencia se aplica a tu cuenta en todos tus dispositivos. La página se recargará.",
+    "Diese Einstellung gilt für Ihr Konto auf allen Geräten. Die Seite wird neu geladen.",
+    "Esta preferência aplica-se à sua conta em todos os dispositivos. A página será recarregada."
+  ],
+  "Cette langue s’applique aux visiteurs et aux membres sans préférence personnelle.": [
+    "Visitors and members without a personal preference will see this language.",
+    "Questa lingua si applica ai visitatori e ai membri senza preferenze personali.",
+    "Este idioma se aplica a los visitantes y a los miembros sin preferencia personal.",
+    "Diese Sprache gilt für Gäste und Mitglieder ohne eigene Spracheinstellung.",
+    "Este idioma aplica-se aos visitantes e aos membros sem preferência pessoal."
+  ],
+  "Le titulaire n’est pas encore vérifié. Confirmez votre numéro de compte depuis le terminal du serveur.": [
+    "The primary administrator has not been verified yet. Confirm your account number in the server terminal.",
+    "L’amministratore principale non è ancora stato verificato. Conferma il numero del tuo account nel terminale del server.",
+    "Aún no se ha verificado al administrador principal. Confirma tu número de cuenta en el terminal del servidor.",
+    "Das Hauptadministratorkonto wurde noch nicht bestätigt. Bestätigen Sie Ihre Kontonummer im Serverterminal.",
+    "O administrador principal ainda não foi verificado. Confirme o número da sua conta no terminal do servidor."
+  ],
+  "Seul l’administrateur principal peut changer la langue du portail.": [
+    "Only the primary administrator can change the portal language.",
+    "Solo l’amministratore principale può cambiare la lingua del portale.",
+    "Solo el administrador principal puede cambiar el idioma del portal.",
+    "Nur die Hauptadministration kann die Portalsprache ändern.",
+    "Apenas o administrador principal pode alterar o idioma do portal."
+  ],
+  "Les réglages de langue sont indisponibles. Vérifiez le stockage privé.": [
+    "Language settings are unavailable. Check the private storage.",
+    "Le impostazioni della lingua non sono disponibili. Controlla l’archivio privato.",
+    "Los ajustes de idioma no están disponibles. Revisa el almacenamiento privado.",
+    "Die Spracheinstellungen sind nicht verfügbar. Prüfen Sie den privaten Speicher.",
+    "As definições de idioma não estão disponíveis. Verifique o armazenamento privado."
+  ],
+  "Terminez les enregistrements avant de changer de langue.": [
+    "Wait for changes to be saved before switching languages.",
+    "Attendi il salvataggio delle modifiche prima di cambiare lingua.",
+    "Espera a que se guarden los cambios antes de cambiar de idioma.",
+    "Warten Sie, bis die Änderungen gespeichert wurden, bevor Sie die Sprache wechseln.",
+    "Aguarde que as alterações sejam guardadas antes de mudar de idioma."
+  ],
+  "Enregistrer et recharger": ["Save and reload", "Salva e ricarica", "Guardar y recargar", "Speichern und neu laden", "Guardar e recarregar"],
+  "Enregistrer": ["Save", "Salva", "Guardar", "Speichern", "Guardar"],
+  "Seule la langue peut être modifiée.": ["Only the language can be changed.", "È possibile modificare solo la lingua.", "Solo se puede cambiar el idioma.", "Nur die Sprache kann geändert werden.", "Só é possível alterar o idioma."],
+  "Langue non prise en charge.": ["Unsupported language.", "Lingua non supportata.", "Idioma no compatible.", "Nicht unterstützte Sprache.", "Idioma não suportado."]
+}

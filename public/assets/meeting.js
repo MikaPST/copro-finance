@@ -1,9 +1,11 @@
+import {unitLabel} from './i18n.js'
+import {t as l10n, trHtml} from './i18n.js'
 import {bannerArt} from './section-art.js'
 import {state as S,rows,enabled,canEdit,esc,icon,date,button,choices,modal} from './ui.js'
 import {taskSummary} from './task-dashboard.js'
 import {taskBadges,taskLabels,paintTaskLabels} from './task-labels.js'
 
-const states={question:['À traiter','En cours','Traité'],action:['À faire','En cours','Terminé']}
+const states={question:['À traiter','En cours',"Traité"],action:['À faire','En cours','Terminé']}
 const normalize=text=>text.normalize('NFD').replace(/\p{M}/gu,'').toLocaleLowerCase('fr')
 const blank=()=>({current:null,search:'',category:'',status:'',all:false})
 let agenda={}
@@ -14,44 +16,44 @@ export function meetingPage(topics,dossier){
  const scope=S.data.user.id+'-'+S.id
  if(agenda.scope!==scope)agenda={scope,mode:!topics.length&&tasks.length?'action':'question',question:blank(),action:blank()}
  if(!enabled('action'))agenda.mode='question'
- return `<section class="analysis-page meeting-page" aria-label="Ordre du jour">
+ return `<section class="analysis-page meeting-page" aria-label="${trHtml("Ordre du jour")}">
   <div class="meeting-hero illustrated-band">
    <div>
-    <small>Conseil syndical · ${esc(S.id)}</small><h2 data-meeting-title></h2>
+    <small>${trHtml("Conseil syndical ·")} ${esc(S.id)}</small><h2 data-meeting-title></h2>
     <div class="actions">
-     <button type="button" data-present>${icon('meeting')} Projeter</button>
-     ${button('export:minutes','Compte rendu','export','button-warm')}
+     <button type="button" data-present>${icon('meeting')} ${trHtml("Projeter")}</button>
+     ${button('export:minutes',l10n("Compte rendu"),'export','button-warm')}
     </div>
    </div>
    <div class="meeting-progress"></div>
    ${bannerArt('meeting')}
   </div>
   <div class="meeting-modes">
-   <div role="group" aria-label="Contenu de la réunion">
-    <button type="button" data-mode="question">${icon('chat')} Questions <b>${topics.length}</b></button>
-    ${enabled('action')?`<button type="button" data-mode="action">${icon('kanban')} Actions <b>${tasks.length}</b></button>`:''}
+   <div role="group" aria-label="${trHtml("Contenu de la réunion")}">
+    <button type="button" data-mode="question">${icon('chat')} ${trHtml("Questions")} <b>${topics.length}</b></button>
+    ${enabled('action')?`<button type="button" data-mode="action">${icon('kanban')} ${trHtml("Actions")} <b>${tasks.length}</b></button>`:''}
    </div>
    <div class="meeting-tools">
     <button type="button" id="meeting-all"></button>
-    ${canEdit()?button('form:question','Nouvelle question','add','button-confirm'):''}
+    ${canEdit()?button('form:question',l10n("Nouvelle question"),'add','button-confirm'):''}
    </div>
   </div>
   <div class="meeting-layout">
    <div class="meeting-rail">
     <div class="meeting-filters">
-     <div><strong>Ordre du jour</strong><span id="count" role="status"></span></div>
-     <label>${icon('search')}<input type="search" aria-label="Rechercher dans l’ordre du jour" placeholder="Rechercher"></label>
-     <select data-group-filter></select><select data-state-filter aria-label="Statut"></select>
+     <div><strong>${trHtml("Ordre du jour")}</strong><span id="count" role="status"></span></div>
+     <label>${icon('search')}<input type="search" aria-label="${trHtml("Rechercher dans l’ordre du jour")}" placeholder="${trHtml("Rechercher")}"></label>
+     <select data-group-filter></select><select data-state-filter aria-label="${trHtml("Statut")}"></select>
      <button type="button" class="meeting-urgent" hidden></button>
     </div>
-    <div class="meeting-index" role="group" aria-label="Choisir un sujet"></div>
+    <div class="meeting-index" role="group" aria-label="${trHtml("Choisir un sujet")}"></div>
    </div>
    <div class="meeting-stage">
     <div class="meeting-navigation">
-     ${navButton(-1,'Question précédente')}
+     ${navButton(-1,l10n("Question précédente"))}
      <span id="meeting-position" aria-live="polite"></span>
-     <select id="jump" aria-label="Aller au sujet"></select>
-     ${navButton(1,'Question suivante')}
+     <select id="jump" aria-label="${trHtml("Aller au sujet")}"></select>
+     ${navButton(1,l10n("Question suivante"))}
     </div>
     <div class="analysis-list"></div>
     <div class="meeting-empty" hidden></div>
@@ -66,21 +68,21 @@ function actionCard(item,questions,evidence){
  const q=questions.find(q=>q.id===d.question)
  return `<article class="meeting-action">
   <div class="analysis-chips">
-   <span class="analysis-chip analysis-status" data-tone="${item.tone}">${esc(item.status)}</span>
-   ${d.priority?`<span class="analysis-chip meeting-priority" data-high="${d.priority==='Haute'}">${icon('flag')} Priorité ${esc(d.priority.toLocaleLowerCase('fr'))}</span>`:''}
+   <span class="analysis-chip analysis-status" data-tone="${item.tone}">${trHtml(item.status)}</span>
+   ${d.priority?`<span class="analysis-chip meeting-priority" data-high="${d.priority==='Haute'}">${icon('flag')} ${trHtml("Priorité")} ${esc(l10n(d.priority).toLocaleLowerCase())}</span>`:''}
    ${d.pinned?icon('pin'):''}
   </div>
   <h2>${esc(d.title)}</h2>
   ${taskBadges(d)}
   ${d.description?`<p class="meeting-description">${esc(d.description)}</p>`:''}
   <dl>
-   <div><dt>Responsable</dt><dd>${esc(d.owner)||'À attribuer'}</dd></div>
-   <div data-late="${item.late}"><dt>Échéance</dt><dd>${d.due?date(d.due):'À définir'}${item.late?' · En retard':''}</dd></div>
+   <div><dt>${trHtml("Responsable")}</dt><dd>${esc(d.owner)||l10n("À attribuer")}</dd></div>
+   <div data-late="${item.late}"><dt>${trHtml("Échéance")}</dt><dd>${d.due?date(d.due):l10n("À définir")}${item.late?(" "+l10n("· En retard")):''}</dd></div>
   </dl>
-  ${q?`<button class="meeting-related" type="button" data-related="${esc(q.id)}">${icon('chat')} Question liée · ${esc(q.title)} ${icon('arrow')}</button>`:''}
+  ${q?`<button class="meeting-related" type="button" data-related="${esc(q.id)}">${icon('chat')} ${trHtml("Question liée ·")} ${esc(q.title)} ${icon('arrow')}</button>`:''}
   ${evidence(d)}
-  <div class="analysis-actions"><a href="#action">Ouvrir le Kanban</a>
-   ${canEdit()?button('comment:action:'+item.id,'Commenter','chat')+button('form:action:'+item.id,'Modifier l’action','pencil','button-confirm'):''}
+  <div class="analysis-actions"><a href="#action">${trHtml("Ouvrir le Kanban")}</a>
+   ${canEdit()?button('comment:action:'+item.id,l10n("Commenter"),'chat')+button('form:action:'+item.id,l10n("Modifier l’action"),'pencil','button-confirm'):''}
   </div>
  </article>`
 }
@@ -88,26 +90,26 @@ function actionCard(item,questions,evidence){
 // Construire uniquement la diapositive visible. Les pièces, responsables, étapes et notes restent hors projection.
 function project(items,start,isTask,onStep){
  let index=start
- modal('Projection · '+S.id,`<div class="meeting-project">
-  <progress aria-label="Position dans la présentation" max="${items.length}"></progress>
+ modal((l10n("Projection ·")+" ")+S.id,`<div class="meeting-project">
+  <progress aria-label="${trHtml("Position dans la présentation")}" max="${items.length}"></progress>
   <div class="meeting-slide" aria-live="polite" tabindex="0"></div>
   <div class="meeting-slide-nav">
-   ${navButton(-1,'Sujet précédent')} <strong></strong> ${navButton(1,'Sujet suivant')}
+   ${navButton(-1,l10n("Sujet précédent"))} <strong></strong> ${navButton(1,l10n("Sujet suivant"))}
   </div>
-  <p>Flèches ← et → pour naviguer · Échap pour quitter</p>
+  <p>${trHtml("Flèches ← et → pour naviguer · Échap pour quitter")}</p>
  </div>`)
  const dialog=document.getElementById('dialog')
  const box=dialog.querySelector('.meeting-project')
  function draw(){
   const {status,data:d}=items[index]
-  box.querySelector('.meeting-slide').innerHTML=`<div><small>${esc(isTask?'Action':d.category||'Question')} · ${esc(status)}</small>
+  box.querySelector('.meeting-slide').innerHTML=`<div><small>${esc(isTask?'Action':d.category||'Question')} · ${trHtml(status)}</small>
    <h2>${esc(d.title)}</h2>
-   ${isTask?(d.description?`<p>${esc(d.description)}</p>`:'')+taskBadges({labels:d.labels})+(d.due?`<strong>Échéance du ${date(d.due)}</strong>`:'')
+   ${isTask?(d.description?`<p>${esc(d.description)}</p>`:'')+taskBadges({labels:d.labels})+(d.due?`<strong>${trHtml("Échéance du")} ${date(d.due)}</strong>`:'')
     :`${d.finding?`<p>${esc(d.finding)}</p>`:''}${d.question?`<blockquote>${esc(d.question)}</blockquote>`:''}`}
   </div>`
   paintTaskLabels(box)
   box.querySelector('progress').value=index+1
-  box.querySelector('.meeting-slide-nav strong').textContent=(index+1)+' sur '+items.length
+  box.querySelector('.meeting-slide-nav strong').textContent=(index+1)+(' '+l10n('sur')+' ')+items.length
   box.querySelector('[data-step="-1"]').disabled=index===0
   box.querySelector('[data-step="1"]').disabled=index===items.length-1
   box.querySelector('.meeting-slide').scrollTop=0
@@ -162,28 +164,28 @@ export function mountMeeting(root,{questions,statusOf,reviewText,questionCard,ev
   const create=find('.meeting-modes [data-act]')
   if(create){
    create.dataset.act='form:'+mode
-   create.innerHTML=icon('add')+(isTask?'Ajouter une action':'Nouvelle question')
+   create.innerHTML=icon('add')+(isTask?l10n("Ajouter une action"):l10n("Nouvelle question"))
   }
   search.value=filter.search
   const groups=[...new Set(items().flatMap(t=>t.groups))].sort((a,b)=>a.localeCompare(b,'fr'))
   if(!groups.includes(filter.category))filter.category=''
-  category.setAttribute('aria-label',isTask?'Étiquette':'Catégorie')
-  category.innerHTML=choices([['',isTask?'Étiquettes':'Catégories'],...groups],filter.category)
-  status.innerHTML=choices([['','Statuts'],...states[mode],isTask?['urgent','En retard']:['urgent','Priorité haute']],filter.status)
-  all.innerHTML=icon('menu')+(isTask?'Toutes les actions':'Toutes les questions')
+  category.setAttribute('aria-label',isTask?l10n("Étiquette"):l10n("Catégorie"))
+  category.innerHTML=choices([['',isTask?l10n("Étiquettes"):l10n("Catégories")],...groups],filter.category)
+  status.innerHTML=choices([['',l10n("Statuts")],...states[mode].map(x=>[x,l10n(x)]),isTask?['urgent',l10n("En retard")]:['urgent',l10n("Priorité haute")]],filter.status)
+  all.innerHTML=icon('menu')+(isTask?l10n("Toutes les actions"):l10n("Toutes les questions"))
   for(const b of find('.meeting-navigation').querySelectorAll('[data-step]')){
-   b.setAttribute('aria-label',(isTask?'Action':'Question')+(b.dataset.step==='1'?' suivante':' précédente'))
+   b.setAttribute('aria-label',(isTask?'Action':'Question')+(b.dataset.step==='1'?' suivante':(" "+l10n("précédente"))))
   }
   refresh()
  }
  function refresh(){
   const source=items(),total=source.length,done=source.filter(t=>t.tone==='done').length
   const left=total-done,rate=total?Math.round(done/total*100):0
-  find('[data-meeting-title]').textContent=!total?(isTask?'Suivi des actions':'Préparer la réunion'):
-   left?(left+' '+(isTask?'action':'question')+(left>1?'s':'')+(isTask?' à suivre':' à traiter')):
-   isTask?'Toutes les actions sont terminées':'Toutes les questions sont traitées'
-  find('.meeting-progress').innerHTML=total?`<div><span>${isTask?'Terminées':'Traitées'} · ${done} sur ${total}</span><b>${rate} %</b></div>
-   <progress aria-label="Avancement" value="${done}" max="${total}"></progress>`:''
+  find('[data-meeting-title]').textContent=!total?(isTask?l10n("Suivi des actions"):l10n("Préparer la réunion")):
+   left?(left+' '+unitLabel(left,isTask?'action':'question')+(isTask?(" "+l10n("à suivre")):(" "+l10n("à traiter")))):
+   isTask?l10n("Toutes les actions sont terminées"):l10n("Toutes les questions sont traitées")
+  find('.meeting-progress').innerHTML=total?`<div><span>${isTask?l10n("Terminées"):l10n("Traitées")} · ${done} ${trHtml("sur")} ${total}</span><b>${rate} %</b></div>
+   <progress aria-label="${trHtml("Avancement")}" value="${done}" max="${total}"></progress>`:''
   const text=normalize(filter.search.trim())
   const priority=t=>isTask?t.late:t.data.priority==='Haute'&&t.tone!=='done'
   const candidates=source.filter(t=>{
@@ -194,7 +196,7 @@ export function mountMeeting(root,{questions,statusOf,reviewText,questionCard,ev
   const urgentCount=candidates.filter(priority).length
   urgent.hidden=!urgentCount&&filter.status!=='urgent'
   urgent.setAttribute('aria-pressed',String(filter.status==='urgent'))
-  urgent.innerHTML=icon(isTask?'clock':'flag')+(isTask?urgentCount+' en retard':urgentCount+' en priorité haute')+
+  urgent.innerHTML=icon(isTask?'clock':'flag')+(isTask?urgentCount+(" "+l10n("en retard")):urgentCount+(" "+l10n("en priorité haute")))+
    (filter.status==='urgent'?icon('close'):'')
   matches=candidates.filter(t=>!filter.status||(filter.status==='urgent'?priority(t):filter.status===t.status))
   if(!matches.some(t=>t.id===filter.current))filter.current=matches[0]?.id
@@ -204,14 +206,14 @@ export function mountMeeting(root,{questions,statusOf,reviewText,questionCard,ev
   projectButton.disabled=none
   empty.hidden=!none
   if(none)empty.innerHTML=`${icon(total?'search':isTask?'kanban':'chat')}
-   <h2>${total?'Aucun résultat':isTask?'Aucune action à suivre':'Aucune question à l’ordre du jour'}</h2>
-   ${total?'<button type="button" data-clear>Effacer les filtres</button>':
-    `<p>${isTask?'Les tâches du Kanban sont disponibles ici dès leur création.':'Les questions créées ici et dans les analyses sont réunies pour la séance.'}</p>`}`
+   <h2>${total?l10n("Aucun résultat"):isTask?l10n("Aucune action à suivre"):l10n("Aucune question à l’ordre du jour")}</h2>
+   ${total?`<button type="button" data-clear>${trHtml("Effacer les filtres")}</button>`:
+    `<p>${isTask?l10n("Les tâches du Kanban sont disponibles ici dès leur création."):l10n("Les questions créées ici et dans les analyses sont réunies pour la séance.")}</p>`}`
   index.innerHTML=matches.map((t,i)=>`<button type="button" data-pick="${i}" data-tone="${t.tone}">
    <span>${t.tone==='done'?icon('checked'):String(i+1).padStart(2,'0')}</span>
-   <span>${esc(t.data.title)}<small>${esc(t.status)}${t.late?'<em>En retard</em>':t.data.priority==='Haute'&&t.tone!=='done'?'<em>Priorité haute</em>':''}</small></span>
+   <span>${esc(t.data.title)}<small>${trHtml(t.status)}${t.late?`<em>${trHtml("En retard")}</em>`:t.data.priority==='Haute'&&t.tone!=='done'?`<em>${trHtml("Priorité haute")}</em>`:''}</small></span>
   </button>`).join('')
-  jump.innerHTML=choices(matches.map((t,i)=>[i,t.data.title]))||'<option>Aucun sujet</option>'
+  jump.innerHTML=choices(matches.map((t,i)=>[i,t.data.title]))||`<option>${trHtml("Aucun sujet")}</option>`
   show()
  }
  function show(){
@@ -221,7 +223,7 @@ export function mountMeeting(root,{questions,statusOf,reviewText,questionCard,ev
   find('[data-step="1"]').disabled=pos>=matches.length-1
   all.setAttribute('aria-pressed',String(filter.all))
   jump.value=String(pos)
-  find('#meeting-position').textContent=pos<0?'':(isTask?'Action ':'Question ')+(pos+1)+' sur '+matches.length
+  find('#meeting-position').textContent=pos<0?'':(isTask?'Action ':'Question ')+(pos+1)+(' '+l10n('sur')+' ')+matches.length
   const picked=index.querySelector('[aria-current]')
   picked?.removeAttribute('aria-current')
   const active=index.children[pos]

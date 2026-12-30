@@ -71,6 +71,18 @@ final class LocalLinks {
         return LocalAuth::nonce(encode(['address',$user['id'],$user['rev'],$email,$codes]));
     }
 
+    public static function addressMessage(#[\SensitiveParameter] string $code,bool $new,string $locale): array {
+        return MailTemplate::render(
+            topic:'Changement d’adresse de connexion',section:null,
+            title:$new?'Confirmez votre nouvelle adresse':'Confirmez votre adresse actuelle',
+            copy:$new?'Dans Mon profil, saisissez ce code dans le champ de votre nouvelle adresse.'
+                :'Dans Mon profil, saisissez ce code dans le champ de votre adresse actuelle.',
+            context:$code,note:'Ce code personnel est valable 10 minutes. Ne le communiquez à personne.',
+            hint:'Si vous n’avez pas demandé ce changement, ignorez ce message et prévenez votre administrateur.',
+            illustration:'password',locale:$locale
+        );
+    }
+
     public function sendAddressCodes(Store $s,array $cfg,array $user,string $email): void {
         $this->query('DELETE FROM address_changes WHERE account=? OR expires<=?',[$user['id'],time()]);
         $codes=[];
@@ -78,19 +90,14 @@ final class LocalLinks {
             $configure=null;
             ensure(Smtp::configure($s,false,static function(callable $setup) use (&$configure) {$configure=$setup;}),'SMTP indisponible.');
             Smtp::loadMailer($cfg);
+            $locale=Language::forUser($s->root,(int)$user['id']);
             foreach ([$user['email'],$email] as $i=>$to) {
                 $codes[]=(string)random_int(10000000,99999999);
                 $mailer=new \PHPMailer\PHPMailer\PHPMailer(true);
                 $configure($mailer);
                 $mailer->Timeout=8;
                 $mailer->addAddress($to);
-                Smtp::message($mailer,MailTemplate::render(
-                    topic:'Changement d’adresse de connexion',section:Branding::current()['residence'],
-                    title:$i?'Confirmez votre nouvelle adresse':'Confirmez votre adresse actuelle',
-                    copy:'Dans Mon profil, saisissez ce code dans le champ de votre '.($i?'nouvelle adresse.':'adresse actuelle.'),
-                    context:$codes[$i],note:'Ce code personnel est valable 10 minutes. Ne le communiquez à personne.',
-                    hint:'Si vous n’avez pas demandé ce changement, ignorez ce message et prévenez votre administrateur.',
-                    illustration:'password'));
+                Smtp::message($mailer,self::addressMessage($codes[$i],$i===1,$locale));
                 ensure($mailer->send(),'Envoi refusé.');
             }
         } catch (\Throwable) {
@@ -130,19 +137,20 @@ final class LocalLinks {
         $this->query('DELETE FROM links WHERE account=?',[$id]);
     }
 
-    public static function message(#[\SensitiveParameter] string $url,bool $activation): array {
-        $brand=Branding::current();
+    public static function message(#[\SensitiveParameter] string $url,bool $activation,?string $locale=null): array {
         return MailTemplate::render(
             topic:$activation?'Invitation à rejoindre le portail':'Réinitialisation du mot de passe',
-            section:$brand['residence'],
-            title:$activation?'Bienvenue sur '.$brand['name']:'Choisissez un nouveau mot de passe',
+            section:null,
+            title:$activation?'Bienvenue sur {name}':'Choisissez un nouveau mot de passe',
             copy:$activation
                 ?'Un administrateur a créé votre compte. Choisissez votre mot de passe pour accéder au portail de votre résidence.'
                 :'Nous avons reçu une demande de réinitialisation du mot de passe de votre compte.',
             note:$activation?'Si vous n’attendiez pas cette invitation, contactez l’administrateur de votre résidence.'
                 :'Si vous n’êtes pas à l’origine de cette demande, ignorez ce message. Votre mot de passe reste inchangé.',
-            hint:'Ce lien personnel est à usage unique et reste valable '.($activation?'24 heures.':'30 minutes.').' Ne le transférez pas.',
-            link:$url,action:$activation?'Activer mon compte':'Réinitialiser mon mot de passe',illustration:$activation?'invitation':'password'
+            hint:$activation?'Ce lien personnel est à usage unique et reste valable 24 heures. Ne le transférez pas.'
+                :'Ce lien personnel est à usage unique et reste valable 30 minutes. Ne le transférez pas.',
+            link:$url,action:$activation?'Activer mon compte':'Réinitialiser mon mot de passe',illustration:$activation?'invitation':'password',
+            locale:$locale
         );
     }
 
@@ -163,7 +171,7 @@ final class LocalLinks {
             $configure($mailer);
             $mailer->Timeout=8;
             $mailer->addAddress($email);
-            Smtp::message($mailer,self::message($url,$activation));
+            Smtp::message($mailer,self::message($url,$activation,Language::forUser($s->root,(int)$row['id'])));
             if ($mailer->send()) return true;
         } catch (\Throwable) {
             // Une erreur du transport peut contenir le lien ou les identifiants SMTP.

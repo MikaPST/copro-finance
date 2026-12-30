@@ -1,3 +1,4 @@
+import {t as l10n} from './i18n.js'
 // Les cadres de travail n'effacent rien tant que le Conseil n'a pas appliqué
 // le masquage. Mesurer chaque geste dans le repère du canevas, même avec zoom.
 export function maskEditor(sheet,zones,updated,changed=()=>{}){
@@ -23,7 +24,7 @@ export function maskEditor(sheet,zones,updated,changed=()=>{}){
   zones.forEach((zone,i)=>{
    const el=document.createElement('div')
    el.setAttribute('role','button')
-   el.setAttribute('aria-label','Zone '+(i+1)+' sur '+zones.length+'. Flèches pour déplacer, Maj et flèches pour redimensionner, Suppr pour retirer.')
+   el.setAttribute('aria-label',(l10n("Zone")+" ")+(i+1)+(' '+l10n('sur')+' ')+zones.length+l10n(". Flèches pour déplacer, Maj et flèches pour redimensionner, Suppr pour retirer."))
    el.className='mask-frame'
    for(const side of ['nw','ne','sw','se']){
     const handle=document.createElement('span')

@@ -1,8 +1,10 @@
+import {unitLabel} from './i18n.js'
+import {t as l10n, trHtml} from './i18n.js'
 import {state as S,button,canEdit,esc,icon,date} from './ui.js'
 
 export const normalize=value=>String(value??'').normalize('NFD').replace(/\p{M}/gu,'').toLocaleLowerCase('fr').trim()
 export const alphabet=new Intl.Collator('fr',{numeric:true,sensitivity:'base'})
-export const quantity=(n,unit)=>n+' '+unit+(n>1?'s':'')
+export const quantity=(n,unit)=>n+' '+unitLabel(n,unit)
 export const shortName=name=>name.replace(/^\d+\s*·\s*/,'').replace(/^Énergie de chauffage et ECS$/,'Chauffage et eau chaude')
 export const numberOf=name=>name.match(/^(\d+)\s*·/)?.[1]||''
 export const workAccounts={'67100000':'Honoraires sur travaux','67100100':'Travaux'}
@@ -27,16 +29,16 @@ export function categoryIcon(name){
 export function tools(kind){
  if(!canEdit())return ''
  if(kind==='expense')return `<div class="exp-entry"><div class="fin-tools">
-  ${button('import:expense',S.data.user.admin?'Importer':'Déposer une facture','document','button-confirm')}
-  ${button('form:expense','Saisir manuellement','add','button-warm')}</div>
-  <small>Vous pouvez aussi glisser vos factures PDF, JPG ou PNG sur cette page.</small></div>`
- return `<div class="fin-tools">${S.data.user.admin?button('import:'+kind,'Importer','','button-warm'):''}
- ${button('form:'+kind,'Ajouter un budget','add','button-confirm')}</div>`
+  ${button('import:expense',S.data.user.admin?l10n("Importer"):l10n("Déposer une facture"),'document','button-confirm')}
+  ${button('form:expense',l10n("Saisir manuellement"),'add','button-warm')}</div>
+  <small>${trHtml("Vous pouvez aussi glisser vos factures PDF, JPG ou PNG sur cette page.")}</small></div>`
+ return `<div class="fin-tools">${S.data.user.admin?button('import:'+kind,l10n("Importer"),'','button-warm'):''}
+ ${button('form:'+kind,l10n("Ajouter un budget"),'add','button-confirm')}</div>`
 }
 export function audit(row){
  if(!S.data.user.edit)return ''
- const status=row.data.share?'Partage autorisé':'Interne'
- return `<small>${status}${row.changed?` · Compte n° ${esc(row.author)} · ${date(row.changed)} · rév. ${esc(row.rev)}`:''}</small>`
+ const status=row.data.share?l10n("Partage autorisé"):l10n("Interne")
+ return `<small>${status}${row.changed?` ${l10n("· Compte n°")} ${esc(row.author)} · ${date(row.changed)} ${l10n("· rév.")} ${esc(row.rev)}`:''}</small>`
 }
 export function searchBox(where,label,value){
  return `<div class="fin-search"><svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg>
@@ -44,6 +46,6 @@ export function searchBox(where,label,value){
 }
 export function metric(title,value,hint,glyph,style=''){
  return `<div class="fin-metric ${style}"><div class="fin-title">${icon(glyph)}${title}</div>
- ${value==null?'<strong class="fin-na">Données non disponibles</strong>':`<strong>${value}</strong>`}
+ ${value==null?`<strong class="fin-na">${trHtml("Données non disponibles")}</strong>`:`<strong>${value}</strong>`}
  <div class="fin-note">${hint}</div></div>`
 }

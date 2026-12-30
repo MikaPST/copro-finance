@@ -1,4 +1,5 @@
 // Le fragment du courriel ne doit pas survivre à l'ouverture du formulaire.
+const {t}=globalThis.CoproI18n
 const loginAction=new URLSearchParams(location.search).get('action')
 if(loginAction==='redeem'){
  const link=/^#(activation|recuperation)=([a-f0-9]{64})$/.exec(location.hash)
@@ -17,7 +18,7 @@ document.addEventListener('DOMContentLoaded',()=>{
  const intro=document.getElementById('login-intro')
  if(newPassword&&intro){
   intro.setAttribute('role','status')
-  intro.textContent='Connectez-vous avec votre nouveau mot de passe.'
+  intro.textContent=t('Connectez-vous avec votre nouveau mot de passe.')
  }
 })
 
@@ -27,7 +28,7 @@ function redeem(purpose,token){
  const form=document.getElementById('login-form')
  const submit=form.querySelector('[type=submit]')
  const error=document.getElementById('redeem-error')
- const reopen='Rouvrez le lien de votre e-mail pour choisir votre mot de passe.'
+ const reopen=t('Rouvrez le lien de votre e-mail pour choisir votre mot de passe.')
  const stop=message=>{
   token=''
   form.reset()
@@ -37,9 +38,9 @@ function redeem(purpose,token){
  }
  if(!token){stop(reopen);return}
  if(purpose==='activation'){
-  document.querySelector('.login-content h1').textContent='Bienvenue'
-  intro.textContent='Choisissez un mot de passe pour activer votre compte.'
-  submit.querySelector('span').textContent='Activer mon compte'
+  document.querySelector('.login-content h1').textContent=t('Bienvenue')
+  intro.textContent=t('Choisissez un mot de passe pour activer votre compte.')
+  submit.querySelector('span').textContent=t('Activer mon compte')
  }
  form.hidden=intro.hidden=false
  window.addEventListener('pagehide',()=>stop(reopen),{once:true})
@@ -61,18 +62,18 @@ function redeem(purpose,token){
    const {error:message}=await response.json()
    if(response.status===410){
     const help=purpose==='activation'
-     ?'Demandez une nouvelle invitation à votre administrateur.'
-     :'Demandez un nouveau lien depuis « Mot de passe oublié ? ».'
-    stop((message||'Ce lien est indisponible.')+' '+help)
+     ?t('Demandez une nouvelle invitation à votre administrateur.')
+     :t('Demandez un nouveau lien depuis « Mot de passe oublié ? ».')
+    stop((message||t('Ce lien est indisponible.'))+' '+help)
     return
    }
    if(response.status===403||response.status===409){
     stop(message||reopen)
     return
    }
-   error.textContent=message||'Vérifiez votre mot de passe, puis réessayez.'
+   error.textContent=message||t('Vérifiez votre mot de passe, puis réessayez.')
   }catch{
-   error.textContent='Réponse du portail indisponible. Vérifiez votre connexion, puis réessayez.'
+   error.textContent=t('Réponse du portail indisponible. Vérifiez votre connexion, puis réessayez.')
   }
   error.hidden=false
   submit.disabled=false
@@ -87,14 +88,14 @@ for(const button of form.querySelectorAll('.login-eye')){
  button.addEventListener('click',()=>{
   const reveal=field.type==='password'
   field.type=reveal?'text':'password'
-  button.setAttribute('aria-label',reveal?label.replace('Afficher','Masquer'):label)
+  button.setAttribute('aria-label',reveal?button.dataset.hide:label)
  })
 }
 
 const {password,repeated}=form.elements
 if(repeated){
  const validate=()=>repeated.setCustomValidity(repeated.value&&repeated.value!==password.value
-  ?'Les deux mots de passe ne correspondent pas.':'')
+  ?t('Les deux mots de passe ne correspondent pas.'):'')
  for(const field of [password,repeated])field.addEventListener('input',validate)
 }
 }

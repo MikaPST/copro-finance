@@ -90,7 +90,7 @@ final class LocalAccounts {
     }
 
     /** Appelé par l'installateur autorisé, une seule fois après la création du schéma. */
-    public static function installAdmin(Store $s,string $email,string $name,#[\SensitiveParameter] string $password,?string $first=null): void {
+    public static function installAdmin(Store $s,string $email,string $name,#[\SensitiveParameter] string $password,?string $first=null): int {
         self::validateAdmin($email,$name,$password);
         $hash=self::hash($password);
         ensure(!$s->one('SELECT 1 FROM exercises LIMIT 1') && !$s->one('SELECT 1 FROM audit LIMIT 1'),
@@ -101,7 +101,7 @@ final class LocalAccounts {
             fclose($reservation);
         }
         self::attach($s,true);
-        $s->tx(function() use ($s,$email,$name,$hash,$first) {
+        return $s->tx(function() use ($s,$email,$name,$hash,$first) {
             ensure(!$s->one('SELECT 1 FROM accounts.users LIMIT 1') && !$s->one('SELECT 1 FROM exercises LIMIT 1')
                 && !$s->one('SELECT 1 FROM audit LIMIT 1'),'Cette installation est déjà utilisée.',409);
             $id=random_int(Identity::LOCAL_MIN,9999999999999);
@@ -109,6 +109,7 @@ final class LocalAccounts {
                 [$id,trim($name),strtolower(trim($email)),'administrator',$hash]);
             $s->audit('',null,'création du premier administrateur',(string)$id,1);
             if ($first!==null) (new LocalLinks($s))->remember($id,trim($name),$first);
+            return $id;
         });
     }
 
@@ -388,6 +389,7 @@ final class LocalAccounts {
                     }
                     $this->s->audit('',$actor,$input['enabled']?'modification du compte local':'désactivation du compte local',(string)$id,$row['rev']+1);
                     if ($first!==null) $this->links()->remember($id,$name,$first);
+                    if (!$input['enabled']) Language::forget($this->s->root,$id);
                 }
             }
             return $result;

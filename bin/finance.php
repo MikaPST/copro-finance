@@ -71,7 +71,7 @@ function reminders(Store $s,array $cfg): array {
         $mail=new \PHPMailer\PHPMailer\PHPMailer(true);
         $configure($mail);
         $mail->addAddress($email);
-        Smtp::message($mail,Collaboration::reminder($cfg['portal']));
+        Smtp::message($mail,Collaboration::reminder($cfg['portal'],Language::forUser($s->root,$id)));
         return $mail->send();
     });
 }

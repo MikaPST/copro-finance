@@ -30,7 +30,7 @@ Le critère utile est le nombre de personnes susceptibles d’enregistrer en mê
 ## Installation avec Docker
 
 1. Choisissez [SQLite](../docker.md#sqlite-avec-compose) ou [MariaDB](../docker.md#mariadb-avec-compose). Téléchargez le fichier de ce moteur sous le nom `compose.yaml` dans un nouveau dossier.
-2. Pour un domaine de résidence, préparez [HTTPS](../docker.md#ouvrir-le-portail-en-https) et les [réglages facultatifs](../../README.md#variables-docker).
+2. Pour un domaine de résidence, préparez [HTTPS](../docker.md#ouvrir-le-portail-en-https) et les [réglages facultatifs](../README.fr.md#variables-docker).
 3. Dans ce dossier, exécutez `docker compose up -d --wait` puis `docker compose exec web copro-code`. Gardez ce code privé. Le port 8080 fonctionne sans fichier `.env`.
 4. Ouvrez votre domaine ou [le portail sur la machine Docker](http://localhost:8080/). Pour plusieurs postes, ouvrez directement l’IPv4 privée du serveur sur le port 8080. Le moteur est déjà sélectionné. Saisissez le code et suivez l’assistant.
 

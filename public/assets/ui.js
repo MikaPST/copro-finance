@@ -1,8 +1,9 @@
+import {t as l10n, trHtml, locale} from './i18n.js'
 export const $=s=>document.querySelector(s)
 export const $$=s=>[...document.querySelectorAll(s)]
 export const esc=v=>String(v??'').replace(/[<>"'&]/g,c=>({'<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;','&':'&amp;'}[c]))
-export const money=n=>n==null?'—':(n/100).toLocaleString('fr-FR',{style:'currency',currency:'EUR'})
-export const date=s=>s?new Date(s.length===10?s+'T12:00:00Z':s).toLocaleDateString('fr-FR',{timeZone:'Europe/Paris'}):'—'
+export const money=n=>n==null?'—':(n/100).toLocaleString(locale,{style:'currency',currency:'EUR'})
+export const date=s=>s?new Date(s.length===10?s+'T12:00:00Z':s).toLocaleDateString(locale,{timeZone:'Europe/Paris'}):'—'
 export const choices=(values,current)=>values.map(x=>{const [key,label]=Array.isArray(x)?x:[x,x];return `<option value="${esc(key)}" ${String(key)===String(current)?'selected':''}>${esc(label)}</option>`}).join('')
 const paths={
  contacts:'M6 3h13a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2M2 7h4m-4 5h4m-4 5h4M15 9a2.5 2.5 0 1 1-5 0 2.5 2.5 0 1 1 5 0M8.5 17a4 4 0 1 1 8 0',
@@ -50,11 +51,11 @@ const paths={
 export const icon=k=>`<svg aria-hidden="true" viewBox="0 0 24 24"><path d="${paths[k]||paths.document}"/></svg>`
 export const button=(act,label,ic='',style='')=>`<button type="button" class="${style}" data-act="${esc(act)}">${ic?icon(ic):''}${esc(label)}</button>`
 export const empty=label=>`<p class="empty">${esc(label)}</p>`
-export const table=(headers,rows)=>rows.length?`<div class="scroll" tabindex="0"><table><thead><tr>${headers.map(x=>`<th>${esc(x)}</th>`).join('')}</tr></thead><tbody>${rows.map(r=>`<tr>${r.map(x=>`<td>${x}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`:empty('Aucune donnée pour cette sélection.')
-export function modal(title,body,submit=null,label='Enregistrer'){
+export const table=(headers,rows)=>rows.length?`<div class="scroll" tabindex="0"><table><thead><tr>${headers.map(x=>`<th>${esc(x)}</th>`).join('')}</tr></thead><tbody>${rows.map(r=>`<tr>${r.map(x=>`<td>${x}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`:empty(l10n("Aucune donnée pour cette sélection."))
+export function modal(title,body,submit=null,label=l10n("Enregistrer")){
  const d=$('#dialog')
  d.onclose=()=>{if(!d.open)for(const input of d.querySelectorAll('input[type=password],input[name=secret]')){input.value='';input.type='password'}}
- d.innerHTML=`<div class="row"><h2 id="modalTitle">${esc(title)}</h2><button aria-label="Fermer" data-act="close">${icon('close')}</button></div><form>${body}<p class="warn" role="alert"></p>${submit?`<footer><button type="button" data-act="close">Annuler</button><button class="primary button-confirm">${esc(label)}</button></footer>`:''}</form>`
+ d.innerHTML=`<div class="row"><h2 id="modalTitle">${esc(title)}</h2><button aria-label="${trHtml("Fermer")}" data-act="close">${icon('close')}</button></div><form>${body}<p class="warn" role="alert"></p>${submit?`<footer><button type="button" data-act="close">${trHtml("Annuler")}</button><button class="primary button-confirm">${esc(label)}</button></footer>`:''}</form>`
  d.querySelector('form').onsubmit=async e=>{
   e.preventDefault()
   const form=e.currentTarget
@@ -72,7 +73,7 @@ export function notify(msg){
  const el=$('#notice')
  el.hidden=false;el.textContent=msg;clearTimeout(timer);timer=setTimeout(()=>el.hidden=true,6500)
 }
-export const field=(key,label,value='',type='text',required=false)=>`<label>${esc(label)}${required?' *':''}${type==='textarea'?`<textarea name="${key}" ${required?'required':''}>${esc(value)}</textarea>`:Array.isArray(type)?`<select name="${key}" ${required?'required':''}>${choices(type,value)}</select>`:`<input type="${type}" name="${key}" value="${esc(value)}" ${type==='checkbox'&&value?'checked':''} ${required?'required':''}>`}</label>`
+export const field=(key,label,value='',type='text',required=false)=>`<label>${trHtml(label)}${required?' *':''}${type==='textarea'?`<textarea name="${key}" ${required?'required':''}>${esc(value)}</textarea>`:Array.isArray(type)?`<select name="${key}" ${required?'required':''}>${choices(type.map(x=>Array.isArray(x)?x:[x,l10n(x)]),value)}</select>`:`<input type="${type}" name="${key}" value="${esc(value)}" ${type==='checkbox'&&value?'checked':''} ${required?'required':''}>`}</label>`
 export const state={data:{},page:'home',id:'',locked:false}
 // Un geste réel compte aussi pendant une longue relecture locale, même sans enregistrement.
 // Aucun minuteur ni rafraîchissement automatique ne simule une présence.
@@ -88,10 +89,10 @@ if(typeof window!=='undefined'){
  }
 }
 export function accountLinks(data){
- const codex=data.user?.mcpDelegated&&data.user.edit&&!data.user.admin?button('mcpPersonal','Mon accès IA','review','mcp-account'):''
+ const codex=data.user?.mcpDelegated&&data.user.edit&&!data.user.admin?button('mcpPersonal',l10n("Mon accès IA"),'review','mcp-account'):''
  return codex+`
  <form method="post" action="/?action=logout" class="local-signout">
- <input type="hidden" name="nonce" value="${esc(data.logoutNonce)}"><button type="submit">${icon('logout')} Se déconnecter</button></form>`
+ <input type="hidden" name="nonce" value="${esc(data.logoutNonce)}"><button type="submit">${icon('logout')} ${trHtml("Se déconnecter")}</button></form>`
 }
 export const enabled=key=>state.data.modules?.enabled?.[key]!==false
 // Masquer les pages Analyses et Mode réunion préserve les fiches communes.
@@ -124,7 +125,7 @@ async function updateStream(res,onProgress){
     if(event.error)throw new Error(event.error)
     onProgress(event.phase,event.percent)
    }
-   if(done)throw new Error('Suivi de la mise à jour interrompu.')
+   if(done)throw new Error(l10n("Suivi de la mise à jour interrompu."))
   }
  }finally{reader.releaseLock()}
 }
@@ -148,8 +149,8 @@ export async function api(action,p=null,file=null,params={},onProgress=null) {
  if(!res.ok){
   if(res.status===401&&['local','wordpress_oidc'].includes(state.data.authMode)&&!state.locked)location.replace('/')
   const sync=res.status===401?$('#sync'):null
-  if(sync)sync.textContent='Session expirée'
-  throw Object.assign(new Error(data.error||'Échec de la requête'),{status:res.status,...data.details})
+  if(sync)sync.textContent=l10n("Session expirée")
+  throw Object.assign(new Error(data.error||l10n("Échec de la requête")),{status:res.status,...data.details})
  }
  return data
 }

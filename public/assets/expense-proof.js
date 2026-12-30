@@ -1,3 +1,4 @@
+import {t as l10n, trHtml} from './i18n.js'
 import {state as S,rows,canEdit,choices,esc,icon,money,date,modal,field,notify} from './ui.js'
 import {amountInCents} from './expense-form.js'
 import {key,workComparisonTitle} from './document-analysis.js'
@@ -22,7 +23,7 @@ export function invoiceState(d,docs,restricted={}){
 
 function ticketInfo({data:d}){
  return `<div class="invoice-target"><b>${esc(d.supplier)} · ${money(d.amount)}</b>
- <span>${esc(d.reference)} · ${esc(d.category)}</span><small>Écriture du ${date(d.date)}${d.ledgerReference?' · Référence relevée '+esc(d.ledgerReference):''}</small></div>`
+ <span>${esc(d.reference)} · ${esc(d.category)}</span><small>${trHtml("Écriture du")} ${date(d.date)}${d.ledgerReference?(" "+l10n("· Référence relevée")+" ")+esc(d.ledgerReference):''}</small></div>`
 }
 
 // Conserver la ponctuation du numéro. Un identifiant de contrat réutilisé
@@ -43,7 +44,7 @@ function invoiceGroup(target){
 
 function groupInfo(group){
  const lines=group.rows.map(({data:d})=>`<li>${esc(d.category)} · p. ${d.references[0].page} · ${money(d.amount)}</li>`)
- return `<details class="invoice-group"><summary>${group.rows.length} tickets sur le même relevé · ${money(group.total)}</summary>
+ return `<details class="invoice-group"><summary>${group.rows.length} ${trHtml("tickets sur le même relevé ·")} ${money(group.total)}</summary>
   <ul>${lines.join('')}</ul></details>`
 }
 
@@ -61,31 +62,31 @@ export function openInvoice(target,analyzeFiles,bindFileDrop){
  const {view,user}=S.data
  const current=()=>view===S.data.view&&user.id===S.data.user.id&&S.id===view.exercise.id&&canEdit()&&!S.locked&&
   rows('expense').some(r=>r.id===target.id&&r.rev===target.rev)
- if(!current())return notify('Vérifiez l’exercice et terminez les enregistrements en cours.')
+ if(!current())return notify(l10n("Vérifiez l’exercice et terminez les enregistrements en cours."))
  const docs=availableInvoices()
  const group=invoiceGroup(target)
- modal('Rattacher la facture',`<div class="expense-import">
+ modal(l10n("Rattacher la facture"),`<div class="expense-import">
  ${destination(view)}
  ${ticketInfo(target)}
- ${group?groupInfo(group)+'<p>Si la facture correspond au total ventilé, vous pourrez la rattacher à ces tickets en une seule fois.</p>':
- '<p>La dépense et les justificatifs déjà associés seront conservés.</p>'}
+ ${group?groupInfo(group)+`<p>${trHtml("Si la facture correspond au total ventilé, vous pourrez la rattacher à ces tickets en une seule fois.")}</p>`:
+ `<p>${trHtml("La dépense et les justificatifs déjà associés seront conservés.")}</p>`}
  <section class="intake-drop expense-drop" data-invoice-drop>
   <div class="intake-icon">${icon('document')}</div>
-  <div><h3>Glissez la facture ici</h3><p>Un PDF, JPG ou PNG · 20 Mio maximum. Les photos sont converties en PDF.</p></div>
-  <button type="button" class="button-confirm" data-browse>Parcourir</button>
-  <input type="file" name="file" hidden aria-label="Facture PDF ou photo" accept="${documentFormats}">
+  <div><h3>${trHtml("Glissez la facture ici")}</h3><p>${trHtml("Un PDF, JPG ou PNG · 20 Mio maximum. Les photos sont converties en PDF.")}</p></div>
+  <button type="button" class="button-confirm" data-browse>${trHtml("Parcourir")}</button>
+  <input type="file" name="file" hidden aria-label="${trHtml("Facture PDF ou photo")}" accept="${documentFormats}">
  </section>
- ${docs.length?`<div class="invoice-library"><label>Ou choisir un PDF de cet exercice
-  <select name="existing">${choices([['','Choisir un PDF'],...docs.map(r=>[r.id,r.data.title])])}</select></label>
-  <button type="button" data-use-invoice disabled>Vérifier le PDF</button></div>`:''}
- <p>Vérifiez les données lues sur la facture avant le rattachement. Aucune écriture supplémentaire ne sera créée.</p></div>`)
+ ${docs.length?`<div class="invoice-library"><label>${trHtml("Ou choisir un PDF de cet exercice")}
+  <select name="existing">${choices([['',l10n("Choisir un PDF")],...docs.map(r=>[r.id,r.data.title])])}</select></label>
+  <button type="button" data-use-invoice disabled>${trHtml("Vérifier le PDF")}</button></div>`:''}
+ <p>${trHtml("Vérifiez les données lues sur la facture avant le rattachement. Aucune écriture supplémentaire ne sera créée.")}</p></div>`)
  const form=document.querySelector('#dialog form')
  const picker=form.elements.file,library=form.elements.existing
  const warn=form.querySelector('.warn')
  function select(files,existing=false){
   if(!files.length||!form.isConnected||!form.closest('dialog').open)return
-  if(!current())return warn.textContent='Exercice ou ticket modifié. Rouvrez ce ticket.'
-  if(files.length!==1||!existing&&!isDocument(files[0]))return warn.textContent='Déposez un seul fichier PDF, JPG ou PNG pour cette facture.'
+  if(!current())return warn.textContent=l10n("Exercice ou ticket modifié. Rouvrez ce ticket.")
+  if(files.length!==1||!existing&&!isDocument(files[0]))return warn.textContent=l10n("Déposez un seul fichier PDF, JPG ou PNG pour cette facture.")
   analyzeFiles(files,null,existing,target)
  }
  form.querySelector('[data-browse]').onclick=()=>picker.click()
@@ -112,22 +113,22 @@ export function proofForm(target,item){
  }
  const unrecognized=a.type!=='expense'
  return `${ticketInfo(target)}
- ${a.proofGroup?groupInfo(a.proofGroup)+'<small>Contrôlez le numéro de facture, le fournisseur et le total sur le PDF. Chaque ligne conservera son montant.</small>':
- '<small>Comparez les champs de la facture avec ce ticket. Vous pouvez corriger la lecture du PDF. Les données comptables ne seront pas modifiées.</small>'}
- ${unrecognized||item.partial?'<p class="intake-alert">Lecture incertaine. Vérifiez la nature du PDF et chaque valeur sur la page source.</p>':''}
+ ${a.proofGroup?groupInfo(a.proofGroup)+`<small>${trHtml("Contrôlez le numéro de facture, le fournisseur et le total sur le PDF. Chaque ligne conservera son montant.")}</small>`:
+ `<small>${trHtml("Comparez les champs de la facture avec ce ticket. Vous pouvez corriger la lecture du PDF. Les données comptables ne seront pas modifiées.")}</small>`}
+ ${unrecognized||item.partial?`<p class="intake-alert">${trHtml("Lecture incertaine. Vérifiez la nature du PDF et chaque valeur sur la page source.")}</p>`:''}
  ${a.note?`<p class="intake-info">${esc(a.note)}</p>`:''}
  <div class="intake-fields" data-intake-row="0">
-  ${field('supplier','Fournisseur',d.supplier,'text',true)}
-  ${field('reference','Référence de facture',d.reference,'text',true)}
-  ${field('amount','Montant TTC (€)',d.amount,'text',true)}
-  ${field('date','Date de facture',d.date,'date',true)}
-  <label>Page PDF *<input name="page" type="number" min="1" max="${item.count}" required value="${esc(d.page||1)}"></label>
+  ${field('supplier',l10n("Fournisseur"),d.supplier,'text',true)}
+  ${field('reference',l10n("Référence de facture"),d.reference,'text',true)}
+  ${field('amount',l10n("Montant TTC (€)"),d.amount,'text',true)}
+  ${field('date',l10n("Date de facture"),d.date,'date',true)}
+  <label>${trHtml("Page PDF *")}<input name="page" type="number" min="1" max="${item.count}" required value="${esc(d.page||1)}"></label>
   <input type="hidden" name="type" value="Facture">
   <input type="hidden" name="attach" value="${esc(target.id)}">
  </div>
  <div data-proof-check role="status"></div>
- ${a.proofGroup?field('reviewGroup','Je confirme le rattachement de la même facture aux '+a.proofGroup.rows.length+' lignes de cette ventilation, pour '+money(a.proofGroup.total)+' au total.',false,'checkbox',true):''}
- ${field('reviewPrivacy','J’ai vérifié cette facture collective et l’absence de pièce individuelle.',false,'checkbox',true)}`
+ ${a.proofGroup?field('reviewGroup',(l10n("Je confirme le rattachement de la même facture aux")+" ")+a.proofGroup.rows.length+(" "+l10n("lignes de cette ventilation, pour")+" ")+money(a.proofGroup.total)+(" "+l10n("au total.")),false,'checkbox',true):''}
+ ${field('reviewPrivacy',l10n("J’ai vérifié cette facture collective et l’absence de pièce individuelle."),false,'checkbox',true)}`
 }
 
 const groupRows=group=>group.rows.map(({id,rev})=>({id,rev})).sort((a,b)=>a.id.localeCompare(b.id))
@@ -145,33 +146,33 @@ export function groupAlerts(target,items){
  if(error)return new Map([[item,error]])
  if(item.error||item.risks?.length||item.copy&&!item.payload.copy?.reviewed||items.length!==1||lines.length!==1||
   !proofTarget?.confirmed||JSON.stringify(proofTarget.group)!==JSON.stringify(groupConfirmation(item.analysis.proofGroup)))
-  return new Map([[item,item.error||'Revérifiez la facture et toutes les lignes de la ventilation.']])
+  return new Map([[item,item.error||l10n("Revérifiez la facture et toutes les lignes de la ventilation.")]])
  return new Map()
 }
 
 export function proofIssue(target,analysis,invoice){
  const d=target.data,group=analysis.proofGroup,read=analysis.proofRead
  if(!['document','expense'].includes(analysis.type)||analysis.council||analysis.collection||analysis.blocked||read.type==='Avoir')
-  return 'Ce PDF ne semble pas être une facture. Écartez-le puis sélectionnez la pièce du fournisseur.'
+  return l10n("Ce PDF ne semble pas être une facture. Écartez-le puis sélectionnez la pièce du fournisseur.")
  if(target.id!==invoice.attach||!rows('expense').some(r=>r.id===target.id&&r.rev===target.rev))
-  return 'Le ticket a changé. Rouvrez la dépense avant de continuer.'
- if(!invoice.supplier||!invoice.reference||!invoice.date||!invoice.amount)return 'Complétez les informations manquantes à partir de la facture.'
- if(!key(invoice.supplier)||key(invoice.supplier)!==key(d.supplier))return 'Le fournisseur diffère de celui du ticket. Vérifiez la lecture du PDF.'
+  return l10n("Le ticket a changé. Rouvrez la dépense avant de continuer.")
+ if(!invoice.supplier||!invoice.reference||!invoice.date||!invoice.amount)return l10n("Complétez les informations manquantes à partir de la facture.")
+ if(!key(invoice.supplier)||key(invoice.supplier)!==key(d.supplier))return l10n("Le fournisseur diffère de celui du ticket. Vérifiez la lecture du PDF.")
  if(group){
   const current=invoiceGroup(target)
-  if(!current||JSON.stringify(groupConfirmation(group))!==JSON.stringify(groupConfirmation(current)))return 'La ventilation a changé. Rouvrez ce ticket.'
+  if(!current||JSON.stringify(groupConfirmation(group))!==JSON.stringify(groupConfirmation(current)))return l10n("La ventilation a changé. Rouvrez ce ticket.")
   if(analysis.type!=='expense'||analysis.discrepancy||analysis.ambiguous||read.partial||
    !['supplier','reference','date','page','amount'].every(k=>invoice[k]===read[k])||
    exact(invoice.reference)!==exact(d.ledgerReference)||amountInCents(invoice.amount)!==current.total)
-   return 'Rattachement groupé impossible. La lecture complète doit confirmer le fournisseur, le numéro de facture et le total exact.'
+   return l10n("Rattachement groupé impossible. La lecture complète doit confirmer le fournisseur, le numéro de facture et le total exact.")
   if(invoice.date!==d.date&&rows('expense').some(({data:x})=>x.date!==d.date&&key(x.supplier)===key(d.supplier)&&exact(x.ledgerReference)===exact(d.ledgerReference)))
-   return 'Cette référence revient à plusieurs dates. La date de facture doit correspondre à la ventilation.'
+   return l10n("Cette référence revient à plusieurs dates. La date de facture doit correspondre à la ventilation.")
   return ''
  }
- if(amountInCents(invoice.amount)!==d.amount)return 'Le montant diffère du ticket. Une facture ventilée sur plusieurs lignes ne peut pas être rattachée en entier à une seule ligne.'
+ if(amountInCents(invoice.amount)!==d.amount)return l10n("Le montant diffère du ticket. Une facture ventilée sur plusieurs lignes ne peut pas être rattachée en entier à une seule ligne.")
  const matches=rows('expense').filter(({data:x})=>x.type==='Facture'&&x.amount===d.amount&&key(x.supplier)===key(d.supplier)&&exact(x.ledgerReference)===exact(invoice.reference))
  const unique=matches.length===1&&matches[0].id===target.id
  if(!key(invoice.reference)||key(invoice.reference)!==key(d.reference)&&invoice.date!==d.date&&!unique)
-  return 'La référence ou la date doit correspondre au ticket. Vérifiez les deux pièces.'
+  return l10n("La référence ou la date doit correspondre au ticket. Vérifiez les deux pièces.")
  return ''
 }

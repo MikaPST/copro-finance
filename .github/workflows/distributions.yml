@@ -95,6 +95,9 @@ jobs:
           php tests/syndic.php
           php tests/contacts.php
           php tests/mail-template.php
+          php tests/mail-locales.php
+          php tests/lotLanguage.php
+          php tests/i18n.php
           php tests/docker-start.php
           php tests/task-report.php
           php tests/installation-recovery.php

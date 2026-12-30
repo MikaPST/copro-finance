@@ -1,3 +1,4 @@
+import {t as l10n, trHtml} from './i18n.js'
 import {icon} from './ui.js'
 
 // Les deux étapes utilisent la même visionneuse. Seul un changement de page
@@ -8,27 +9,27 @@ const tool=(id,label,picture,text='',extra='')=>
 
 export function pdfViewer(copy=false){
  return `<div class="pdf-viewer">
-  <div class="pdf-tools" role="group" aria-label="Lecture du PDF">
+  <div class="pdf-tools" role="group" aria-label="${trHtml("Lecture du PDF")}">
    <div class="pdf-paging">
-    ${tool('prev','Page précédente','previous','',copy?'data-copy-prev':'data-intake="prev"')}
-    <label ${copy?'data-copy-label':''}><input aria-label="Page à afficher" data-pageno type="number" inputmode="numeric" min="1" value="1"> <span data-pdf-count></span></label>
-    ${tool('next','Page suivante','next','',copy?'data-copy-next':'data-intake="next"')}
+    ${tool('prev',l10n("Page précédente"),'previous','',copy?'data-copy-prev':'data-intake="prev"')}
+    <label ${copy?'data-copy-label':''}><input aria-label="${trHtml("Page à afficher")}" data-pageno type="number" inputmode="numeric" min="1" value="1"> <span data-pdf-count></span></label>
+    ${tool('next',l10n("Page suivante"),'next','',copy?'data-copy-next':'data-intake="next"')}
    </div>
    <div class="pdf-zoom">
-    ${tool('out','Réduire le zoom','minus')}
-    <button type="button" data-pdf="actual" title="Taille réelle (100 %)" aria-label="Revenir à 100 %"><span aria-live="polite" data-pdf-scale>—</span></button>
-    ${tool('in','Augmenter le zoom','add')}
+    ${tool('out',l10n("Réduire le zoom"),'minus')}
+    <button type="button" data-pdf="actual" title="${trHtml("Taille réelle (100 %)")}" aria-label="${trHtml("Revenir à 100 %")}"><span aria-live="polite" data-pdf-scale>—</span></button>
+    ${tool('in',l10n("Augmenter le zoom"),'add')}
    </div>
    <div class="pdf-fit">
-    ${tool('page','Afficher la page entière','pageFit','Page entière')}
-    ${tool('width','Ajuster à la largeur','pageWidth','Largeur')}
+    ${tool('page',l10n("Afficher la page entière"),'pageFit',l10n("Page entière"))}
+    ${tool('width',l10n("Ajuster à la largeur"),'pageWidth',l10n("Largeur"))}
    </div>
-   ${tool('expand','Agrandir la zone de lecture','expand','Agrandir','aria-expanded="false"')}
+   ${tool('expand',l10n("Agrandir la zone de lecture"),'expand',l10n("Agrandir"),'aria-expanded="false"')}
   </div>
-  <div class="pdf-stage${copy?' copy-large':''}" ${copy?'data-copy-preview':'data-sheet'} role="button" tabindex="0" aria-pressed="false" aria-label="Aperçu du PDF" aria-busy="true"></div>
+  <div class="pdf-stage${copy?' copy-large':''}" ${copy?'data-copy-preview':'data-sheet'} role="button" tabindex="0" aria-pressed="false" aria-label="${trHtml("Aperçu du PDF")}" aria-busy="true"></div>
   <div class="pdf-failure" hidden><strong role="status"></strong>
-   <button type="button" data-pdf-retry>${icon('history')} Réessayer cette page</button>
-   <small>Vos autres choix sont conservés. Si le problème persiste, vérifiez le PDF d’origine.</small>
+   <button type="button" data-pdf-retry>${icon('history')} ${trHtml("Réessayer cette page")}</button>
+   <small>${trHtml("Vos autres choix sont conservés. Si le problème persiste, vérifiez le PDF d’origine.")}</small>
   </div>
  </div>`
 }
@@ -65,8 +66,8 @@ export function mountPdfViewer(root,{count,render,onPage,onReady,settings={}}){
   for(const mode of ['page','width'])btn(mode).setAttribute('aria-pressed',String(mode===settings.mode))
   const manual=settings.mode==='manual'
   stage.setAttribute('aria-pressed',String(manual))
-  stage.title=manual?'Cliquer pour revenir au cadrage initial ou faire glisser la page':'Cliquer pour agrandir ce détail'
-  stage.setAttribute('aria-label','Aperçu de la page '+active+' sur '+count+'. '+stage.title)
+  stage.title=manual?l10n("Cliquer pour revenir au cadrage initial ou faire glisser la page"):l10n("Cliquer pour agrandir ce détail")
+  stage.setAttribute('aria-label',(l10n("Aperçu de la page")+" ")+active+(' '+l10n('sur')+' ')+count+'. '+stage.title)
  }
  function adjust(mode,value,event){
   if(!canvas)return
@@ -91,9 +92,9 @@ export function mountPdfViewer(root,{count,render,onPage,onReady,settings={}}){
   wide=open
   view.classList.toggle('pdf-expanded',wide)
   expand.setAttribute('aria-expanded',String(wide))
-  expand.title=wide?'Revenir à la vérification (Échap)':'Agrandir la zone de lecture'
+  expand.title=wide?l10n("Revenir à la vérification (Échap)"):l10n("Agrandir la zone de lecture")
   expand.setAttribute('aria-label',expand.title)
-  expand.innerHTML=wide?icon('collapse')+'<span>Retour</span>':icon('expand')+'<span>Agrandir</span>'
+  expand.innerHTML=wide?icon('collapse')+`<span>${trHtml("Retour")}</span>`:icon('expand')+`<span>${trHtml("Agrandir")}</span>`
   expand.focus({preventScroll:true})
   if(!wide)root.querySelector('[data-copy-page][aria-current=true]')?.scrollIntoView({block:'nearest',inline:'nearest'})
   layout()
@@ -115,16 +116,16 @@ export function mountPdfViewer(root,{count,render,onPage,onReady,settings={}}){
   btn('next').disabled=n===count
   drag=null
   release()
-  stage.textContent='Préparation de la page…'
+  stage.textContent=l10n("Préparation de la page…")
   stage.setAttribute('aria-busy','true')
-  stage.setAttribute('aria-label','Chargement de la page '+n)
+  stage.setAttribute('aria-label',(l10n("Chargement de la page")+" ")+n)
   for(const id of zoomTools)btn(id).disabled=true
   onPage(n)
   try{
    const next=await render(n,pending.signal)
    if(pending.signal.aborted){next.width=next.height=0;return}
    canvas=next
-   canvas.setAttribute('aria-label','Aperçu de la page '+n)
+   canvas.setAttribute('aria-label',(l10n("Aperçu de la page")+" ")+n)
    stage.replaceChildren(canvas)
    for(const id of zoomTools)btn(id).disabled=false
    layout()
@@ -136,7 +137,7 @@ export function mountPdfViewer(root,{count,render,onPage,onReady,settings={}}){
    get('[data-pdf-scale]').textContent='—'
    stage.hidden=true
    failure.hidden=false
-   failure.querySelector('strong').textContent='Impossible d’afficher la page '+n+'.'
+   failure.querySelector('strong').textContent=(l10n("Impossible d’afficher la page")+" ")+n+'.'
   }
   stage.setAttribute('aria-busy','false')
   if(canvas)onReady?.(n)

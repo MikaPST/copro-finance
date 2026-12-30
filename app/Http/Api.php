@@ -15,8 +15,9 @@ final class Api {
         ensure((Access::mode($this->cfg)==='local')===$u->local,'Mode de connexion incohérent',403);
         ensure((Access::mode($this->cfg)==='wordpress_oidc')===$u->oidc,'Mode de connexion incohérent',403);
         $syndicAction=in_array($action,['syndicInbox','syndicReply','syndicPdf'],true);
+        $languageWrite=in_array($action,['userLanguage','siteLanguage'],true);
         $profile=in_array($action,['localProfile','localProfileName','localProfileEmail','localProfileConfirm','localProfilePassword'],true);
-        ensure($profile || in_array($action,['sessionActivity','contacts','updatesDiscover'],true) || $syndicAction===$u->syndic,'Accès refusé',403);
+        ensure($profile || $languageWrite || in_array($action,['sessionActivity','contacts','updatesDiscover'],true) || $syndicAction===$u->syndic,'Accès refusé',403);
         $transferUpload=in_array($action,['transferPreview','transferImport'],true);
         if (in_array($action,['branding','brandingSave'],true)) $u->administrator();
         $smtpWrite=in_array($action,['smtpSave','smtpTest'],true);
@@ -26,6 +27,10 @@ final class Api {
         }
         $post=$transferUpload || $smtpWrite || in_array($action,['sessionActivity','contactSave','save','create','transition','deleteExercise','record','upload','preview','import','undo','restore','export','preferences','seen','metadata','syndicReply','syndicManage','transferExport'],true);
         $manageLocal=in_array($action,['localUsers','localUserCreate','localUserUpdate','localUserReset','localUserInvite'],true);
+        if ($languageWrite) {
+            if ($action==='siteLanguage') $u->administrator();
+            $post=true;
+        }
         if ($profile) {
             ensure($u->local && $this->accounts!==null,'Compte local requis.',403);
             $post=$action!=='localProfile';
@@ -71,7 +76,7 @@ final class Api {
         ensure(($_GET['v']??'1')==='1','Version inconnue',404);
         $year=$_GET['exercise']??'';
         ensure(is_string($year) && ($year==='' || preg_match('/^\d{4}-\d{4}$/D',$year)),'Exercice inconnu',404);
-        if ($syndicAction) ensure($year==='','Exercice interdit sur cette route',400);
+        if ($syndicAction || ($languageWrite && $u->syndic)) ensure($year==='','Exercice interdit sur cette route',400);
         $p=[];
         if ($post) {
             ensure(in_array($_SERVER['HTTP_SEC_FETCH_SITE']??'none',['same-origin','none'],true),'Origine de requête refusée',403);
@@ -91,6 +96,10 @@ final class Api {
                 ensure(is_string($raw),'Lecture de la requête impossible',400);
                 $p=self::payload($raw,$payloadLimit);
             }
+        }
+        if ($languageWrite) {
+            ensure(!array_diff(array_keys($_GET),['action','v','exercise']),'Seule la langue peut être modifiée.');
+            return Language::save($s,$u,$p,$action==='siteLanguage');
         }
         if ($profile) return (new LocalAuth($s,$this->accounts))->profile($u,$action,$p,$year);
         if ($action==='smtpTest') return Smtp::test($portal,$p,$this->cfg);
@@ -252,12 +261,14 @@ final class Api {
                 case 'syndicInbox':
                     $enabled=Modules::settings($s)['enabled']['syndic'];
                     return ['user'=>['id'=>$u->id,'name'=>$u->name,'role'=>$u->roleLabel,'syndic'=>true],
+                        'language'=>Language::settings($s,$u),
                         'nonce'=>Access::nonce($u,'finance-')]+Access::links($u)+
                         ['rows'=>$enabled?Syndic::inbox($portal):[]]+($enabled?[]:['disabled'=>true]);
                 case 'syndicReply': return Syndic::reply($portal,$p,self::pdfUploads());
                 case 'syndicList': return ['rows'=>Syndic::forExercise($portal,$year)];
                 case 'syndicManage': return Syndic::manage($portal,$year,$p);
                 case 'state':
+                    $language=Language::settings($s,$u);
                     $years=$portal->years();
                     $id=$year?:Finance::activePeriod($years,(new \DateTimeImmutable('today',new \DateTimeZone('Europe/Paris')))->format('Y-m-d'));
                     $modules=Modules::settings($s);
@@ -271,7 +282,7 @@ final class Api {
                     $canReopen=$id && $u->edit && (array_column($years,'state','id')[$id]??null)==='Publié'
                         && ExerciseReopening::allowed($s,$id,$u);
                     $stamp=hash('sha256',encode([$years,$id,$u->id,$u->edit,$u->admin,$u->name,$modules['rev'],$policy,$connect,$restricted,$models,$share,$canReopen,
-                        Access::mode($this->cfg),Access::nonce($u,'stamp')]));
+                        $language,Access::mode($this->cfg),Access::nonce($u,'stamp')]));
                     $syndicCount=$u->edit&&$modules['enabled']['syndic']?['syndicPending'=>(int)$s->one(
                         "SELECT count(*) n FROM syndic_exchanges x JOIN exercises e ON e.id=x.exercise
                          WHERE x.exercise=? AND e.state<>'Archivé' AND x.status='answered'",[$id])['n']]:[];
@@ -289,7 +300,7 @@ final class Api {
                         $view+=$share;
                     }
                     if ($view) $view=Modules::visible($view,$modules);
-                    return ['stamp'=>$stamp,'years'=>$years,'view'=>$view,'modules'=>$modules,'schema'=>Records::schema(),'chartKeys'=>Dashboard::chartKeys($portal,$years),
+                    return ['stamp'=>$stamp,'language'=>$language,'years'=>$years,'view'=>$view,'modules'=>$modules,'schema'=>Records::schema(),'chartKeys'=>Dashboard::chartKeys($portal,$years),
                         'user'=>['id'=>$u->id,'name'=>$u->name,'role'=>$u->roleLabel,'edit'=>$u->edit,'admin'=>$u->admin]
                             +($canReopen?['canReopen'=>true]:[])
                             +(!Installer::dockerLan() && McpAccess::delegated($portal)?['mcpDelegated'=>true]:[]),

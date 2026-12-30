@@ -5,6 +5,8 @@
 /dist/
 /output/
 /tmp/
+/reprise/
+/AGENTS.md
 /config/*
 !/config/example.php
 *.p12
@@ -25,6 +27,12 @@
 *.pdf
 *.json
 !app/update.json
+!app/Locales/mail.json
+!app/Locales/installation.json
+!app/Locales/settings.json
+!app/Locales/portal.json
+!app/Locales/shared.json
+!app/Locales/errors.json
 *.zip
 *.log
 *.key

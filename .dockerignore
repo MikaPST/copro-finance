@@ -20,6 +20,12 @@
 !app/Policies/*.php
 !app/Repositories/*.php
 !app/Services/*.php
+!app/Locales/mail.json
+!app/Locales/installation.json
+!app/Locales/settings.json
+!app/Locales/portal.json
+!app/Locales/shared.json
+!app/Locales/errors.json
 !app/ThirdParty/PHPMailer/Exception.php
 !app/ThirdParty/PHPMailer/PHPMailer.php
 !app/ThirdParty/PHPMailer/SMTP.php
