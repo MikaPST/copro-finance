@@ -79,13 +79,32 @@ async function updates(page){
  await page.locator('[data-release-alert]').click()
  const card=page.locator('[data-releases]')
  await card.locator('[data-release-status="available"]').waitFor()
- assert.equal(await card.locator('[data-release-command]').innerText(),'docker pull ghcr.io/mikapst/copro-finance:1.5.15')
+ const guide=card.locator('.docker-release')
+ const command='docker pull ghcr.io/mikapst/copro-finance:latest'
+ assert.equal(await guide.locator('h3').innerText(),'Image Docker 1.5.18 disponible')
+ assert.deepEqual(await guide.locator('code').allTextContents(),[command])
+ assert.equal(await guide.locator('button').count(),1)
+ assert.equal(await guide.locator('select,[role=tab],details').count(),0)
+ assert.doesNotMatch(await guide.innerText(),/compose|\.env/i)
  assert.equal(await card.locator('[data-release-auto],[data-release-install],[data-release-mail="installed"]').count(),0)
  assert.equal(await card.locator('[data-release-mail="available"]').count(),1)
- if(process.env.TEST_SCREENSHOTS)await card.screenshot({path:path.join(process.env.TEST_SCREENSHOTS,'maintenance-docker.png')})
+ for(const width of [1280,360]){
+  await page.setViewportSize({width,height:800})
+  assert(await guide.evaluate(el=>el.scrollWidth<=el.clientWidth+1&&el.getBoundingClientRect().right<=innerWidth))
+  if(process.env.TEST_SCREENSHOTS)await guide.screenshot({path:path.join(process.env.TEST_SCREENSHOTS,'docker-latest-'+width+'.png')})
+ }
+ // En HTTP privé l’accès au presse-papiers peut être refusé.
+ await page.evaluate(()=>Object.defineProperty(navigator,'clipboard',{configurable:true,value:undefined}))
+ await guide.locator('[data-release-copy]').click()
+ assert.equal(await page.evaluate(()=>getSelection().toString()),command)
+ await page.evaluate(()=>Object.defineProperty(navigator,'clipboard',{configurable:true,value:{writeText:async text=>{window.copied=text}}}))
+ await guide.locator('[data-release-copy]').click()
+ assert.equal(await page.evaluate(()=>window.copied),command)
+ await page.evaluate(()=>{delete navigator.clipboard;delete window.copied})
+ await page.setViewportSize({width:1280,height:800})
  await card.locator('[data-release-check]').click()
  await card.locator('[data-release-status="current"]').waitFor()
- assert.equal(await page.locator('[data-release-alert],[data-release-command]').count(),0)
+ assert.equal(await page.locator('[data-release-alert],[data-release-command],[data-release-copy]').count(),0)
  await page.evaluate(()=>history.replaceState(null,'',location.pathname))
 }
 async function share(page,proxy){
@@ -141,7 +160,7 @@ async function share(page,proxy){
   // Réponses locales indépendantes de la publication réelle, sans requête vers GitHub.
   await page.route(u=>['updates','updatesCheck','updatesDiscover'].includes(u.searchParams.get('action')),async route=>{
    const available=new URL(route.request().url()).searchParams.get('action')!=='updatesCheck'
-   return route.fulfill({json:{docker:true,classic:false,current:'1.5.14',latest:available?'1.5.15':'1.5.14',
+   return route.fulfill({json:{docker:true,classic:false,current:'1.5.17',latest:available?'1.5.18':'1.5.17',
     available,checked:new Date().toISOString(),offer:'a'.repeat(64),mail:{available:true,ready:'off'}}})
   })
   const refusals=async()=>{

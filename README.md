@@ -146,7 +146,7 @@ Affichez le code avec `docker compose exec web copro-code` et les erreurs avec `
 | `COPRO_FINANCE_PORTAL` | `auto` | Adresse choisie lors de l’installation. Pour un proxy HTTPS, fixez l’adresse publique, par exemple `https://finance.example.org`. |
 | `COPRO_FINANCE_ALLOW_HTTP_LAN` | `1` en mode automatique | `0` limite HTTP à la boucle locale. Avec `docker run` et une adresse HTTP privée fixée explicitement, renseignez `1`. |
 | `COPRO_FINANCE_PROXY_CIDR` | `127.0.0.1/32` | Adresse du proxy de confiance telle que vue par le conteneur. |
-| `COPRO_FINANCE_IMAGE` | Version du modèle | Compose. Référence complète de l’image, par exemple `ghcr.io/mikapst/copro-finance:latest`. |
+| `COPRO_FINANCE_IMAGE` | Version du modèle | Compose. Pour suivre la dernière version stable, indiquez `ghcr.io/mikapst/copro-finance:latest` dans `.env`. La [mise à jour du service web](docs/docker.md#mise-à-jour-de-limage) reste à lancer sur l’hôte. |
 | `COPRO_FINANCE_DB_NAME` | `copro_finance` | MariaDB. Nom de la base à la première installation. |
 | `COPRO_FINANCE_DB_USER` | `copro_finance` | MariaDB. Nom du compte SQL du portail. |
 | `COMPOSE_FILE` | `compose.yaml` | Compose. Autre fichier à utiliser, par exemple `compose.mariadb.yaml`. |

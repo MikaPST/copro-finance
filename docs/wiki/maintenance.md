@@ -168,7 +168,9 @@ La sauvegarde applicative précédant le remplacement complète la copie privée
 
 ### Docker
 
-Dès la 1.5.15, la première visite d’un membre connecté déclenche une recherche au maximum une fois par 24 h. Les administrateurs peuvent vérifier à tout moment. En cas de nouvelle version, la carte affiche la commande de téléchargement. Les notifications SMTP de disponibilité sont facultatives. Seul l’hôte applique le changement d’image.
+Dès la 1.5.15, la première visite d’un membre connecté déclenche une recherche au maximum une fois par 24 h. Les administrateurs peuvent vérifier à tout moment. Les notifications SMTP de disponibilité sont facultatives. Seul l’hôte applique le changement d’image.
+
+En cas de nouvelle version, **Maintenance** affiche le numéro annoncé et une seule commande à copier, `docker pull ghcr.io/mikapst/copro-finance:latest`. Elle télécharge la dernière image stable. Pour l’appliquer, recréez le conteneur avec les mêmes volumes et réglages.
 
 Pour passer de 1.2 à 1.3, reprenez vos paramètres et identifiants de base dans les nouveaux fichiers Compose avant le démarrage. Sur un site existant, conservez vos secrets.
 

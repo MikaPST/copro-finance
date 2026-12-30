@@ -73,28 +73,35 @@ Avec les fichiers du dépôt, SQLite est le choix par défaut. Pour MariaDB, cho
 
 ## Utiliser une image déjà construite
 
-L’[image publique Linux amd64](https://github.com/MikaPST/copro-finance/pkgs/container/copro-finance) est téléchargée automatiquement. La livraison fixe `1.5.17`. Le tag `1.5` suit les correctifs de cette série et `latest` suit les versions stables lors du téléchargement. Pour un serveur en exploitation, préférez une version précise.
+L’[image publique Linux amd64](https://github.com/MikaPST/copro-finance/pkgs/container/copro-finance) est téléchargée automatiquement. La livraison fixe `1.5.18`. Le tag `1.5` suit les correctifs de cette série et `latest` suit les versions stables lors du téléchargement. Pour un serveur en exploitation, préférez une version précise.
 
-Sur une machine isolée, récupérez l’image `Copro-Finance-Image-Linux-amd64-1.5.17.tar.gz`, le modèle choisi et leurs fichiers `.sha256` depuis la [livraison](https://github.com/MikaPST/copro-finance/releases/tag/v1.5.17). Vérifiez leurs empreintes avant de renommer le modèle. MariaDB nécessite également la présence de l’image `mariadb:11.4`.
+Sur une machine isolée, récupérez l’image `Copro-Finance-Image-Linux-amd64-1.5.18.tar.gz`, le modèle choisi et leurs fichiers `.sha256` depuis la [livraison](https://github.com/MikaPST/copro-finance/releases/tag/v1.5.18). Vérifiez leurs empreintes avant de renommer le modèle. MariaDB nécessite également la présence de l’image `mariadb:11.4`.
 
 ```sh
-sha256sum --check Copro-Finance-Image-Linux-amd64-1.5.17.tar.gz.sha256 &&
-docker image load -i Copro-Finance-Image-Linux-amd64-1.5.17.tar.gz
+sha256sum --check Copro-Finance-Image-Linux-amd64-1.5.18.tar.gz.sha256 &&
+docker image load -i Copro-Finance-Image-Linux-amd64-1.5.18.tar.gz
 ```
 
-Enregistrez le modèle sous `compose.yaml` et indiquez `COPRO_FINANCE_IMAGE=copro-finance:1.5.17` dans `.env`. Reprenez [le démarrage](#terminer-linstallation) en ajoutant `--pull never` à la commande `up`.
+Enregistrez le modèle sous `compose.yaml` et indiquez `COPRO_FINANCE_IMAGE=copro-finance:1.5.18` dans `.env`. Reprenez [le démarrage](#terminer-linstallation) en ajoutant `--pull never` à la commande `up`.
 
 ## Mise à jour de l’image
 
-**Administration → Maintenance** signale les nouvelles versions à la première visite toutes les 24 h. Le bouton **Vérifier maintenant** reste disponible et une alerte par e-mail peut être activée avec le SMTP. La commande `docker pull` télécharge l’image. Pour l’appliquer, remplacez le conteneur depuis l’hôte, en conservant ses données.
+**Administration → Maintenance** signale les nouvelles versions à la première visite toutes les 24 h. Le bouton **Vérifier maintenant** reste disponible et une alerte par e-mail peut être activée avec le SMTP. Après une sauvegarde complète, utilisez la procédure ci-dessous qui correspond à votre installation.
+
+La commande `docker pull ghcr.io/mikapst/copro-finance:latest` proposée dans **Maintenance** télécharge la dernière image stable sur l’hôte Docker. Elle peut être plus récente que la version annoncée. Le conteneur actuel reste en service jusqu’à son remplacement.
+
+### Docker Compose
+
+Utilisez le dossier du projet existant, le même fichier Compose et les mêmes options de lancement. Les commandes ci-dessous supposent le service `web` des modèles officiels et un terminal Linux. La valeur de `COPRO_FINANCE_IMAGE` dans `.env` permet de conserver la nouvelle version aux prochains démarrages.
 
 **Installation en 1.5.5 ou antérieure** · Conservez les fichiers Compose, les montages de secrets, le dossier `var/` et le même projet. Les secrets fournis par l’ancien modèle ont priorité. Si vous lanciez deux fichiers avec `-f compose.yaml -f compose.mariadb.yaml`, gardez ces options pour chaque commande. N’exécutez plus la préparation initiale.
 
 1. Planifiez une période sans écriture et sauvegardez [les volumes, les secrets et la configuration](#conservation-et-maintenance).
-2. Dans le fichier `.env` existant, ajoutez ou modifiez uniquement `COPRO_FINANCE_IMAGE=ghcr.io/mikapst/copro-finance:1.5.17`. Conservez les comptes, le nom de la base, le port, le domaine et les adresses du proxy. Vérifiez le projet avec `docker compose config --quiet`.
-3. Mettez à jour le service web et contrôlez l’intégrité.
+2. Dans le fichier `.env` à côté de `compose.yaml`, ajoutez ou modifiez uniquement `COPRO_FINANCE_IMAGE=ghcr.io/mikapst/copro-finance:latest`. Créez le fichier s’il manque. Cette ligne reste valable pour les mises à jour suivantes. Conservez les comptes, le nom de la base, le port, le domaine et les adresses du proxy. Vérifiez le projet avec `docker compose config --quiet`.
+3. Lancez le bloc entier. La première commande doit afficher l’image attendue. Si elle ne renvoie rien, vérifiez le dossier du projet, le fichier `.env` et les éventuelles variables déjà définies dans le terminal. Les étapes suivantes ne se lancent que si la précédente a réussi.
 
 ```sh
+docker compose config --images web | grep -Fx ghcr.io/mikapst/copro-finance:latest &&
 docker compose pull web &&
 docker compose exec -T web php bin/finance.php backup &&
 docker compose up -d --wait --no-deps web &&
@@ -105,7 +112,15 @@ docker compose exec -T web php docker/smoke.php
 
 Attendez `integrity: ok` et zéro erreur de clé étrangère avant la réouverture. Si le contrôle échoue, restaurez l’ancienne image et la sauvegarde complète correspondante. Depuis une 1.3.x, la migration 021 ajoute le carnet. Pour une installation 1.2.x, appliquez d’abord les [instructions de migration de la 1.3.0](https://github.com/MikaPST/copro-finance/releases/tag/v1.3.0) en conservant les volumes et les véritables identifiants SQL.
 
-Avec `docker run`, recréez le conteneur web depuis la nouvelle image en conservant ses réglages et son volume. Exécutez `docker exec copro-finance php bin/finance.php init` puis `docker exec copro-finance php bin/finance.php check`. Ne relancez pas l’assistant. Si vous automatisez ces opérations, planifiez-les sur l’hôte sans donner au portail accès à Docker.
+### Docker run et interfaces de NAS
+
+`docker pull` télécharge l’image. Un redémarrage du conteneur existant conserve l’ancienne image. Le portail ne connaît ni le dossier de l’hôte ni toutes les options de lancement. Une commande de remplacement générique pourrait ouvrir une installation vide.
+
+1. Sauvegardez [les volumes, les secrets et la configuration](#conservation-et-maintenance). Retrouvez la commande initiale ou le modèle enregistré sur le NAS avant tout arrêt. Si vous utilisiez `$PWD`, revenez dans le dossier initial. Vérifiez le montage avec `docker inspect -f '{{range .Mounts}}{{println .Source "→" .Destination}}{{end}}' copro-finance` en adaptant le nom du conteneur.
+2. Téléchargez l’image indiquée par Maintenance. Dans l’interface du NAS, utilisez la fonction de mise à jour du conteneur en conservant son modèle. Avec `docker run`, arrêtez et renommez l’ancien conteneur puis reprenez votre commande initiale en changeant uniquement l’image. Gardez les mêmes ports, montages, réseaux et variables. Évitez tout démarrage simultané sur les mêmes données.
+3. Exécutez `docker exec copro-finance php bin/finance.php init` puis `docker exec copro-finance php bin/finance.php check`. Vérifiez la version et les exercices avant de retirer l’ancien conteneur. Si l’assistant réapparaît, arrêtez le nouveau conteneur et vérifiez les montages.
+
+Si vous automatisez ces opérations, planifiez-les sur l’hôte sans donner au portail accès à Docker.
 
 ### Changer l’adresse d’un portail existant
 

@@ -261,9 +261,9 @@ function setupUpdates(root){
   return `<p class="release-frequency">Vérification automatique à la première visite toutes les 24 h. Vous pouvez vérifier à tout moment.</p>
    <div class="release-guide docker-release">
     ${ready?`<h3>Image Docker ${esc(d.latest)} disponible</h3>
-     <p>Sauvegardez vos données. Sur l’hôte Docker, téléchargez l’image puis recréez le conteneur avec les mêmes volumes et réglages.</p>
-     <code data-release-command>docker pull ghcr.io/mikapst/copro-finance:${esc(d.latest)}</code>
-     <button type="button" data-release-copy>${icon('document')} Copier la commande de téléchargement</button>`:
+     <p>Sauvegardez vos données. Après le téléchargement, recréez le conteneur avec les mêmes volumes et réglages.</p>
+     <code data-release-command>docker pull ghcr.io/mikapst/copro-finance:latest</code>
+     <button type="button" data-release-copy>${icon('document')} Copier la commande</button>`:
       '<p>Les mises à jour de l’image se font sur l’hôte Docker.</p>'}
     <a href="${project}/blob/main/docs/docker.md#mise-à-jour-de-limage" target="_blank" rel="noopener noreferrer">Guide de mise à jour Docker ↗</a>
    </div>${releaseMail(d)}`

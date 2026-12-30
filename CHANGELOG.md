@@ -1,5 +1,11 @@
 # Historique des livraisons
 
+## Copro Finance 1.5.18
+
+- Dans Administration → Maintenance, les installations Docker affichent le numéro de la version disponible et une seule commande à copier, `docker pull ghcr.io/mikapst/copro-finance:latest`.
+- Le guide explique comment appliquer l’image avec Docker Compose, `docker run` ou l’interface d’un NAS en conservant les volumes et les réglages.
+- Les tests vérifient la commande sur ordinateur et mobile, la copie directe et la sélection du texte lorsque le navigateur refuse l’accès au presse-papiers.
+
 ## Copro Finance 1.5.17
 
 - Mon profil permet à chaque utilisateur local de modifier son identité, son adresse de connexion et son mot de passe. L’annuaire distingue les comptes actifs, en attente et désactivés.
